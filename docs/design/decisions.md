@@ -473,6 +473,20 @@ stand in for a scene and the notepad's words for a drawing.
   Sporewood's evening 1, which now reads the lake's own evening; their helpers set both. The other 31 were not run
   after the last change.
 
+## Glasswater: the direction, 28 November 2026
+
+The designer asked for a Glasswater plan with every fish chosen from the River Monsters research
+(`docs/river-monsters-fish.md`), and said yes to all four questions. The plan is `glasswater-plan.md`.
+
+- **The legend is the Lanterneye Sleeper,** a sleeper shark after the Greenland shark: centuries old, blind, glowing
+  motes on her eyes, taken for the Vault's twelfth lamp that never went out.
+- **Her clues:** each night the six monolith lamps go out one by one (the Dimming) and she rises under the last; frosted
+  scratches on the glass shelves rule out the five suspects.
+- **Glasswater's economy is Mossmere's plus about 20%,** one more 10% step after Sporewood's.
+- **The Rainglass Darter stays,** the one fish not from the research, so Mossmere's guests are unchanged.
+- **Landings are by percentage chance,** and the evening a legend is landed is not tuned (the designer's ruling of
+  28 November 2026); on the wrong gear a legend is always lost and the loss names the part.
+
 ## Still open
 
 - H14: the designer's unfinished playtest note, "The camera angle when unlocking the ...". The Bell Pool reveal reuses the existing mist-lift camera until this is answered.
