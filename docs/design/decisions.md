@@ -173,7 +173,7 @@ Eight questions were put as yes or no; the designer said yes to all ("Sounds goo
 - **The suspects are other crushers:** the Festival Puffer (a beak), the Velvet Ray (plates) and a new piranha (razor teeth). The clue is cracked pods with marks like a person's teeth.
 - **Her rig:** seeds gathered at the seedfall, a float that rides the drift, a strong hook (she crushes ordinary ones) and a brass leader.
 - **Seven more fish after the three:** four local kinds, a Silver Dollar that comes with the seedfall, the piranha at the Greenhouse, and one other visitor.
-- **The first rod, line and reel steps cost 350 on the shelf, not 600.** Sporewood earns about 178 clams an evening on its starter kit (Mossmere 47), so a first step takes about two evenings, as in Mossmere. Everything else keeps its price. (Replaced on 28 November 2026 by "Sporewood's economy": they cost 110, against Mossmere's 100.)
+- **The first rod, line and reel steps cost 350 on the shelf, not 600.** Sporewood earns about 178 clams an evening on its starter kit (Mossmere 47), so a first step takes about two evenings, as in Mossmere. Everything else keeps its price. (Replaced on 28 November 2026 by "Sporewood's economy": they cost 110, against Mossmere's 100; since "Sporewood's prices, varied" the rod 90, the line 95 and the reel 120.)
 - **Sporewood gets Mossmere's look pass:** light by the hour, the water, its own plants.
 - **The three left-out fish are back, so the lake's list has 12, as Mossmere's.** Each has a niche of its own, measured
   by the game's own roll: the Sporebelly Puffer (common, by day and at dusk, the Lullaby, best on the Seedpod Twirl), the
@@ -238,9 +238,9 @@ The designer found the strike too quick when spinning a lure.
 
 Step 3b of the Sporewood plan: its rig grows from 3 parts to 8, as Mossmere's did.
 
-- **Brass Trace** (leader, 230; 66 since "Sporewood's economy"): +4 Grip on toothy fish (both puffers, the mackerel, the Mildew Angler) and rough ones (both catfish, both eels, the Velvet Ray, the Nightbloom Carp). Shy fish (Hushcap Koi, Falsesmile Barb, Netcloud Fry, Sleepspore Jelly) bite 0.7 times as often.
-- **Mossthread Snood** (leader, 230; 66 since then): the same shy fish bite 1.4 times as often, and toothy fish lose 4 Grip. On the Plain Knot they never shy, so the snood raises bites to be worth its price.
-- **Burl Hook** (hook, 150; 44 since then), on bait only: a self-setter's struck strike or hard take is clean; a quick nibbler's clean strike is struck. Its shelf line says only what it does: nothing crushes a hook until Sporewood's hunt is built.
+- **Brass Trace** (leader, 230; 66 since "Sporewood's economy", 80 since "Sporewood's prices, varied"): +4 Grip on toothy fish (both puffers, the mackerel, the Mildew Angler) and rough ones (both catfish, both eels, the Velvet Ray, the Nightbloom Carp). Shy fish (Hushcap Koi, Falsesmile Barb, Netcloud Fry, Sleepspore Jelly) bite 0.7 times as often.
+- **Mossthread Snood** (leader, 230; 66 since then, then 55): the same shy fish bite 1.4 times as often, and toothy fish lose 4 Grip. On the Plain Knot they never shy, so the snood raises bites to be worth its price.
+- **Burl Hook** (hook, 150; 44 since then, then 45), on bait only: a self-setter's struck strike or hard take is clean; a quick nibbler's clean strike is struck. Its shelf line says only what it does: nothing crushes a hook until Sporewood's hunt is built.
 - **They arrive one a tally**, on tallies with no gift, in the order Burl Hook, Brass Trace, Mossthread Snood. A quiet tally waits until Murk has given the Drift Float and the Seed Pouch, so with the drift merged they come from Sporewood's third tally. The trace comes sooner after the first toothy fish, the hook after a self-setter runs off a struck hook. A comment names the hunt beats that will bring them later (Burr's almanac, the first cracked pod).
 - **Practice orders:** the Burl Hook names the Cindertail Catfish or the Threadling Eel; the snood the Falsesmile Barb or the Hushcap Koi.
 - **Signs on the water:** Sporewood has its own (rises, swirls, ruffles, spray, strikes, bubble trails, tiny rings, silt clouds, knocks at the stems), each weighted by its makers' share of the bites at that spot and hour. Ten kinds can be sighted. As in Mossmere, signs carry no words.
@@ -409,7 +409,7 @@ stand in for a scene and the notepad's words for a drawing.
   snood) bitten through halfway, a line under the Mothsilk snaps at the end, each named, taught, notched and drawn
   (sketch 5). Landed, the measuring card names her, she is let go, and at the tally Murk's line comes first, then
   Burr's Seed (Burr took it from her back), then "The next water is Glasswater. Nobody has charted it yet, so this
-  is as far as the barge goes." The 3,000 bounty (990 since "Sporewood's economy") goes into Sporewood's purse, no chart is laid, and each landing
+  is as far as the barge goes." The 3,000 bounty (990 since "Sporewood's economy", 1,000 since "Sporewood's prices, varied") goes into Sporewood's purse, no chart is laid, and each landing
   makes her next fight 2 harder, as Mossmere's.
 - **Gaps filled during the build:**
   - Sporewood counts its own evenings for the hunt (`lakeEvenings`): the tale, Burr's lamp and the seedfall come from
@@ -431,7 +431,7 @@ stand in for a scene and the notepad's words for a drawing.
   - The leaders come with Burr's almanac (both, or the one not yet shelved, with Murk's own line), never on a quiet
     tally; the Brass Trace still comes sooner after a toothy fish. The Burl Hook still comes on a quiet tally, or
     after the first pod with Murk's hunt line. Its shelf line now says it won't crush.
-  - The Mothsilk is 2,400 on the shelf (it was 2,800; 660 since "Sporewood's economy"): about four times Mossmere's Waxed Silk, as the plan prices the
+  - The Mothsilk is 2,400 on the shelf (it was 2,800; 660 since "Sporewood's economy", 650 since "Sporewood's prices, varied"): about four times Mossmere's Waxed Silk, as the plan prices the
     hunt's parts.
   - The Glowcap Bulb leaves Murk's shelf (nothing takes it now; an older save keeps its stock). The Mother's Cup is no
     longer her place: its card is the Downcast Catfish, and the pool's glimmer never marks her there.
@@ -632,7 +632,7 @@ has three, Sporewood had two) and a third keel step (Mossmere has three, Sporewo
   Sporewood's oars 2, keel 2 (now 3), lantern 2. Neither lake's lantern has a hidden step: its prices, names, glass
   and frame all stop at II. Mossmere's Keel III is priced (6,000 on the shelf), named and drawn but never sold: its
   shelf opens with a fourth water, which no build has.
-  - **On Murk's shelf** once Root Keel II is owned, at 15,600 (6,600 since "Sporewood's economy", 1.1 times Mossmere's Keel III): 2.6 times Mossmere's Keel III, as Sporewood's earnings
+  - **On Murk's shelf** once Root Keel II is owned, at 15,600 (6,600 since "Sporewood's economy", 1.1 times Mossmere's Keel III; 6,500 since "Sporewood's prices, varied"): 2.6 times Mossmere's Keel III, as Sporewood's earnings
     run about 2.6 times Mossmere's for a keen player (about 75 of a keen player's evenings, as Keel III would be in
     Mossmere).
   - **Its effect is Keel III's:** both lakes' keels read one table, bigger fish by 0.1 a step, 0.3 at III.
@@ -773,6 +773,7 @@ unchanged, and nothing was set to reach a landing evening.
   Spore Cake and Amber Larvae (Mire Worms, Lumen Moss): 20 for 10; 40; 22. The Veilwater (the Buoy Lights) 520;
   2,400 and 570. The Mother's Cup (a crown water's map, 1,000: the Bell Pool is found, never sold): 4,400 and 1,100.
   The Drift Float and the Seed Pouch stay gifts and Capseeds stay free. The home's goods cost the same in both lakes.
+  (Since "Sporewood's prices, varied", below, each item has its own multiplier and none is 1.1 times.)
 - **Treasure finds** by grade (plain, fine, precious, rare, jackpot): Mossmere 14, 42, 105, 350 and 1,750; Sporewood
   24, 72, 180, 600 and 3,000 before, 15, 46, 116, 385 and 1,925 after. **Fish**, at an ordinary size: the Velvet Ray
   30 and 12, the Seedfall Silver Dollar 40 and 16, the Razorpane Piranha 62 and 25, the puffers and the crayfish 9
@@ -957,3 +958,83 @@ five place ids, and was measured on a merge of both.
   place fish and giants nowhere else, the Journal lines, the list of 12), "Glasswater's local kinds" (each 1 in 4 at
   home, nothing else changed) and "Glimmer Roach" (none while the Dimming's hook is false). They play from the
   groundwork's debug path, its `glasswater-crossed` fixture, and passed on a merge of both branches.
+
+## Sporewood's prices, varied, built 28 November 2026
+
+The designer's ruling, in their words: "Adding a block 10% each time just looks really obvious. Can you make it look a
+bit different? so it doesn't just look to the player like a block 10% increase each time." It refines "Sporewood's
+economy" (above): Sporewood still costs and pays about Mossmere's plus a tenth on average, but each item by its own
+amount, so a player who knows both lakes sees no flat step.
+
+- **One table, `economy.prices`**, in `wo.waters.sporewood.economy`: item id to its multiplier on its Mossmere
+  counterpart's price, read where `scale` was read (`lakePriceScale`): Murk's shelf by the shelf item's id (`i8`:
+  "rod:1", "lure:spore_moth", "part:burl_hook", "hold:4", "tin:spore_cake", "place:veilwater" and so on), a treasure
+  find by its grade (`HQ`, "treasure:plain" and so on) and the bounty ("bounty"). An item missing from the table uses
+  `scale`: today only the Wick's first-catch floor. The mechanism is one place, for Glasswater to use next.
+- **Natural numbers.** A lake's own prices round to an amount a shopkeeper would ask (`lakeShelfRound`): whole clams
+  under 30, fives under 100, tens under 500, 25s under 1,000, 50s under 10,000 and hundreds above. A multiplier of 1
+  leaves a price exactly as it was, so Mossmere's never move. An item left at `scale` rounds the same way (1.2 times
+  60 would be 70, not 72).
+- **The rules, as built.** The table's 34 multipliers average 1.114 (the target is `scale`, 1.1). Each lies between
+  0.86 and 1.33. Each part's step II is dearer than its step I, the creels and keels rise in order, the lures keep
+  Mossmere's order and so do the treasure grades. The hunt's path (the Burl Hook, both leaders, the Mothsilk) costs
+  830 against Mossmere's 760, 1.09 times (it was 836), and with the Rootthread, as the play-through buys it, 870
+  against 800. No price is 1.1 times its counterpart, and none ends as 1.1 times would (110, 660, 44, 66, 990).
+- **The table** (Mossmere's counterpart; Sporewood before, after; why):
+  - Rod I, the Stalkwood: 100; 110, 90: a plain cane, and stalks grow everywhere. Rod II, the Amberheart: 600; 660,
+    750: amber set at its heart.
+  - Line I, the Rootthread: 100; 110, 95: root hair, which the gardens are full of. Line II, the Mothsilk: 600; 660,
+    650: moth silk is slow to gather (the hunt's line).
+  - Reel I, the Capwheel: 100; 110, 120: turned by hand from a shelf cap. Reel II, the Burlwheel: 600; 660, 625: the
+    old roots are knotted with burls.
+  - Lures (the Feather Fly, Glimmer Spoon, Bone Jig, Bell Spinner): the Spore Moth 100; 110, 90: moths fill the
+    gardens at dusk. The Ember Minnow 180; 200, 230: a warm glow is set inside it. The Root Jig 220; 240, 250: root,
+    carved and weighted with stone. The Spore-Lamp Fly 360; 400, 450: a lit spore lamp, for the giants.
+  - The Burl Hook (the Turnback Hook): 40; 44, 45: carved thick from a burl. The Brass Trace (Pike Wire): 60; 66, 80:
+    brass is scarce in a garden. The Mossthread Snood (Chafe Gut): 60; 66, 55: the garden's own moss, twisted.
+  - Creels: the Bark Creel 400; 440, 450: bark cured a season before it is sewn. The Rootwoven Creel 1,000; 1,100,
+    1,150: woven root by root. The Mossbed Basket 2,000; 2,200, 1,900: moss is everywhere. The Gardener's Hamper (the
+    Ferry Hamper) 4,000; 4,400, 4,800: the gardeners' own, built to last.
+  - Capleaf Oars I and II: 120 and 600; 130 and 660; 140 and 675: cap leaves cured hard enough to row. Root Keel I to
+    III: 200, 1,200 and 6,000; 220, 1,300 and 6,600; 180, 1,350 and 6,500: a root is a keel already. Glowcap Lantern
+    I and II: 200 and 1,000; 220 and 1,100; 260 and 1,250: a lantern of glowcaps, not tin.
+  - Spore Cake (Mire Worms, 20 for 10): 22, 18: the garden's own bait, where seeds are plenty. Amber Larvae (Lumen
+    Moss): 22, 25: picked out of the old amber one by one.
+  - Maps: the Veilwater (the Buoy Lights) 520; 570, 650: hidden behind the moss. The Mother's Cup (a crown water,
+    1,000): 1,100, 1,150: the Mother's own water.
+  - The Drowned Greenhouse is found by sailing into it and never sold, so it has no price.
+- **Treasure finds and the bounty.** By grade (plain, fine, precious, rare, jackpot), Mossmere 14, 42, 105, 350 and
+  1,750; Sporewood 15, 46, 116, 385 and 1,925 before, 12, 50, 120, 400 and 2,000 after: seed jars lie in every old
+  bed, a whole skep lid is rare, then a brass trowel, a cloche's glass and the Seed-Keeper's Casket. A treasure's
+  worth over the grades' shares is 71.4 against Mossmere's 63.8, 1.12 times (it was 70.0). The bounty is 1,000, a
+  round sum Murk would pay (Mossmere's 900; it was 990).
+- **Fish sales are unchanged** (`value` 0.4). The fish in both lakes are the Candlefin Koi (Mossmere's, a guest in
+  Sporewood) and the Nightbloom Carp (Sporewood's, a guest in Mossmere). Caught in Sporewood each sells for about
+  0.69 times what it fetches in Mossmere at every size, so neither is at 1.1 times its twin, and nothing was nudged.
+- **Keen earnings**, by the probe of "Sporewood's economy" (not in the repository; the same kits, rules and 60
+  evenings a kit), clams an evening at the tally, Mossmere (three runs pooled: it is unchanged); Sporewood before and
+  after; after against Mossmere: starter 87; 99 and 129; 1.48. Middle 224; 194 and 162; 0.72. Top 530; 467 and 475;
+  0.90. No fish's sale changed (every fish at four sizes, in both lakes, is the same before and after), so the two
+  Sporewood runs differ by chance alone: the probe's evenings swing by a sixth from run to run. Pooled with the run of
+  "Sporewood's economy" (180 evenings a kit), Sporewood earns 113, 184 and 454, so 1.30, 0.82 and 0.86 times
+  Mossmere's (1.26, 0.86 and 0.98 without the luckiest and unluckiest twentieth), as before: the starter kit runs
+  ahead (Sporewood's first places are free) and the bigger kits behind. On the starter kit, net of bait, 93 against
+  75 (Amber Larvae, the keen player's bait, now costs 25 for 10, against 22).
+- **Pace**, by the same projection (4,000 runs from no clams on the starter kit's evenings, both Sporewood runs pooled,
+  buying in the play-through's order; median evening, Mossmere, then Sporewood at the old prices and the new): line I
+  2; 2, 2. The hook 2; 2, 2. The leader 3; 3, 3. The hunt's line 11; 10, 10. Rod I 13; 11, 11. Reel I 14; 12, 12. The
+  same evenings as before at every purchase.
+- **Limits kept.** Mossmere is unchanged: its shelf (32 prices, and 34 after a tow back from Sporewood), every fish's
+  sale at four sizes in both lakes, its treasures and its bounty are the same before and after. No bite chance, size
+  or landing chance changed. Old saves keep their clams and everything they bought (the scenario's save with 4,321
+  clams), and a fish already priced in a creel keeps its price.
+- **Words.** No line a player sees states a Sporewood price. Code comments and the plan's and checklist's numbers
+  were brought up to date.
+- **Scenarios.** "Sporewood's economy" now checks each price against its counterpart times its own multiplier at a
+  shopkeeper's amount, the table's average against the scale (within 5%), every item within 0.85 to 1.4, the steps'
+  order (and the lures' and the grades'), the hunt's path (within 5% of 1.1 times), no price at 1.1 times or ending
+  as it would, the treasures, the bounty of 1,000 and the twins. Five pinned Sporewood prices and pin the new ones:
+  "tackle arrival at a Sporewood tally" (80, 45 and 55), "Root Keel III" (6,500), "rig picture in Sporewood" (the
+  snood at 55), "Sporewood hunt, the ending" (1,000) and "Murk's Tackle tab: each part with goods", whose purse of 137
+  could already buy a first step (110, then 90) and so opened a tray by itself: it starts at 60. Run together, 45
+  scenarios (every Sporewood one that touches a price, and Mossmere's economy set), two at a time: all pass.

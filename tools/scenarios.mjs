@@ -7278,7 +7278,7 @@ const SCENARIOS = [
   },
 
   {
-    name: "tackle arrival at a Sporewood tally: with Murk's two gifts given, the Brass Trace after a puffer with Murk's line, the Burl Hook on the next quiet tally, then the Mossthread Snood with Burr's almanac; on the shelf at 66, 44 and 66, and kept after a reload",
+    name: "tackle arrival at a Sporewood tally: with Murk's two gifts given, the Brass Trace after a puffer with Murk's line, the Burl Hook on the next quiet tally, then the Mossthread Snood with Burr's almanac; on the shelf at 80, 45 and 55, and kept after a reload",
     fixture: "sporewood-crossed",
     debug: true,
     timeoutMs: 900_000,
@@ -7321,9 +7321,9 @@ const SCENARIOS = [
       const cards = await shelf(session);
       check(
         sameJson(cards, [
-          "part:brass_trace:66:false",
-          "part:burl_hook:44:false",
-          "part:mossthread_snood:66:false",
+          "part:brass_trace:80:false",
+          "part:burl_hook:45:false",
+          "part:mossthread_snood:55:false",
         ]),
         `the shelf: ${JSON.stringify(cards)}`,
       );
@@ -10513,7 +10513,7 @@ const SCENARIOS = [
     },
   },
   {
-    name: "Root Keel III: in Sporewood, once Root Keel II is owned, Murk's Raft shelf offers Root Keel III at 6,600; bought, it is fitted, the raft draws more on its keel at once and after a reload, and its pull on bigger fish is Keel III's in Mossmere, whose own shelf is as before",
+    name: "Root Keel III: in Sporewood, once Root Keel II is owned, Murk's Raft shelf offers Root Keel III at 6,500; bought, it is fitted, the raft draws more on its keel at once and after a reload, and its pull on bigger fish is Keel III's in Mossmere, whose own shelf is as before",
     fixture: "sporewood-crossed",
     debug: true,
     timeoutMs: 600_000,
@@ -10621,7 +10621,7 @@ const SCENARIOS = [
     },
   },
   {
-    name: "Sporewood's economy: every Sporewood shelf price is 1.1 times its Mossmere counterpart's (within rounding), the home's goods cost the same in both lakes, a treasure find sells for 1.1 times Mossmere's of its grade, the bounty is 990, a seeded run's sale is the same fish's Mossmere value times Sporewood's fish factor, as its tally pays, and an old save keeps its clams and what it bought",
+    name: "Sporewood's economy: every Sporewood price is its Mossmere counterpart's times its own multiplier in economy.prices, at a shopkeeper's amount; the table averages 1.1 within 5%, each item is within 0.85 to 1.4, steps keep their order, the hunt's path is about 1.1 times Mossmere's, and nothing is at exactly 1.1 or ends as 1.1 times would; the home's goods cost the same in both lakes; the treasures vary by grade and the bounty is 1,000; a seeded run's sale is the same fish's Mossmere value times Sporewood's fish factor, as its tally pays, and no fish in both lakes sells at 1.1 times its twin; an old save keeps its clams and what it bought",
     fixture: "sporewood-crossed",
     debug: true,
     timeoutMs: 600_000,
@@ -10722,13 +10722,22 @@ const SCENARIOS = [
         };
       });
       const moss = (id) => home.prices[id] ?? data[id];
+      const econ = await session.eval(() =>
+        JSON.parse(JSON.stringify(window.__gw.data.LOOP.waters.sporewood.economy)),
+      );
+      const table = econ.prices || {};
       const rows = SPORE_COUNTERPARTS.map(([spore, mossId]) => {
         const s = there.prices[spore],
           m = mossId === "crown" ? data.crown : moss(mossId);
-        return { spore, moss: mossId, s, m, k: s / m };
+        return { spore, moss: mossId, s, m, k: s / m, x: table[spore] };
       });
-      const off = rows.filter((r) => !(r.s > 0 && r.m > 0 && Math.abs(r.k - 1.1) <= 0.03));
-      check(!off.length, `not 1.1 times Mossmere's: ${JSON.stringify(off)}`);
+      // Each shelf price is its counterpart's times its own multiplier, at a shopkeeper's amount.
+      const unpriced = rows.filter((r) => !(r.s > 0 && r.m > 0 && r.x > 0 && r.s === SHOP_AMOUNT(r.m * r.x)));
+      check(!unpriced.length, `not its counterpart's times its own multiplier: ${JSON.stringify(unpriced)}`);
+      check(
+        rows.every((r) => r.s === SHOP_AMOUNT(r.s)),
+        `not a shopkeeper's amount: ${JSON.stringify(rows.filter((r) => r.s !== SHOP_AMOUNT(r.s)))}`,
+      );
       // Nothing Sporewood sells is left out of the table.
       const unpaired = Object.keys(there.prices).filter(
         (id) => !id.startsWith("home:") && !rows.some((r) => r.spore === id),
@@ -10765,14 +10774,75 @@ const SCENARIOS = [
         Object.fromEntries(money.finds.filter((f) => f.water === water).map((f) => [f.grade, f.clams]));
       const mossFinds = byGrade("mossmere");
       const sporeFinds = money.finds.filter((f) => f.water === "sporewood");
+      const grades = SPORE_GRADES.filter((g) => g in byGrade("sporewood"));
+      const valued = [
+        ...rows.map((r) => ({ id: r.spore, s: r.s, m: r.m, x: r.x })),
+        ...grades.map((g) => ({
+          id: `treasure:${g}`,
+          s: byGrade("sporewood")[g],
+          m: mossFinds[g],
+          x: table[`treasure:${g}`],
+        })),
+        { id: "bounty", s: money.bounty[0], m: money.bounty[1], x: table.bounty },
+      ];
       check(
-        sporeFinds.length >= 3 &&
+        sporeFinds.length >= 5 &&
+          grades.length === SPORE_GRADES.length &&
           sporeFinds.every(
-            (f) => mossFinds[f.grade] > 0 && Math.abs(f.clams / mossFinds[f.grade] - 1.1) <= 0.04,
+            (f) =>
+              mossFinds[f.grade] > 0 &&
+              f.clams === SHOP_AMOUNT(mossFinds[f.grade] * table[`treasure:${f.grade}`]),
           ),
         `Sporewood's treasures against Mossmere's of their grade: ${JSON.stringify({ sporeFinds, mossFinds })}`,
       );
-      check(sameJson(money.bounty, [990, 900]), `the bounties: ${JSON.stringify(money.bounty)}`);
+      check(sameJson(money.bounty, [1000, 900]), `the bounties: ${JSON.stringify(money.bounty)}`);
+      // The table: one multiplier for each thing Sporewood prices, averaging the lake's scale within 5%, each from
+      // 0.85 to 1.4 (and the price it gives too).
+      const ks = Object.values(table);
+      const mean = ks.reduce((a, b) => a + b, 0) / ks.length;
+      check(
+        valued.every((v) => v.x > 0) && ks.length === valued.length,
+        `the table's items: ${JSON.stringify(Object.keys(table))} vs ${JSON.stringify(valued.map((v) => v.id))}`,
+      );
+      check(Math.abs(mean / econ.scale - 1) <= 0.05, `the table's average ${mean} against ${econ.scale}`);
+      const outside = valued.filter(
+        (v) => !(v.x >= 0.85 && v.x <= 1.4 && v.s / v.m >= 0.85 && v.s / v.m <= 1.4),
+      );
+      check(!outside.length, `outside 0.85 to 1.4: ${JSON.stringify(outside)}`);
+      // No price is 1.1 times its counterpart, or ends as 1.1 times it would (110, 660, 44, 66, 990).
+      const tenth = valued.filter((v) => {
+        const t = Math.round(v.m * 1.1);
+        return v.s * 10 === v.m * 11 || (t % 100 !== 0 && v.s % 100 === t % 100);
+      });
+      check(!tenth.length, `at 1.1 times, or ending as it: ${JSON.stringify(tenth)}`);
+      // Each part's steps keep their order, and so do the lures, as Mossmere's, and the treasure grades.
+      const p = there.prices;
+      const steps = [
+        ["rod:1", "rod:2"],
+        ["line:1", "line:2"],
+        ["reel:1", "reel:2"],
+        ["hold:4", "hold:5", "hold:6", "hold:7"],
+        ["oars:1", "oars:2"],
+        ["keel:1", "keel:2", "keel:3"],
+        ["lantern:1", "lantern:2"],
+        ["lure:spore_moth", "lure:ember_minnow", "lure:root_jig", "lure:sporelamp_fly"],
+      ].map((ids) => ids.map((id) => p[id]));
+      steps.push(SPORE_GRADES.map((g) => byGrade("sporewood")[g]));
+      check(
+        steps.every((a) => a.every((v, i) => v > 0 && (i === 0 || v > a[i - 1]))),
+        `the steps' order: ${JSON.stringify(steps)}`,
+      );
+      // The hunt's path (the Burl Hook, both leaders, the Mothsilk) at about 1.1 times Mossmere's (the Turnback Hook,
+      // Pike Wire, Chafe Gut, the Waxed Silk), within 5%.
+      const path = (ids, prices) => ids.reduce((a, id) => a + prices[id], 0);
+      const huntPath = [
+        path(["part:burl_hook", "part:brass_trace", "part:mossthread_snood", "line:2"], there.prices),
+        path(["part:turnback_hook", "part:pike_wire", "part:chafe_gut", "line:2"], home.prices),
+      ];
+      check(
+        Math.abs(huntPath[0] / huntPath[1] / econ.scale - 1) <= 0.05,
+        `the hunt's path: ${JSON.stringify(huntPath)}`,
+      );
       // A seeded run in Sporewood: the game's own bites at the Lullaby on Spore Cake, each struck at the game's own
       // size; each sells for the same fish's Mossmere value (Mossmere's tier) times Sporewood's fish factor.
       await towKit(session, "sporewood");
@@ -10818,6 +10888,26 @@ const SCENARIOS = [
         run.every((a) => run.every((b) => !(a.mossmere > b.mossmere + 1 && a.sale < b.sale))),
         `the fish's order: ${JSON.stringify(run)}`,
       );
+      // A fish in both lakes (a guest in one, at home in the other) never sells at exactly 1.1 times its twin.
+      const twins = await session.eval((ids) => {
+        const D = window.__gw.data;
+        return ids.map((id) => {
+          const rec = D.SPECIES_BY_ID[id];
+          return {
+            id,
+            zone: rec?.zone,
+            sales: [-1, -0.5, 0, 0.5, 1, 1.5, 2].map((z) => [
+              D.fishClams(rec, z, { zone: "sporewood" }),
+              D.fishClams(rec, z, { zone: "mossmere" }),
+            ]),
+          };
+        });
+      }, SPORE_TWINS);
+      check(
+        twins.every((t) => t.sales.every(([s, m]) => s > 0 && m > 0 && s * 10 !== m * 11)),
+        `the twins: ${JSON.stringify(twins)}`,
+      );
+      const twinK = twins.flatMap((t) => t.sales.filter(([, m]) => m >= 10).map(([s, m]) => s / m));
       // The tally pays what the card says: two of the run's kinds, kept and sold.
       const kinds = [...new Set(run.map((f) => f.sp))].slice(0, 2);
       for (const id of kinds) await session.catchFish(id);
@@ -10835,7 +10925,7 @@ const SCENARIOS = [
         trip?.total === total && total > 0,
         `the tally ${trip?.total}, the fish ${JSON.stringify(creel)}`,
       );
-      return `old save kept 4321 clams and its buys; ${rows.length} shelf prices at ${Math.min(...rows.map((r) => r.k)).toFixed(3)} to ${Math.max(...rows.map((r) => r.k)).toFixed(3)} of Mossmere's; ${sporeFinds.length} treasures at 1.1 of their grade's; bounty 990; ${run.length} seeded fish at ${factor} of their Mossmere value; tally ${trip.total}`;
+      return `old save kept 4321 clams and its buys; ${rows.length} shelf prices at ${Math.min(...rows.map((r) => r.k)).toFixed(3)} to ${Math.max(...rows.map((r) => r.k)).toFixed(3)} of Mossmere's, the table's ${ks.length} averaging ${mean.toFixed(3)}; the hunt's path ${huntPath[0]} against ${huntPath[1]}; treasures ${grades.map((g) => byGrade("sporewood")[g]).join(", ")}; bounty ${money.bounty[0]}; ${run.length} seeded fish at ${factor.toFixed(3)} of their Mossmere value; twins at ${Math.min(...twinK).toFixed(2)} to ${Math.max(...twinK).toFixed(2)}; tally ${trip.total}`;
     },
   },
   {
@@ -13598,7 +13688,7 @@ const SCENARIOS = [
         ]) &&
           tray.shop.length === 1 &&
           tray.shop[0].id === "part:mossthread_snood" &&
-          tray.shop[0].price === 66,
+          tray.shop[0].price === 55,
         `the Leader's tray at Murk's: ${JSON.stringify(tray)}`,
       );
       // The tray's list scrolled to its end shows its last option whole, under the tray's name.
@@ -13631,6 +13721,11 @@ const SCENARIOS = [
     fixture: "sporewood-crossed",
     debug: true,
     timeoutMs: 600_000,
+    // A purse below the Tackle tab's cheapest goods (the Stalkwood and the Spore Moth, 90 since "Sporewood's prices,
+    // varied"), so that no tray opens by itself.
+    editSave: (save) => {
+      save.meta.loop.clams = 60;
+    },
     async run(session) {
       // A phone held sideways.
       await session.page.setViewportSize({ width: 844, height: 390 });
@@ -13676,7 +13771,7 @@ const SCENARIOS = [
         );
       const HINT =
         "Press a part of your rig to see what Murk sells for it. Pick one with the arrow keys or the left stick.";
-      // Nothing is affordable yet (137 clams), so no tray opens by itself: the picture, its chips and the line.
+      // Nothing is affordable yet (60 clams), so no tray opens by itself: the picture, its chips and the line.
       await openRigHost(session, "shop");
       const first = await shownNow();
       check(
@@ -15278,7 +15373,7 @@ const SCENARIOS = [
   },
 
   {
-    name: "Sporewood hunt, the ending: landed, she gets the measuring card as the Meadowback Pacu and one Let go with Burr's seed taken; the tally puts 990 into Sporewood's purse with Murk's line first, then Burr's Seed, then his word that Glasswater is not charted; no chart is laid; the notepad is solved; each landing makes her next fight harder",
+    name: "Sporewood hunt, the ending: landed, she gets the measuring card as the Meadowback Pacu and one Let go with Burr's seed taken; the tally puts 1,000 into Sporewood's purse with Murk's line first, then Burr's Seed, then his word that Glasswater is not charted; no chart is laid; the notepad is solved; each landing makes her next fight harder",
     fixture: "sporewood-crossed",
     debug: true,
     timeoutMs: 900_000,
@@ -15330,7 +15425,7 @@ const SCENARIOS = [
         iLanded >= 0 && iSeed > iLanded && iNext > iSeed,
         `Murk's pages in order: ${JSON.stringify(pages)}`,
       );
-      check(t.trip?.bounty === 990 && t.trip.gift === "burrs_seed", `the tally: ${JSON.stringify(t.trip)}`);
+      check(t.trip?.bounty === 1000 && t.trip.gift === "burrs_seed", `the tally: ${JSON.stringify(t.trip)}`);
       const after = await session.eval(() => {
         const g = window.__gw,
           L = g.progression.loop.state();
@@ -15346,7 +15441,7 @@ const SCENARIOS = [
         };
       });
       check(
-        after.clams >= before.clams + 990 &&
+        after.clams >= before.clams + 1000 &&
           after.relics.includes("burrs_seed") &&
           after.landed > 0 &&
           after.bounty,
@@ -15365,7 +15460,7 @@ const SCENARIOS = [
         !again.trip?.bounty && !again.murk.some((m) => m.text === words.ending.murk.landed),
         `paid twice: ${JSON.stringify(again.trip)}`,
       );
-      return `measured as the Meadowback Pacu; 990 and Burr's Seed after Murk's line; Glasswater not charted; her landings ${after.growth}`;
+      return `measured as the Meadowback Pacu; 1,000 and Burr's Seed after Murk's line; Glasswater not charted; her landings ${after.growth}`;
     },
   },
 
@@ -17057,7 +17152,7 @@ const PERCH_WHERE = "Only in the Drowned Greenhouse, by day.";
 const PERCH_LORE =
   "It is a perch you can nearly see through, bones and all. Its gill covers are as clear as glass, so its red gills show.";
 const MURK_PERCH = "A Glasswater perch, in the old glass. They hide there by day.";
-const ROOT_KEEL_III = 6600; // Mossmere's Keel III (6,000) at Sporewood's scale, 1.1
+const ROOT_KEEL_III = 6500; // Mossmere's Keel III (6,000) at its own multiplier in Sporewood's economy.prices, 1.08
 // Sporewood's economy (wo.waters.sporewood.economy): each Sporewood shelf item and its Mossmere counterpart ("crown":
 // Mossmere's price for a crown water's map, as its Bell Pool is found, never sold); and a Sporewood fish's sale
 // against the same fish's Mossmere value: Sporewood's tier (12) at its fish factor (0.4), against Mossmere's tier (7).
@@ -17096,6 +17191,17 @@ const GLASS_COUNTERPARTS = [
 ];
 const GLASS_NOT_CHARTED =
   "The next water is Glasswater. Nobody has charted it yet, so this is as far as the barge goes.";
+
+// A shopkeeper's amount, as the game rounds a lake's own prices (lakeShelfRound): whole clams under 30, then fives
+// under 100, tens under 500, 25s under 1,000, 50s under 10,000 and hundreds above.
+const SHOP_AMOUNT = (v) => {
+  const n = v < 30 ? 1 : v < 100 ? 5 : v < 500 ? 10 : v < 1000 ? 25 : v < 10000 ? 50 : 100;
+  return Math.round(v / n) * n;
+};
+// The treasure grades, cheapest first, and the fish in both lakes: Mossmere's Candlefin Koi, a guest in Sporewood,
+// and Sporewood's Nightbloom Carp, a guest in Mossmere.
+const SPORE_GRADES = ["plain", "fine", "precious", "rare", "jackpot"];
+const SPORE_TWINS = ["candlefin_koi", "nightbloom_carp"];
 
 // ---- the runner -----------------------------------------------------------------------------------------
 

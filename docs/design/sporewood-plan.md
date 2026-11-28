@@ -41,8 +41,8 @@ The hunt asks Mossmere's three questions:
 | 14  | Landing                        | The measuring card, then she is let go. Burr takes one seed from her back                                                                                                                      | "You solved it"           |
 
 The ending: Murk's line first, then the keepsake, **Burr's Seed** (it grows into a little meadow on the raft; in later
-lakes a giant bites 1.5 times as often: a filled gap, the designer may change it). A bounty of **990** clams into
-Sporewood's purse (Mossmere's 900 plus a tenth, as Sporewood's whole economy is: decisions.md, "Sporewood's economy"). Landing her opens the third water,
+lakes a giant bites 1.5 times as often: a filled gap, the designer may change it). A bounty of **1,000** clams into
+Sporewood's purse (Mossmere's 900 plus about a tenth, as Sporewood's whole economy is: decisions.md, "Sporewood's economy" and "Sporewood's prices, varied"). Landing her opens the third water,
 Glasswater, when it exists; until then the ending says so plainly. Her rematch grows harder as Mossmere's does.
 
 Pacing, as Mossmere's: gifts on evenings 1 and 2, the tale on evening 2, Burr on evening 3, the island rises on evening 4
@@ -76,8 +76,9 @@ Sporewood keeps its rods, lines, reels, lures, creels and raft parts. Its rig pa
 Cork Float and **Drift Float**; Plain Knot, **Brass Trace** (toothy fish) and **Mossthread Snood** (wary fish); Mere Hook
 and **Burl Hook** (it does not crush); the **Seed Pouch** with Capseeds. Sporewood does not use depth: the drift is its own
 skill, as the bottom is Mossmere's. Practice orders for its four new parts, as Mossmere's. Prices are Mossmere's
-plus a tenth, as its earnings are (decisions.md, "Sporewood's economy"): the first rod, line and reel steps 110 on the
-shelf, the Burl Hook 44, the Brass Trace and the Mossthread Snood 66; the hunt's line is the Mothsilk, 660.
+plus about a tenth, as its earnings are, each item by its own multiplier (decisions.md, "Sporewood's economy" and
+"Sporewood's prices, varied"): the first rod, line and reel steps 90, 95 and 120 on the shelf, the Burl Hook 45, the
+Brass Trace 80 and the Mossthread Snood 55; the hunt's line is the Mothsilk, 650.
 
 ## Signs, words and look
 
