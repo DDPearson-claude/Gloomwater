@@ -2712,6 +2712,151 @@ async function castForRival(session, at, prep = null) {
   return out;
 }
 
+// ---- Glasswater's fish (glasswater-plan.md "Fish") ---------------------------------------------------------------
+// The debug path to Glasswater is the groundwork's: the glasswater-crossed fixture, a save the debug hook towed there,
+// which ships the lake while it is played. glassReady sets out there, buys its two maps and its lures (each by its role
+// in the lake's bait order, data.glassItem), and finds the Monolith of Ledgers.
+// Its two tins and Cut Strip (cut from a catch in play) in stock before the trip sets out, which takes them on board,
+// as the Greenhouse's scenarios give theirs.
+const glassStock = (save) => {
+  const loop = save.meta.loop;
+  loop.bait.glasswater = { ...loop.bait.glasswater, glass_larva: 40, ice_shrimp: 40, cut_strip: 40 };
+};
+const GLASS_PLACES = [
+  "monolith_hymns",
+  "monolith_lamps",
+  "monolith_tides",
+  "the_shelves",
+  "monolith_ledgers",
+];
+async function glassReady(session) {
+  await session.toHome();
+  await session.sail({ water: "glasswater" });
+  await session.eval((places) => {
+    const g = window.__gw,
+      loop = g.progression.loop,
+      D = g.data;
+    g.debug.loop.giveClams(50000);
+    for (const p of ["monolith_tides", "the_shelves"]) loop.buy(`place:${p}`);
+    for (const role of ["fly", "spoon", "jig", "giant"]) loop.buy(`lure:${D.glassItem(role)}`);
+    g.debug.loop.own("monolith_ledgers");
+    for (const p of places) loop.markLifted(p);
+  }, GLASS_PLACES);
+}
+// Each fish's niche: its light, its best bait or lure (by role), its place (null for open water) and the place's name
+// as its Journal line says it, the least share of the bites it has there, an hour it never bites in, and whether the
+// place draws it ("draw": more there than in open water), keeps it ("own") or is its giant's ("giant").
+const GLASS_NICHES = {
+  prism_dace: { light: "calm", role: "fly", place: null, min: 0.3, off: "gloomtide" },
+  lampfin_grayling: {
+    light: "dusk",
+    role: "fly",
+    place: "monolith_lamps",
+    where: "the Monolith of Lamps",
+    min: 0.4,
+    off: "calm",
+    kind: "draw",
+  },
+  glassgill_perch: {
+    light: "calm",
+    role: "bait2",
+    place: "the_shelves",
+    where: "the Shelves",
+    min: 0.4,
+    off: "gloomtide",
+  },
+  vault_cod: { light: "dusk", role: "cut", place: null, min: 0.4 },
+  rosefish: { light: "gloomtide", role: "jig", place: null, min: 0.3, off: "calm" },
+  glasseye_zander: { light: "gloomtide", role: "spoon", place: null, min: 0.3, off: "calm" },
+  ledger_lenok: { light: "calm", role: "jig", place: null, min: 0.25, off: "gloomtide" },
+  hymnal_salmon: {
+    light: "calm",
+    role: "spoon",
+    place: "monolith_hymns",
+    where: "the Monolith of Hymns",
+    min: 0.4,
+    off: "gloomtide",
+    kind: "draw",
+  },
+  cusk: {
+    light: "gloomtide",
+    role: "bait",
+    place: "monolith_tides",
+    where: "the Monolith of Tides",
+    min: 0.3,
+    off: "calm",
+    kind: "draw",
+  },
+  ghost_ratfish: {
+    light: "gloomtide",
+    role: "bait2",
+    place: "the_shelves",
+    where: "the Shelves",
+    min: 0.3,
+    off: "calm",
+    kind: "draw",
+  },
+  shelf_skate: {
+    light: "calm",
+    role: "cut",
+    place: "the_shelves",
+    where: "the Shelves",
+    min: 0.15,
+    kind: "draw",
+  },
+  mirror_musky: { light: "calm", role: "giant", place: null, min: 0.2, off: "gloomtide" },
+  ledger_lingcod: {
+    light: "gloomtide",
+    role: "jig",
+    place: "monolith_ledgers",
+    where: "the Monolith of Ledgers",
+    min: 0.15,
+    off: "calm",
+    kind: "own",
+  },
+  pane_halibut: {
+    light: "calm",
+    role: "jig",
+    place: "the_shelves",
+    where: "the Shelves",
+    min: 0.25,
+    off: "dusk",
+    kind: "own",
+  },
+  tidal_lake_trout: {
+    light: "gloomtide",
+    role: "spoon",
+    place: "monolith_tides",
+    where: "the Monolith of Tides",
+    min: 0.3,
+    off: "dusk",
+    kind: "own",
+  },
+  moonmane_taimen: {
+    light: "dusk",
+    role: "giant",
+    place: "monolith_hymns",
+    where: "the Monolith of Hymns",
+    min: 0.05,
+    kind: "giant",
+  },
+  crystalback_kaluga: {
+    light: "gloomtide",
+    role: "cut",
+    place: "monolith_lamps",
+    where: "the Monolith of Lamps",
+    min: 0.05,
+    kind: "giant",
+  },
+};
+// Glasswater's local kinds: its base fish, its home, and a light and bait (by role) its base fish bites on there.
+const GLASS_LOCAL = {
+  candle_dace: ["prism_dace", "monolith_lamps", "calm", "fly"],
+  hymn_grayling: ["lampfin_grayling", "monolith_hymns", "gloomtide", "fly"],
+  frostgill_perch: ["glassgill_perch", "the_shelves", "calm", "bait2"],
+  ledger_cod: ["vault_cod", "monolith_ledgers", "dusk", "cut"],
+};
+
 const SCENARIOS = [
   {
     name: "gear: on the water with the lead: no float, the line slants in, the Tip Bell on every rod, the depth word, the tip answers, a real press strikes and lands",
@@ -11050,6 +11195,240 @@ const SCENARIOS = [
     },
   },
   {
+    name: "Glasswater's fish: each of its list, place fish and giants bites in a niche of its own by the game's own roll (its hours, its place, its best bait or lure), never out of its hours, the place fish and giants nowhere else; its Journal line names them; landed, the lake's list counts 12",
+    fixture: "glasswater-crossed",
+    debug: true,
+    editSave: glassStock,
+    timeoutMs: 900_000,
+    async run(session) {
+      await glassReady(session);
+      // The Journal line of each, before it is caught: its own hint, naming its place and its best bait or lure.
+      const lines = await session.eval((niches) => {
+        const D = window.__gw.data,
+          out = {};
+        for (const [id, n] of Object.entries(niches)) {
+          const sp = D.SPECIES_BY_ID[id],
+            item = n.role === "cut" ? "cut_strip" : D.glassItem(n.role),
+            name = D.TEXT_LOOP.gearItems?.[item] || (item === "cut_strip" ? "Cut Strip" : item);
+          out[id] = { hint: sp?.hint ?? "", name, place: n.where };
+        }
+        return out;
+      }, GLASS_NICHES);
+      for (const [id, l] of Object.entries(lines)) {
+        check(
+          l.hint.includes(`${l.name} suit`),
+          `${id}: its Journal line "${l.hint}" does not name ${l.name}`,
+        );
+        l.place &&
+          check(l.hint.includes(l.place), `${id}: its Journal line "${l.hint}" does not name ${l.place}`);
+      }
+      for (const id of ["prism_dace", "hymnal_salmon", "ghost_ratfish"]) {
+        await session.eval((id) => window.__gw.ui.openJournal({ zone: "glasswater", sel: id }), id);
+        await session.waitFor(`${id}'s page`, 10_000, () => !!document.querySelector(".gw-jr-where"));
+        const where = await visibleText(session, ".gw-jr-where");
+        check(where === lines[id].hint, `${id}: the Journal says "${where}", expected "${lines[id].hint}"`);
+        await session.eval(() => window.__gw.ui.closeAll());
+      }
+      const seen = [];
+      for (const [id, n] of Object.entries(GLASS_NICHES)) {
+        const r = await session.eval(
+          ([id, n, places]) => {
+            const g = window.__gw,
+              d = g.debug,
+              D = g.data,
+              loop = g.progression.loop,
+              item = (role) => (role === "cut" ? "cut_strip" : D.glassItem(role)),
+              rig = (role) =>
+                D.LOOP.lures[item(role)] ? { lure: item(role) } : { lure: null, bait: item(role) },
+              share = (light, place, role) => {
+                const fit = rig(role);
+                if (!loop.changeHook(fit)?.ok) throw new Error(`could not fit ${JSON.stringify(fit)}`);
+                d.setPhase(light);
+                const roll = d.fishPoolRoll(0, { place, bait: fit.bait ?? null });
+                const total = Object.values(roll?.shares || {}).reduce((t, p) => t + p, 0);
+                return { place: roll?.place ?? null, p: total ? (roll.shares[id] ?? 0) / total : 0 };
+              };
+            const out = {
+              home: share(n.light, n.place, n.role),
+              open: share(n.light, null, n.role),
+              off: 0,
+              elsewhere: 0,
+            };
+            // Out of its hours, at its home on every bait and lure; a place fish or giant at every other place.
+            if (n.off)
+              for (const role of ["bait", "bait2", "cut", "fly", "spoon", "jig", "giant", "starter"])
+                out.off = Math.max(out.off, share(n.off, n.place, role).p);
+            if (n.kind === "own" || n.kind === "giant")
+              for (const p of [null, ...places.filter((p) => p !== n.place)])
+                out.elsewhere = Math.max(out.elsewhere, share(n.light, p, n.role).p);
+            // The game's own roll, cast after cast at its home, until it bites.
+            const fit = rig(n.role);
+            if (!loop.changeHook(fit)?.ok) throw new Error(`could not fit ${JSON.stringify(fit)}`);
+            d.setPhase(n.light);
+            d.fishSeed(11);
+            for (out.casts = 1; out.casts <= 600; out.casts++)
+              if (d.fishPoolRoll(1, { place: n.place, bait: fit.bait ?? null })?.counts?.[id]) break;
+            return out;
+          },
+          [id, n, GLASS_PLACES],
+        );
+        check(!n.place || r.home.place === n.place, `${id}: rolled at ${r.home.place}, not ${n.place}`);
+        check(
+          r.home.p >= n.min,
+          `${id}: ${(100 * r.home.p).toFixed(1)}% at ${n.place ?? "open water"}, wanted ${100 * n.min}%`,
+        );
+        n.kind === "draw" &&
+          check(r.home.p >= 1.4 * r.open.p, `${id}: ${r.home.p} at ${n.place}, ${r.open.p} in open water`);
+        check(r.off === 0, `${id} bites out of its hours (${n.off}): ${r.off}`);
+        check(r.elsewhere === 0, `${id} bites away from ${n.place}: ${r.elsewhere}`);
+        check(r.casts <= 600, `${id} never bit in 600 casts at ${n.place ?? "open water"}`);
+        seen.push(
+          `${id} ${(100 * r.home.p).toFixed(0)}%${n.place ? ` at ${n.place}` : ""} (cast ${r.casts})`,
+        );
+      }
+      // Each is landed: the list's 12 are counted, and its record is Glasswater's.
+      const before = await session.eval(() => window.__gw.progression.loop.listCount("glasswater"));
+      check(before.need === 12, `Glasswater's list before: ${JSON.stringify(before)}`);
+      for (const id of Object.keys(GLASS_NICHES)) await session.catchFish(id, { keep: false });
+      const after = await session.eval(() => window.__gw.progression.loop.listCount("glasswater"));
+      check(after.need === 12 && after.have === 12, `Glasswater's list after: ${JSON.stringify(after)}`);
+      return `${seen.join("; ")}; list ${before.have}/12 then ${after.have}/12`;
+    },
+  },
+  {
+    name: "Glasswater's local kinds: in its one home each takes 1 in 4 of its base fish's bites, every other share is as it is without them, none bites anywhere else, and each keeps its base fish's tags",
+    fixture: "glasswater-crossed",
+    debug: true,
+    editSave: glassStock,
+    timeoutMs: 600_000,
+    async run(session) {
+      await glassReady(session);
+      const seen = [];
+      for (const [kind, [base, home, light, role]] of Object.entries(GLASS_LOCAL)) {
+        const r = await session.eval(
+          ([kind, base, home, light, role, places]) => {
+            const g = window.__gw,
+              d = g.debug,
+              D = g.data,
+              kinds = D.LOOP.localKinds.kinds,
+              item = D.glassItem(role),
+              fit = D.LOOP.lures[item] ? { lure: item } : { lure: null, bait: item };
+            if (!g.progression.loop.changeHook(fit)?.ok)
+              throw new Error(`could not fit ${JSON.stringify(fit)}`);
+            d.setPhase(light);
+            const roll = (place) => d.fishPoolRoll(0, { place, bait: fit.bait ?? null });
+            const at = roll(home),
+              keep = kinds[kind];
+            delete kinds[kind];
+            const without = roll(home);
+            kinds[kind] = keep;
+            const elsewhere = [null, ...places.filter((p) => p !== home)].map(
+              (p) => roll(p)?.shares?.[kind] ?? 0,
+            );
+            const tags = (id) =>
+              JSON.stringify([
+                D.leaderTags(id, "ghostline", "glasswater"),
+                D.leaderTags(id, "sharkskin_trace", "glasswater"),
+                ["bare", "bait", "bait2", "cut", "fly", "spoon", "jig"].map((r) =>
+                  D.hookGrade(
+                    id,
+                    r === "cut"
+                      ? { bait: "cut_strip", water: "glasswater" }
+                      : D.LOOP.lures[D.glassItem(r)]
+                        ? { lure: D.glassItem(r), water: "glasswater" }
+                        : { bait: D.glassItem(r), water: "glasswater" },
+                  ),
+                ),
+              ]);
+            return {
+              place: at.place,
+              with: at.shares,
+              without: without.shares,
+              elsewhere,
+              same: tags(kind) === tags(base),
+            };
+          },
+          [kind, base, home, light, role, GLASS_PLACES],
+        );
+        check(r.place === home, `${kind}: rolled at ${r.place}, not ${home}`);
+        const share = r.with[kind] / (r.with[kind] + r.with[base]);
+        check(near(share, 0.25, 1e-9), `${kind} takes ${share} of the ${base}'s bites at ${home}`);
+        for (const [id, p] of Object.entries(r.without)) {
+          const now = id === base ? r.with[id] + r.with[kind] : r.with[id];
+          check(near(now, p, 1e-9), `${kind} at ${home}: ${id} has ${now} of the bites, ${p} without it`);
+        }
+        check(
+          r.elsewhere.every((p) => p === 0),
+          `${kind} bites away from ${home}: ${r.elsewhere}`,
+        );
+        check(r.same, `${kind}'s tags and grades differ from the ${base}'s`);
+        seen.push(`${kind} ${(100 * r.with[kind]).toFixed(1)}% at ${home}`);
+      }
+      return seen.join("; ");
+    },
+  },
+  {
+    name: "Glimmer Roach: it never bites while the Dimming's hook (glasswaterDimming) is false; while it says the lamps are going out it comes near the monoliths at night, best on the second bait, never far from them or on a bait it does not take; it stays off the lake's list",
+    fixture: "glasswater-crossed",
+    debug: true,
+    editSave: glassStock,
+    timeoutMs: 600_000,
+    async run(session) {
+      await glassReady(session);
+      const roll = (dimming, at, role) =>
+        session.eval(
+          ([dimming, at, role]) => {
+            const g = window.__gw,
+              d = g.debug,
+              D = g.data,
+              item = role === "cut" ? "cut_strip" : D.glassItem(role),
+              fit = D.LOOP.lures[item] ? { lure: item } : { lure: null, bait: item };
+            dimming ? (D.LOOP.dimming.glasswater = () => !0) : delete D.LOOP.dimming.glasswater;
+            if (!g.progression.loop.changeHook(fit)?.ok)
+              throw new Error(`could not fit ${JSON.stringify(fit)}`);
+            g.player.teleport({ x: at[0], z: at[1] }, 0);
+            d.setPhase("gloomtide");
+            d.fishSeed(5);
+            let n = 0;
+            for (let i = 0; i < 400; i++)
+              if (d.fishPoolRoll(1, { place: null, bait: fit.bait ?? null })?.counts?.glimmer_roach) n++;
+            const hook = D.glasswaterDimming(g.state.run);
+            delete D.LOOP.dimming.glasswater;
+            return { n, hook };
+          },
+          [dimming, at, role],
+        );
+      // By the Monolith of Names (an empty monolith, no place's water), and far out on the Seal's floor.
+      const NEAR = [-31, 0],
+        FAR = [0, 18];
+      const off = {};
+      for (const role of ["bait", "bait2", "cut", "fly", "spoon", "jig"])
+        off[role] = await roll(false, NEAR, role);
+      check(
+        Object.values(off).every((r) => r.n === 0 && r.hook === false),
+        `with the hook false: ${JSON.stringify(off)}`,
+      );
+      const on = {
+        bait2: await roll(true, NEAR, "bait2"),
+        bait: await roll(true, NEAR, "bait"),
+        jig: await roll(true, NEAR, "jig"),
+      };
+      const far = await roll(true, FAR, "bait2");
+      check(
+        on.bait2.hook === true && on.bait2.n > 0,
+        `as the lamps go out, on the second bait: ${JSON.stringify(on.bait2)}`,
+      );
+      check(on.bait2.n > on.bait.n && on.bait.n > 0, `best on the second bait: ${JSON.stringify(on)}`);
+      check(on.jig.n === 0, `on the jig: ${JSON.stringify(on.jig)}`);
+      check(far.n === 0, `far from the monoliths: ${JSON.stringify(far)}`);
+      const list = await session.eval(() =>
+        window.__gw.data.LOOP.species.glasswater.includes("glimmer_roach"),
+      );
+      check(!list, "the Glimmer Roach is on the lake's list");
+      return `hook false: none in 2400 casts; as the lamps go out by a monolith: ${on.bait2.n}/400 on the second bait, ${on.bait.n}/400 on the first, none on the jig or far out`;
+    },
+  },
+  {
     name: "guide in Sporewood: the first-play card about worms and the spoon does not come up after a cast and a catch there, on a save whose guide is not finished",
     fixture: "sporewood-crossed",
     debug: true,
@@ -15861,7 +16240,7 @@ const SCENARIOS = [
   },
   // ---- Glasswater's groundwork (decisions.md, "Glasswater's groundwork"), from the debug path's save -------------
   {
-    name: "Glasswater's groundwork: from its fixture Glasswater is a fresh lake with its own purse and kit (plain tackle, its own creel, rigs on Glass Larvae, its own shelf of glass names), Mossmere's and Sporewood's kits wait as the save left them, the lake is shipped for this save only, and its lists hold only the Rainglass Darter and the Glassgill Perch, the old glass fish retired",
+    name: "Glasswater's groundwork: from its fixture Glasswater is a fresh lake with its own purse and kit (plain tackle, its own creel, rigs on Glass Larvae, its own shelf of glass names), Mossmere's and Sporewood's kits wait as the save left them, the lake is shipped for this save only, and its list is the plan's twelve, the old glass fish retired",
     fixture: "glasswater-crossed",
     debug: true,
     async run(session, { fixture }) {
@@ -15916,14 +16295,37 @@ const SCENARIOS = [
         };
       });
       check(r.shipped === "glasswater", `shipped for this save: ${r.shipped}`);
+      // Its list is the plan's twelve (decisions.md, "Glasswater's fish"); the old glass fish stay retired.
       check(
-        sameJson(r.species, ["rainglass_darter", "glassgill_perch"]) && !r.old.length,
+        sameJson(r.species, [
+          "prism_dace",
+          "lampfin_grayling",
+          "glassgill_perch",
+          "vault_cod",
+          "rosefish",
+          "glasseye_zander",
+          "ledger_lenok",
+          "hymnal_salmon",
+          "cusk",
+          "ghost_ratfish",
+          "shelf_skate",
+          "mirror_musky",
+        ]) && !r.old.length,
         `its list and the old fish: ${JSON.stringify(r)}`,
       );
+      // Only Glasswater's own fish bite there: none of the old glass fish, and not Mossmere's Rosefleck Trout.
+      const OLD = [
+        "prism_minnow",
+        "glassblown_puffer",
+        "chime_jelly",
+        "mirror_pike",
+        "shardspine_eel",
+        "rosefleck_trout",
+      ];
       check(
-        sameJson(r.open, ["glassgill_perch"]) &&
-          sameJson(r.hymns, ["glassgill_perch", "rainglass_darter"]) &&
-          !r.open.includes("rosefleck_trout"),
+        r.open.length > 0 &&
+          r.hymns.length > 0 &&
+          [...r.open, ...r.hymns, ...r.night].every((id) => r.zone.includes(id) && !OLD.includes(id)),
         `who bites there: ${JSON.stringify({ open: r.open, hymns: r.hymns, night: r.night })}`,
       );
       for (const want of [

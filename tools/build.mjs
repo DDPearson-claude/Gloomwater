@@ -5,13 +5,14 @@
 //   src/game.js           the <script type="module"> body (three.js and all game code)
 //   src/field-guide.html  standalone document, stored in the page as a JSON string
 //   src/spore-guide.html  standalone document, stored in the page as a JSON string
+//   src/glass-guide.html  standalone document, stored in the page as a JSON string
 //
 // The game code is squeezed on the way in: esbuild prints src/game.js back without its spacing and comments
 // (whitespace only: no syntax or name minification), which takes about 1.8 MB off the page and changes
 // nothing in how it runs. "npm run verify" proves that against any earlier build. With --readable the
 // code goes in exactly as written, for debugging; that needs no dependency.
 //
-// The output is a pure function of the four inputs (and the pinned esbuild version), so two builds from the
+// The output is a pure function of the five inputs (and the pinned esbuild version), so two builds from the
 // same sources are byte-identical. Any problem fails the build with a message.
 //
 // Usage: node tools/build.mjs [--readable] [--out <path>]
@@ -32,6 +33,7 @@ export const REGIONS = [
   { token: "@@GW_INCLUDE:game.js@@", file: "src/game.js", kind: "module" },
   { token: "@@GW_INCLUDE:field-guide.html@@", file: "src/field-guide.html", kind: "json" },
   { token: "@@GW_INCLUDE:spore-guide.html@@", file: "src/spore-guide.html", kind: "json" },
+  { token: "@@GW_INCLUDE:glass-guide.html@@", file: "src/glass-guide.html", kind: "json" },
 ];
 
 class BuildError extends Error {}

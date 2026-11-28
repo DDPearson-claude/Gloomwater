@@ -30592,6 +30592,11 @@ Ic(vg, {
   // Sporewood's new fish, for the scenario tests: the seedfall's guest, a kind's tags and its grade on a bait, and a
   // notebook's lines (wo.seedfallGuest, wo.localKinds, wo.lostTackle).
   seedfallGuestsAt: () => seedfallGuestsAt,
+  // Glasswater's Dimming guest (wo.dimmingGuest) and the Dimming's hook it reads (glasswaterDimming).
+  dimmingGuestsAt: () => dimmingGuestsAt,
+  glasswaterDimming: () => glasswaterDimming,
+  // Glasswater's bait order by role (GLASS_ROLES), so a scenario reads the groundwork's own item ids.
+  glassItem: () => glassItem,
   rigBiteMult: () => rigBiteMult,
   leaderTags: () => leaderTags,
   hookGrade: () => Rl,
@@ -49735,7 +49740,8 @@ function ute(
     } else if (w && (d.own || []).includes(v.id)) b = (l.rare ?? 6) * r.kept.weight * r.kept.live;
     else if (v.place) {
       if (!d || v.place !== d.id) continue;
-      b = (l.rare ?? 6) * r.kept.weight * r.kept.live;
+      // A place may draw its own kept fish harder (Glasswater's place fish): its `draws`, as for an open-water fish.
+      b = (l.rare ?? 6) * r.kept.weight * r.kept.live * ka(d.draws?.[v.id], 1);
     } else if (h(v))
       b =
         (l[v.rarity] ?? 6) *
@@ -52759,6 +52765,821 @@ registerLakeFight("razorpane_piranha", "rush", 0.96, 1.02, 0.5, 0.04, 1.05, 1.4)
 // The local kinds, Mossmere's and Sporewood's, fight as their base fish do (wo.localKinds).
 for (const [id, kind] of Object.entries(wo.localKinds.kinds))
   lakeFightProfiles.set(id, lakeFightProfiles.get(kind.of));
+// ==== Glasswater's fish (glasswater-plan.md "Fish", order of work step 2) ============================================
+// Every fish is drawn from the River Monsters research (docs/river-monsters-fish.md) and named in the game's style: the
+// lake's list of 12, three place fish, two giants, four local kinds and the Dimming's guest. The legend (the Lanterneye
+// Sleeper) and the two notebook visitors come in later steps. This block only adds to the groundwork's (step 1) water,
+// places and kit: it reads Glasswater's bait order (bs.glasswater.hookItems) and its five place ids, and must stay
+// after the groundwork's blocks in this file. Their portraits are with the other portraits (merePortraits), their
+// Journal drawings with the ink plans (nue, sue), and their 3D field guide is src/glass-guide.html.
+//
+// Each fish's columns follow the bait order every lake keeps (Mossmere's Ph, Sporewood's TS): the bare hook, the plain
+// bait, the second bait, Cut Strip, the fly, the spoon, the jig, the giants' lure, the starter lure and the found
+// button, so a row here reads the same whatever the groundwork names its baits and lures.
+var GLASS_ROLES = Object.freeze([
+  "bare",
+  "bait",
+  "bait2",
+  "cut",
+  "fly",
+  "spoon",
+  "jig",
+  "giant",
+  "starter",
+  "button",
+]);
+// The item id of a role in Glasswater's bait order, or null.
+function glassItem(role) {
+  let at = GLASS_ROLES.indexOf(role),
+    items = bs.glasswater?.hookItems;
+  return at >= 0 && Array.isArray(items) && typeof items[at] == "string" ? items[at] : null;
+}
+// A role's name as a Journal line says it: a lure with "The", a bait as it is ("Cut Strip").
+function glassBest(role) {
+  let id = glassItem(role),
+    name = (id && Ca.gearItems?.[id]) || (role === "cut" ? "Cut Strip" : id || role);
+  return id && wo.lures?.[id] ? `The ${name}` : name;
+}
+// A row of grades by role (GLASS_ROLES' order) as a hook-table row keyed by Glasswater's own item ids; any later column
+// (a found or gathered bait the groundwork adds) is 0, and a row of nulls stays null (a legend's).
+function glassHookRow(grades) {
+  let items = Sr(bs.glasswater?.hookItems),
+    row = {};
+  for (let [i, id] of items.entries())
+    row[id] = i < grades.length ? grades[i] : grades.every((g) => g === null) ? null : 0;
+  return row;
+}
+// ---- The fish, one entry each -------------------------------------------------------------------------------------
+// real: the real fish and its episode. hours: when it bites (as a roster's "day, dusk"). rarity and L50 (its ordinary
+// length in cm) set its price, as every fish's: its tier times its rarity times its size (wo.value). `moss` is that
+// price in Mossmere's scale (tier 7) at an ordinary size, the measure the brief set; Glasswater's own tier and sale
+// factor (the groundwork's wo.waters.glasswater) turn it into Glasswater's clams. hook: grades by role. areas: where in
+// open water it feeds (margin, reeds, pads, stones, dropoff, lane, open, deep, inflow, outflow). place: the place it
+// is drawn to (draws) or kept to (own). tags for later tackle (step 3): `leader` (Glasswater's Ghostline and
+// Sharkskin Trace: "toothy", "rough", "wary", "delicate"), `set` (a hook that sets itself: "self" or "quick"), `still`
+// (it lies still in the monoliths' shadow or on the shelves) and `light` ("lit": it comes to a lit float after dark;
+// "shy": it keeps away from one).
+var GLASS_FISH = {
+  // The list, common.
+  prism_dace: {
+    real: "Siberian dace (S4 Mongolian Mauler)",
+    hours: "day, dusk",
+    rarity: "common",
+    L50: 18,
+    moss: 4,
+    hook: [1, 2, 1, 0, 3, 0, 0, 0, 2, 2],
+    areas: [2.4, 1.6, 1.6, 0.8, 0.4, 1.8, 1.4, 0.2, 1.2, 1.2],
+    leader: "delicate",
+    set: "quick",
+  },
+  lampfin_grayling: {
+    real: "Arctic grayling (S4 Mongolian Mauler)",
+    hours: "dusk, night",
+    rarity: "common",
+    L50: 33,
+    moss: 6,
+    hook: [0, 1, 1, 0, 3, 0, 1, 0, 1, 2],
+    areas: [1, 0.6, 0.6, 1.4, 0.8, 1.2, 1.2, 0.4, 2.2, 1.6],
+    place: { monolith_lamps: 3 },
+    leader: "wary",
+    set: "quick",
+    light: "lit",
+  },
+  glassgill_perch: {
+    real: "European perch (S5 Atomic Assassin)",
+    hours: "day, dusk",
+    rarity: "common",
+    L50: 43,
+    moss: 7,
+    // Its Sporewood row (bs.sporewood.hook.guests), by role: the second bait best, a fly and the button well.
+    hook: [0, 1, 3, 1, 2, 1, 0, 0, 0, 2],
+    areas: [1.4, 1.6, 1.4, 2, 1.4, 0.6, 0.8, 0.5, 1, 1],
+    place: { the_shelves: 3 },
+    leader: "wary",
+    set: "quick",
+    still: !0,
+  },
+  vault_cod: {
+    real: "Atlantic cod (S9 Ice Cold Killer)",
+    hours: "any",
+    rarity: "common",
+    L50: 55,
+    moss: 8,
+    hook: [1, 2, 0, 3, 0, 1, 2, 1, 1, 1],
+    areas: [0.3, 0.3, 0.3, 1.2, 1.8, 0.4, 0.8, 2.6, 0.6, 0.8],
+    place: { monolith_ledgers: 2 },
+    set: "self",
+    light: "lit",
+  },
+  rosefish: {
+    real: "redfish (S9 Ice Cold Killer)",
+    hours: "night",
+    rarity: "common",
+    L50: 38,
+    moss: 6,
+    hook: [0, 2, 0, 2, 0, 1, 3, 1, 1, 2],
+    areas: [0.2, 0.2, 0.2, 1.8, 2, 0.2, 0.6, 2.4, 0.4, 0.4],
+    light: "lit",
+  },
+  // The list, uncommon.
+  glasseye_zander: {
+    real: "zander (S1 European Maneater)",
+    hours: "dusk, night",
+    rarity: "uncommon",
+    L50: 55,
+    moss: 19,
+    hook: [0, 1, 0, 2, 0, 3, 2, 1, 1, 2],
+    areas: [0.6, 0.8, 0.6, 1.2, 2.4, 0.8, 1.4, 1.4, 0.8, 1.2],
+    leader: ["toothy", "wary"],
+    set: "quick",
+    light: "shy",
+  },
+  ledger_lenok: {
+    real: "lenok (S4 Mongolian Mauler)",
+    hours: "day, dusk",
+    rarity: "uncommon",
+    L50: 45,
+    moss: 17,
+    hook: [0, 1, 2, 1, 2, 2, 3, 0, 2, 2],
+    areas: [1, 0.6, 0.4, 2.4, 1.2, 0.8, 0.8, 0.4, 2, 1.4],
+    leader: "delicate",
+    set: "quick",
+  },
+  hymnal_salmon: {
+    real: "chum salmon (S4 Russian Killer)",
+    hours: "day, dusk",
+    rarity: "uncommon",
+    L50: 70,
+    moss: 21,
+    hook: [0, 1, 0, 1, 1, 3, 1, 0, 2, 1],
+    areas: [0.6, 0.4, 0.3, 1, 1.2, 1.4, 1.8, 0.8, 2.4, 1.6],
+    place: { monolith_hymns: 3 },
+    leader: "toothy",
+    set: "self",
+  },
+  cusk: {
+    real: "cusk (S9 Ice Cold Killer)",
+    hours: "night",
+    rarity: "uncommon",
+    L50: 55,
+    moss: 19,
+    hook: [0, 3, 1, 2, 0, 0, 2, 0, 0, 1],
+    areas: [0.2, 0.2, 0.2, 2.2, 1.4, 0.2, 0.4, 2.6, 0.4, 0.6],
+    place: { monolith_tides: 2 },
+    still: !0,
+    light: "shy",
+  },
+  // The list, rare.
+  ghost_ratfish: {
+    real: "spotted ratfish (Jurassic-Sized Prehistoric Terror)",
+    hours: "night",
+    rarity: "rare",
+    L50: 50,
+    moss: 41,
+    hook: [0, 2, 3, 2, 0, 0, 1, 0, 0, 1],
+    areas: [0.8, 0.2, 0.2, 1, 1.6, 0.2, 0.8, 2.2, 0.4, 0.6],
+    place: { the_shelves: 2 },
+    still: !0,
+    light: "lit",
+  },
+  shelf_skate: {
+    real: "Norwegian skate (S5 Legend of Loch Ness)",
+    hours: "any",
+    rarity: "rare",
+    L50: 100,
+    moss: 57,
+    hook: [0, 2, 0, 3, 0, 0, 1, 0, 0, 0],
+    areas: [1, 0.2, 0.2, 0.6, 1.6, 0.2, 1, 2, 0.4, 0.6],
+    place: { the_shelves: 4 },
+    leader: "rough",
+    set: "self",
+    still: !0,
+  },
+  mirror_musky: {
+    real: "muskellunge (S7 Canadian Horror)",
+    hours: "day, dusk",
+    rarity: "rare",
+    L50: 95,
+    moss: 56,
+    hook: [0, 0, 0, 2, 0, 2, 2, 3, 1, 1],
+    areas: [0.8, 2.2, 1.6, 1, 2, 0.6, 1, 0.6, 0.6, 1],
+    leader: "toothy",
+    set: "self",
+  },
+  // The place fish, each kept to its one place (wo.kept, wo.keptAs), as the Drowned Greenhouse's piranha.
+  ledger_lingcod: {
+    real: "lingcod (S7 Alaska's Cold Water Killer)",
+    time: "dusk",
+    rarity: "rare",
+    L50: 75,
+    moss: 50,
+    hook: [0, 1, 0, 2, 0, 2, 3, 1, 1, 1],
+    own: "monolith_ledgers",
+    draw: 4,
+    leader: "toothy",
+    set: "self",
+    light: "lit",
+  },
+  pane_halibut: {
+    real: "Pacific halibut (S7 Alaska's Cold Water Killer)",
+    time: "dawn",
+    rarity: "rare",
+    L50: 95,
+    moss: 56,
+    hook: [0, 1, 0, 2, 0, 1, 3, 0, 0, 0],
+    own: "the_shelves",
+    draw: 4,
+    set: "self",
+    still: !0,
+  },
+  tidal_lake_trout: {
+    real: "lake trout (S5 Vampires of the Deep, S7 Canadian Horror)",
+    time: "gloom",
+    rarity: "rare",
+    L50: 65,
+    moss: 46,
+    hook: [0, 1, 0, 2, 0, 3, 2, 1, 1, 1],
+    own: "monolith_tides",
+    draw: 3,
+    leader: "wary",
+    set: "self",
+    light: "lit",
+  },
+  // The giants, at a free monolith each (the place's `giant`).
+  moonmane_taimen: {
+    real: "taimen (S4 Mongolian Mauler)",
+    time: "dusk",
+    rarity: "epic",
+    L50: 110,
+    moss: 131,
+    hook: [0, 0, 0, 1, 0, 2, 1, 3, 0, 0],
+    giant: "monolith_hymns",
+    leader: "toothy",
+    set: "self",
+    light: "shy",
+  },
+  crystalback_kaluga: {
+    real: "kaluga sturgeon (S4 Russian Killer)",
+    time: "gloom",
+    rarity: "epic",
+    L50: 160,
+    moss: 134,
+    hook: [0, 2, 0, 3, 0, 0, 1, 2, 0, 0],
+    giant: "monolith_lamps",
+    leader: "rough",
+    set: "self",
+  },
+  // The Dimming's guest (wo.dimmingGuest): never in the pool, only as the lamps go out.
+  glimmer_roach: {
+    real: "the small roach-like fish of S4 Russian Killer",
+    time: "gloom",
+    rarity: "rare",
+    L50: 20,
+    moss: 26,
+    hook: [0, 2, 3, 0, 1, 0, 0, 0, 0, 1],
+    leader: "delicate",
+    set: "quick",
+    light: "lit",
+  },
+};
+// ---- Their words (voice.md): the name, the catch line (lore: the real fish), the Journal line (hint: when, where, on
+// what; {role} is that bait or lure's name, read from the groundwork's kit) and the fight's first word (its style).
+var GLASS_WORDS = {
+  prism_dace: {
+    name: "Prism Dace",
+    lore: "A slim silver fish that swims in big shoals near the top. When the shoal turns as one, light runs down their sides in colours.",
+    hint: "It bites only by day and at dusk, and feeds most in the shallows. {fly} suits it best.",
+    play: "Darter. Quick flicks near the top, then it gives in.",
+    body: "minnow",
+  },
+  lampfin_grayling: {
+    name: "Lampfin Grayling",
+    lore: "A grey fish with a back fin as tall as a sail. The fin is dotted with blue and edged in red, and it shines under the lamps.",
+    hint: "It bites only at dusk and at night, and feeds most at the Monolith of Lamps. {fly} suits it best.",
+    play: "Darter. It turns its sail across the line and kites.",
+    body: "trout",
+  },
+  glassgill_perch: {
+    name: "Glassgill Perch",
+    // Its catch line is its record's own, unchanged (Sporewood's third visitor).
+    hint: "It bites only by day and at dusk, and feeds most at the Shelves. {bait2} suits it best.",
+    play: "Steady. Short tugs and a shake of the head.",
+    body: "perch",
+  },
+  vault_cod: {
+    name: "Vault Cod",
+    lore: "A big cod, mottled brown and green, with a pale line down each side. One whisker hangs from its chin, and it eats almost anything on the bottom.",
+    hint: "It bites at any hour, and feeds most in deep water. {cut} suits it best.",
+    play: "Sinker. It heads for the bottom and hangs there like a sack.",
+    body: "trout",
+  },
+  rosefish: {
+    name: "Rosefish",
+    lore: "A red fish with a spiny back and huge dark eyes for the deep. It grows so slowly that some are older than Murk.",
+    hint: "It bites only at night, and feeds most in deep water by the stones. {jig} suits it best.",
+    play: "Sulker. It comes up slowly, all its spines raised.",
+    body: "perch",
+  },
+  glasseye_zander: {
+    name: "Glasseye Zander",
+    lore: "A long, pale hunter with two sharp fangs at the front of its jaw. Its eyes are like glass, and they shine in the dark like a cat's.",
+    hint: "It bites only at dusk and at night, and hunts where the shallows drop into the deep. {spoon} suits it best.",
+    play: "Thrasher. Head shakes by the raft, then a short run.",
+    body: "slimperch",
+  },
+  ledger_lenok: {
+    name: "Ledger Lenok",
+    lore: "A trout of cold rivers, gold and olive, covered in small black spots. The spots run in rows, like ink on a page.",
+    hint: "It bites only by day and at dusk, and feeds most over the stones. {jig} suits it best.",
+    play: "Runner. Quick runs and a jump or two.",
+    body: "trout",
+  },
+  hymnal_salmon: {
+    name: "Hymnal Salmon",
+    lore: "A big salmon with purple and green bars down its sides. The males grow a hooked jaw and long teeth, like a dog's.",
+    hint: "It bites only by day and at dusk, and feeds most at the Monolith of Hymns. {spoon} suits it best.",
+    play: "Leaper. Long runs and high, twisting leaps.",
+    body: "trout",
+  },
+  cusk: {
+    name: "Cusk",
+    lore: "A long brown fish with one fin that runs the whole length of its back. It has a whisker on its chin and hides among rocks in deep water.",
+    hint: "It bites only at night, and feeds most at the Monolith of Tides. {bait} suits it best.",
+    play: "Sinker. It heads for the rocks and wedges in.",
+    body: "trout",
+  },
+  ghost_ratfish: {
+    name: "Ghost Ratfish",
+    lore: "A pale fish with a face like a rabbit, big green eyes and a tail like a whip. The spine at the front of its back fin can sting.",
+    hint: "It bites only at night, and feeds most at the Shelves. {bait2} suits it best.",
+    play: "Sulker. It flaps its wide fins and hangs back.",
+    // Light for its length (half of it is tail), as a pike is.
+    body: "pike",
+  },
+  shelf_skate: {
+    name: "Shelf Skate",
+    lore: "A big, flat skate with a long, pointed snout and a row of thorns down its tail. It lies still on the bottom, like a book dropped from a shelf.",
+    hint: "It bites at any hour, and feeds most at the Shelves. {cut} suits it best.",
+    play: "Sinker. It flattens on the bottom like a lid.",
+    body: "ray",
+  },
+  mirror_musky: {
+    name: "Mirror Musky",
+    lore: "The biggest of the pike, green and silver with dark bars and a jaw full of teeth. It waits by the deep edge, and can swallow a duck whole.",
+    hint: "It bites only by day and at dusk, and hunts along the edge of the deep. {giant} suits it best.",
+    play: "Thrasher. A hard slam, head shakes and a leap by the raft.",
+    body: "pike",
+  },
+  ledger_lingcod: {
+    name: "Ledger Lingcod",
+    lore: "A hunter with a big head, mottled brown and green, and a mouth full of sharp teeth. It is not a cod at all, whatever its name says.",
+    hint: "It bites only at dusk and at night, and only at the Monolith of Ledgers. {jig} suits it best.",
+    behavior: "thrasher",
+    body: "perch",
+  },
+  pane_halibut: {
+    name: "Pane Halibut",
+    lore: "A huge flat fish that lies on its side, with both eyes on top. It is as flat and wide as a fallen pane of glass.",
+    hint: "It bites only by day, and only at the Shelves. {jig} suits it best.",
+    behavior: "sinker",
+    body: "ray",
+  },
+  tidal_lake_trout: {
+    name: "Tidal Lake Trout",
+    lore: "A big grey trout of cold, deep lakes, with pale spots and a deep fork in its tail. It rises from the deep at night to feed.",
+    hint: "It bites only at night, and only at the Monolith of Tides. {spoon} suits it best.",
+    behavior: "runner",
+    body: "trout",
+  },
+  moonmane_taimen: {
+    name: "Moonmane Taimen",
+    lore: "The biggest trout in the world, with a red tail and a head as wide as a pike's. It hunts at night, and will take a swimming mouse.",
+    hint: "It lives only at the Monolith of Hymns, and bites most at dusk and at night. {giant} suits it best.",
+    behavior: "runner",
+    body: "trout",
+  },
+  crystalback_kaluga: {
+    name: "Crystalback Kaluga",
+    lore: "A huge sturgeon with rows of bony plates down its back and sides. It can live for fifty years and grow longer than a boat.",
+    hint: "It lives only at the Monolith of Lamps, and bites most at night. {cut} suits it best.",
+    behavior: "sinker",
+    body: "sturgeon",
+  },
+  glimmer_roach: {
+    name: "Glimmer Roach",
+    lore: "A small silver roach with red eyes and red fins. It comes up in shoals as the lamps go out.",
+    hint: "It comes only as the lamps go out, near the monoliths. {bait2} suits it best.",
+    play: "Darter. Small, quick turns that flash silver.",
+    body: "minnow",
+  },
+};
+// A Journal line with its baits and lures named as the kit names them.
+var glassLine = (line) => String(line || "").replace(/\{(\w+)\}/g, (all, role) => glassBest(role));
+// ---- Their drawings for the catch card and the Journal (the ink plans: `ink` picks Glasswater's own plan in nue), in
+// the cold, clear tones of their portraits (merePortraits).
+var GLASS_MODELS = {
+  prism_dace: {
+    shape: "minnow",
+    body: 0x7f93a3,
+    belly: 0xe9eef0,
+    fin: 0xb4c2cc,
+    pattern: "scales",
+    scale: 0.5,
+    ink: "dace",
+  },
+  lampfin_grayling: {
+    shape: "trout",
+    body: 0x6b7488,
+    belly: 0xd8dde4,
+    fin: 0x6c6a98,
+    pattern: "spots",
+    scale: 0.8,
+    ink: "grayling",
+  },
+  vault_cod: {
+    shape: "trout",
+    body: 0x6f7a5e,
+    belly: 0xe2e2d2,
+    fin: 0x5f6a55,
+    pattern: "spots",
+    scale: 1,
+    ink: "cod",
+  },
+  rosefish: {
+    shape: "perch",
+    body: 0xb8483a,
+    belly: 0xe8b5a0,
+    fin: 0xa8463c,
+    pattern: "none",
+    scale: 0.85,
+    ink: "rosefish",
+  },
+  glasseye_zander: {
+    shape: "perch",
+    body: 0x8a968e,
+    belly: 0xe6e9e2,
+    fin: 0x7e877f,
+    glow: 0xdff4ff,
+    pattern: "stripes",
+    eyes: "glow",
+    scale: 1,
+    ink: "zander",
+  },
+  ledger_lenok: {
+    shape: "trout",
+    body: 0x8a7f52,
+    belly: 0xe6dcc0,
+    fin: 0x7d6e4a,
+    pattern: "spots",
+    scale: 0.9,
+    ink: "lenok",
+  },
+  hymnal_salmon: {
+    shape: "trout",
+    body: 0x5d6a76,
+    belly: 0xdcd8d0,
+    fin: 0x52606a,
+    pattern: "none",
+    scale: 1.15,
+    ink: "salmon",
+  },
+  cusk: {
+    shape: "trout",
+    body: 0x6e5a48,
+    belly: 0xd9cbb4,
+    fin: 0x5e4c3c,
+    pattern: "none",
+    scale: 1,
+    ink: "cusk",
+  },
+  ghost_ratfish: {
+    shape: "trout",
+    body: 0x9a9a92,
+    belly: 0xe8e6df,
+    fin: 0x7f8a8a,
+    glow: 0x9ff0c8,
+    pattern: "spots",
+    scale: 0.9,
+    ink: "ratfish",
+  },
+  shelf_skate: {
+    shape: "ray",
+    body: 0x5b6266,
+    belly: 0xd9dcda,
+    fin: 0x4f5659,
+    pattern: "spots",
+    scale: 1.6,
+    ink: "skate",
+    thorns: !0,
+  },
+  mirror_musky: {
+    shape: "pike",
+    body: 0x7d8c70,
+    belly: 0xe6e8d8,
+    fin: 0x8a6e52,
+    pattern: "stripes",
+    scale: 1.45,
+    ink: "musky",
+    bars: "upright",
+  },
+  ledger_lingcod: {
+    shape: "perch",
+    body: 0x6a6a52,
+    belly: 0xd6d0b4,
+    fin: 0x5a5a46,
+    pattern: "spots",
+    scale: 1.15,
+    ink: "lingcod",
+  },
+  pane_halibut: {
+    shape: "perch",
+    body: 0x6a6658,
+    belly: 0xeeeee8,
+    fin: 0x5c584c,
+    pattern: "spots",
+    scale: 1.5,
+    ink: "halibut",
+  },
+  tidal_lake_trout: {
+    shape: "trout",
+    body: 0x5f6c70,
+    belly: 0xdfe2de,
+    fin: 0x56646a,
+    pattern: "spots",
+    scale: 1.15,
+    ink: "laketrout",
+  },
+  moonmane_taimen: {
+    shape: "trout",
+    body: 0x7a6a56,
+    belly: 0xe0d4c0,
+    fin: 0xb04a32,
+    pattern: "spots",
+    scale: 1.6,
+    ink: "taimen",
+  },
+  crystalback_kaluga: {
+    shape: "sturgeon",
+    body: 0x6a7a80,
+    belly: 0xe2e6e4,
+    fin: 0x5a686e,
+    pattern: "none",
+    scale: 2,
+    ink: "kaluga",
+  },
+  glimmer_roach: {
+    shape: "minnow",
+    body: 0x8b98a6,
+    belly: 0xeef1f2,
+    fin: 0xc0503c,
+    pattern: "scales",
+    scale: 0.5,
+    ink: "roach",
+  },
+};
+for (let m of Object.values(GLASS_MODELS)) (m.glow ??= null), (m.eyes ??= "normal");
+// ---- The records ---------------------------------------------------------------------------------------------------
+{
+  let lake = "Glasswater Vault",
+    hint = (id) => glassLine(GLASS_WORDS[id].hint),
+    best = (id) => hint(id).replace(/^.*\. /, "");
+  for (let [id, f] of Object.entries(GLASS_FISH)) {
+    let w = GLASS_WORDS[id],
+      kept = !!(f.own || f.giant || id === "glimmer_roach"),
+      size = Ga(f.L50, f.sigma ?? (f.rarity === "epic" ? 0.16 : f.L50 >= 60 ? 0.13 : 0.11), w.body);
+    // The lake's list (and the Dimming's guest, as Sporewood's seedfall guest): a roster entry, as Sporewood's own.
+    if (!f.own && !f.giant)
+      O5.fish.push({
+        id,
+        name: w.name,
+        journal: w.lore ?? Pf[id]?.lore ?? "",
+        haunt: hint(id),
+        play: w.play,
+        sizeModel: { L50: size.L50, sigma: size.sigma, body: w.body },
+        hours: f.hours ?? (f.time === "gloom" ? "night" : "any"),
+        place: "open",
+        placeName: null,
+        giant: !1,
+        rarity: f.rarity,
+        family: f.hook[4] >= 2 ? "insect" : f.hook[5] >= 2 || f.hook[3] >= 2 ? "predator" : "bottom",
+        bodyPlan: w.body,
+        water: [lake],
+        favours: best(id),
+      });
+    // The art a roster-only fish is drawn with (vu): its ink plan and colours.
+    id !== "glassgill_perch" && !kept && (vu[id] = { prefers: "mist", model: { ...GLASS_MODELS[id] } });
+    // A place fish, a giant and the guest have a record of their own, as the Drowned Greenhouse's piranha.
+    if (kept) {
+      let rec = {
+        id,
+        name: w.name,
+        zone: "glasswater",
+        rarity: f.rarity,
+        tier: f.rarity === "epic" ? 4 : 3,
+        value: f.moss,
+        food: 18,
+        oil: 20,
+        time: f.time,
+        depth: [0, 1],
+        bait: null,
+        behavior: w.behavior ?? String(w.play).split(".")[0].toLowerCase(),
+        difficulty: Ta(f.rarity === "epic" ? 4 : 3, w.behavior ?? String(w.play).split(".")[0].toLowerCase()),
+        size,
+        family: "predator",
+        prefers: "mist",
+        phase: 1,
+        src: "v3",
+        model: { ...GLASS_MODELS[id] },
+        hint: hint(id),
+        lore: w.lore,
+        ...(f.giant ? { giant: !0, place: f.giant } : {}),
+        ...(id === "glimmer_roach" ? { visitor: !0 } : {}),
+      };
+      Nf.push(rec), (Pf[id] = rec);
+    }
+  }
+  // The Glassgill Perch is Glasswater's own, and keeps its record and its visit to Sporewood's Drowned Greenhouse
+  // unchanged (its lore, size, rarity and fight there): its hint here is Glasswater's, and Sporewood's Journal keeps
+  // its own (Ca.log.hints.sporewood).
+  Pf.glassgill_perch && (Pf.glassgill_perch.hint = hint("glassgill_perch"));
+}
+// The Rainglass Darter stays Glasswater's own small fish (its record, its bites there and its visit to Mossmere are
+// as they were), but it is not on the lake's list, which is the plan's 12 (op reads wo.offList).
+wo.offList = { glasswater: ["rainglass_darter"] };
+// A guest that is also a lake's own listed fish keeps its own record when it visits (the guest records are made
+// before the lakes' lists), so the Glassgill Perch stays Glasswater's own fish in Sporewood's Drowned Greenhouse.
+wo.keepsOwnRecord = ["glassgill_perch"];
+// ---- Its tables, in Glasswater's own (bs.glasswater, the groundwork's) -------------------------------------------
+if (bs.glasswater) {
+  let g = bs.glasswater;
+  g.raw = g.raw || {};
+  g.hook = g.hook || { table: {}, guests: {}, mult: y0.hook.mult.slice(), cap: y0.hook.cap };
+  g.hook.table = g.hook.table || {};
+  for (let k of ["leader", "hookSet", "still", "light"]) g[k] = g[k] || {};
+  for (let [id, f] of Object.entries(GLASS_FISH)) {
+    f.areas && (g.raw[id] = MS(f.areas));
+    g.hook.table[id] = glassHookRow(f.hook);
+    // Tags for Glasswater's own rig parts (step 3): the Ghostline (a clear leader) and the Sharkskin Trace.
+    f.leader && (g.leader[id] = { ghostline: f.leader, sharkskin_trace: f.leader });
+    f.set && (g.hookSet[id] = f.set);
+    f.still && (g.still[id] = "still");
+    f.light && (g.light[id] = f.light);
+  }
+  // The Rainglass Darter (Glasswater's own small fish, which visits Mossmere) keeps its Mossmere row here, by role.
+  g.hook.table.rainglass_darter ??= glassHookRow([0, 1, 0, 0, 3, 0, 0, 0, 0, 2]);
+  // A found lure in Glasswater's order (Sporewood's Copper Plant Tag) is graded as Sporewood grades it, by the tags.
+  for (let [id, row] of Object.entries(g.hook.table))
+    row && "plant_tag" in row && (row.plant_tag = plantTagGrade("glasswater", id, row));
+  g.hook.giants = ["moonmane_taimen", "crystalback_kaluga"];
+  // Each fish's hourly factor for a lure cast in open water: its area row normalised over the lake's water by the
+  // hour (bs.glasswater.shares, the groundwork's), so an area row moves its bites between areas, not up or down.
+  if (g.shares)
+    for (let light of DQ) {
+      g.factors = g.factors || {};
+      g.factors[light] = g.factors[light] || {};
+      for (let [id, f] of Object.entries(GLASS_FISH)) {
+        let sum = f.areas ? hg.reduce((t, area, i) => t + ka(g.shares[light]?.[area], 0) * f.areas[i], 0) : 0;
+        sum > 0 && (g.factors[light][id] = Math.round(1e4 / sum) / 1e4);
+      }
+    }
+  // The giants' lure (Mossmere's Bell Spinner, Sporewood's Spore-Lamp Fly) draws the two giants.
+  let lure = glassItem("giant");
+  lure && wo.lures[lure] && (wo.lures[lure].giants = g.hook.giants.slice());
+}
+// ---- The lake's list, its places and the kept fish ------------------------------------------------------------------
+wo.species.glasswater = [
+  "prism_dace",
+  "lampfin_grayling",
+  "glassgill_perch",
+  "vault_cod",
+  "rosefish",
+  "glasseye_zander",
+  "ledger_lenok",
+  "hymnal_salmon",
+  "cusk",
+  "ghost_ratfish",
+  "shelf_skate",
+  "mirror_musky",
+];
+{
+  let cards = {
+    monolith_hymns: "moonmane_taimen",
+    monolith_lamps: "crystalback_kaluga",
+    monolith_tides: "tidal_lake_trout",
+    the_shelves: "pane_halibut",
+    monolith_ledgers: "ledger_lingcod",
+  };
+  for (let [placeId, card] of Object.entries(cards)) {
+    let p = wo.places?.[placeId];
+    if (!p) continue;
+    p.card = card;
+    for (let [id, f] of Object.entries(GLASS_FISH)) {
+      f.place?.[placeId] && (p.draws = { ...(p.draws || {}), [id]: f.place[placeId] });
+      f.own === placeId && (p.own = [...new Set([...Sr(p.own), id])]);
+      // A place fish is drawn harder to its own place (ute, a kept fish's `draws`), so it is the place's own.
+      f.own === placeId && f.draw && (p.draws = { ...(p.draws || {}), [id]: f.draw });
+      f.giant === placeId && (p.giant = id);
+    }
+  }
+  for (let [id, f] of Object.entries(GLASS_FISH))
+    if (f.own || f.giant) wo.kept.push(id), (wo.keptAs[id] = f.own ? { place: f.own } : {});
+}
+// ---- Four local kinds, each a quarter of its base fish's bites in one home, by Mossmere's rules (wo.localKinds) ----
+// Each home is the monolith (or the Shelves) its name comes from, where its base fish bites. The Dimming will move the
+// legend to a monolith each night: her hunt (step 5) keeps them out of her water, as Mossmere's and Sporewood's do.
+Object.assign(wo.localKinds.kinds, {
+  candle_dace: { of: "prism_dace", water: "glasswater", place: "monolith_lamps" },
+  hymn_grayling: { of: "lampfin_grayling", water: "glasswater", place: "monolith_hymns" },
+  frostgill_perch: { of: "glassgill_perch", water: "glasswater", place: "the_shelves" },
+  ledger_cod: { of: "vault_cod", water: "glasswater", place: "monolith_ledgers" },
+});
+// Their colours and marks on the base fish's drawing (the catch card and the Journal): candle-wax fins and a pale
+// gold glow on the dace; a darker sail with rows of dots like a hymn's notes on the grayling; white gill covers on
+// the clear perch, as if frosted; the cod's spots set in rows, like lines in a ledger.
+Object.assign(wo.localKinds.looks, {
+  candle_dace: { body: 0xb8a776, belly: 0xf2e8cc, fin: 0xe6c46a, glow: 0xffe2a0, ink: "dace", wax: !0 },
+  hymn_grayling: { body: 0x5d6078, belly: 0xd6d6e2, fin: 0x4a4670, ink: "grayling", notes: !0 },
+  frostgill_perch: { body: 0xa7b9c6, belly: 0xf0f4f6, fin: 0xc8d6de, gills: "frost" },
+  ledger_cod: { body: 0x7a6e52, belly: 0xe8e2cc, fin: 0x6a604a, ink: "cod", rows: !0 },
+});
+Object.assign(Ca.localKinds.kinds, {
+  candle_dace: {
+    name: "Candle Dace",
+    lore: "It is a dace with fins the yellow of candle wax. It shoals under the Monolith of Lamps.",
+    where: "Only at the Monolith of Lamps.",
+  },
+  hymn_grayling: {
+    name: "Hymn Grayling",
+    lore: "It is a grayling with rows of dark dots on its sail, like notes in a hymn book. It keeps to the Monolith of Hymns.",
+    where: "Only at the Monolith of Hymns.",
+  },
+  frostgill_perch: {
+    name: "Frostgill Perch",
+    lore: "It is a clear perch with white gill covers, as if frost had grown on them. It lives at the Shelves.",
+    where: "Only at the Shelves.",
+  },
+  ledger_cod: {
+    name: "Ledger Cod",
+    lore: "It is a cod with its spots in neat rows, like lines in a ledger. It lives at the Monolith of Ledgers.",
+    where: "Only at the Monolith of Ledgers.",
+  },
+});
+// ---- The Dimming's guest: the Glimmer Roach ---------------------------------------------------------------------
+// THE DIMMING'S HOOK. The Dimming (glasswater-plan.md, beat 3 and order of work step 3: after nightfall the six
+// monolith lamps go out one by one) is built in a later step. Until then this returns false, so the Glimmer Roach never
+// comes. That step fills wo.dimming.glasswater(run) to say whether the lamps are going out now on `run`'s evening.
+function glasswaterDimming(run) {
+  let rule = wo.dimming?.[run?.zone];
+  return typeof rule == "function" ? !!rule(run) : !1;
+}
+wo.dimming = wo.dimming || {};
+// The roach as a guest (the seedfall guest's rule, P7): while the lamps go out, a cast whose float lies within `near`
+// metres of a monolith has it `share` of the time (half again on its best bait, the second one; as often on the first;
+// never on what it does not take). It is a visitor: never in the pool, the lake's list, the catch seal or the orders.
+wo.dimmingGuest = { glasswater: { id: "glimmer_roach", share: 0.15, near: 12 } };
+wo.guests.glasswater = [...new Set([...Sr(wo.guests.glasswater), "glimmer_roach"])];
+function dimmingGuestsAt(data, run, x, z) {
+  let rule = typeof run?.zone == "string" ? wo.dimmingGuest?.[run.zone] : null;
+  if (!rule || !Number.isFinite(x) || !Number.isFinite(z) || !glasswaterDimming(run)) return null;
+  let lake = Sr(data?.ZONES).find((zone) => zone?.id === run.zone),
+    near = Sr(lake?.arena?.islands).some(
+      (isle) => isle?.kind === "monolith" && w0(x - isle.x, z - isle.z) <= ka(isle.r, 0) + ka(rule.near, 0),
+    );
+  let sp = near ? data?.SPECIES_BY_ID?.[rule.id] || Sr(Ms).find((f) => f?.id === rule.id) || null : null;
+  return sp ? [{ sp, share: ka(rule.share, 0) }] : null;
+}
+Ca.seedfallGuest.where.glimmer_roach = "Only as the lamps go out, near the monoliths.";
+// ---- Murk's lines (said once each, at a tally): the first local kind, the guest and each place fish sold ----------
+Ca.murk.at.glasswater = Object.assign(Ca.murk.at.glasswater || {}, {
+  local: "That one lives by one stone and nowhere else. It goes under its cousin in your Journal.",
+  roach: "Glimmer roach. They only come up when the lamps go out.",
+});
+wo.guestSold.glasswater = { ...(wo.guestSold.glasswater || {}), glimmer_roach: "roach" };
+Object.assign(Ca.murk.firstSold, {
+  ledger_lingcod: "A lingcod off the Ledgers. All teeth, and no cod at all.",
+  pane_halibut: "Halibut off the Shelves. Flat as the glass it lay on.",
+  tidal_lake_trout: "Lake trout. They come up from the deep at night. Use a spoon.",
+});
+// ==== end of Glasswater's fish ========================================================================================
+// ---- Glasswater's fish fights (glasswater-plan.md "Fish"), each by its real fish; the Glassgill Perch keeps the fight
+// it has as Sporewood's visitor. The small dace and roach flick like the minnows; the grayling kites its sail; the cod,
+// cusk, rosefish, skate and halibut hang deep; the zander, lingcod and musky shake their heads; the lenok, salmon and
+// trout run and leap; the taimen runs long and hard, and the kaluga pulls like a sturgeon.
+registerLakeFight("prism_dace glimmer_roach", "dart", 0.78, 0.68, -2, 0, 0.48, 1.35);
+registerLakeFight("lampfin_grayling", "dart", 0.92, 0.88, -0.5, 0.12, 0.9, 1.2);
+registerLakeFight("vault_cod cusk", "hold", 1.08, 1.12, 1, 0, 0.58, 0.66);
+registerLakeFight("rosefish", "hold", 0.98, 1, 0, 0, 0.5, 0.7);
+registerLakeFight("ghost_ratfish", "pulse", 0.95, 0.86, -0.5, 0, 0.5, 0.8);
+registerLakeFight("shelf_skate pane_halibut", "hold", 1.2, 1.26, 1.5, 0, 0.66, 0.58);
+registerLakeFight("glasseye_zander ledger_lingcod", "rush", 1.06, 1.14, 1, 0.04, 1.18, 1.12);
+registerLakeFight("mirror_musky", "rush", 1.14, 1.3, 2, 0.12, 1.5, 1.04);
+registerLakeFight("ledger_lenok tidal_lake_trout", "runner", 1.1, 1.12, 1, 0.24, 1.3, 1.22);
+registerLakeFight("hymnal_salmon", "runner", 1.18, 1.2, 1.5, 0.5, 1.42, 1.2);
+registerLakeFight("moonmane_taimen", "runner", 1.22, 1.3, 2, 0.32, 1.45, 1.1);
+registerLakeFight("crystalback_kaluga", "longRun", 1.26, 1.3, 2, 0.2, 1.3, 0.62);
+// Glasswater's local kinds fight as their base fish do, as the other lakes' (above).
+for (const id of ["candle_dace", "hymn_grayling", "frostgill_perch", "ledger_cod"])
+  wo.localKinds.kinds[id] && lakeFightProfiles.set(id, lakeFightProfiles.get(wo.localKinds.kinds[id].of));
 
 function shapeFirstEffort(efforts, profile) {
   const phase = {
@@ -53046,8 +53867,9 @@ if (Su) {
         ids: p,
       });
       for (let y of p) {
-        // A guest that is one of Mossmere's own fish (Sporewood's Candlefin Koi) keeps its Mossmere record.
-        if (c1.some((E) => E.id === y)) continue;
+        // A guest that is one of Mossmere's own fish (Sporewood's Candlefin Koi) keeps its Mossmere record, and so
+        // does one that is another lake's own listed fish (Glasswater's Glassgill Perch, wo.keepsOwnRecord).
+        if (c1.some((E) => E.id === y) || Sr(wo.keepsOwnRecord).includes(y)) continue;
         let v = w.find((E) => E.id === y);
         if (!v) continue;
         vu[y]?.model && (v.model = { ...v.model, ...Ki(vu[y].model) }),
@@ -95267,6 +96089,242 @@ Object.assign(merePortraits, {
     speed: 5.2,
   },
 });
+// ---- Glasswater's fish (glasswater-plan.md "Fish"): each drawn from its real fish, in the lake's cold, clear tones -----
+// Its marks are drawn by glassTone (the skin), glassSide (each flank) and glassFinish (fins, teeth, plates) below.
+//   prism: a pale rainbow band along the dace's flank, as light runs down a turning shoal; `candle`: wax-yellow fins
+//     that glow (the Candle Dace).
+//   lampfin: the grayling's tall sail dotted with blue-green, edged red, and a few dark spots behind the head; `notes`:
+//     rows of dark dots on a darker sail in place of the blue (the Hymn Grayling).
+//   cod: a mottled cod with a pale lateral line, three back fins, two under the tail and one chin whisker; `rows`: its
+//     spots set in neat rows (the Ledger Cod).
+//   rosefish: a red rockfish with a spiny back, spines on its cheek and huge dark eyes.
+//   zander: a long, pale pike-perch with faint bars, two back fins, two fangs at the front of each jaw and eyes like
+//     glass that shine.
+//   lenok: a gold-olive trout with round black spots in loose rows.
+//   chum: a spawning chum salmon: purple and green bars down a dark flank, a hooked jaw and long teeth.
+//   cusk: a long brown fish with one long back fin and one under it, each edged pale, a round tail and a chin whisker.
+//   ratfish: a chimaera: a big blunt head with huge green eyes, wide wing fins, a tall first back fin with a pale
+//     spine at its front, a whip of a tail and white spots on bronze.
+//   skate: a skate (the ray's drawing) with a long pointed snout, pale spots, and thorns down its back and tail.
+//   musky: a muskellunge, green and silver with dark bars and a long toothy jaw.
+//   lingcod: a big-headed hunter, mottled, with a wide mouth of teeth and a long back fin.
+//   halibut: a flatfish seen from its eyed side: a deep oval with fins all round its edge and both eyes on top.
+//   laketrout: a grey lake trout with pale worm-like spots and a deep fork in its tail.
+//   taimen: a copper taimen with a broad head, dark x-shaped spots, and a red tail and fins.
+//   kaluga: a great sturgeon with rows of pale, glassy bony plates, a wide mouth and short barbels.
+//   roach: a small silver roach with red eyes and red fins.
+Object.assign(merePortraits, {
+  prism_dace: {
+    form: "sliver",
+    w: 0.05,
+    h: 0.073,
+    coat: ["566a7c", "aebfca", "eef2f2", "a4b6c2", "dfe8ee", "6a7c8c"],
+    dorsal: [0.02, 0.15, 0.062],
+    tail: [0.1, 0.082],
+    eye: 0.022,
+    mark: "prism",
+    speed: 7.2,
+  },
+  lampfin_grayling: {
+    form: "trout",
+    w: 0.07,
+    h: 0.1,
+    coat: ["4b5367", "9aa3b5", "e6e8ee", "5c5786", "d4646f", "262a38"],
+    dorsal: [0.17, 0.36, 0.17],
+    tail: [0.12, 0.065],
+    eye: 0.024,
+    mark: "lampfin",
+    speed: 6.2,
+  },
+  vault_cod: {
+    form: "chub",
+    w: 0.1,
+    h: 0.12,
+    coat: ["535d43", "8d9670", "e8e5d2", "5c6650", "a3aa88", "343a28"],
+    dorsal: [0.2, 0.11, 0.06],
+    tail: [0.12, 0.012],
+    eye: 0.024,
+    mark: "cod",
+    speed: 4.2,
+  },
+  rosefish: {
+    form: "bass",
+    w: 0.1,
+    h: 0.142,
+    coat: ["9c3328", "cc5a44", "f2baa2", "b84433", "ef8a6a", "4f1712"],
+    dorsal: [0.24, 0.47, 0.1],
+    tail: [0.12, 0.03],
+    eye: 0.043,
+    mark: "rosefish",
+    speed: 4.6,
+  },
+  glasseye_zander: {
+    form: "perch",
+    w: 0.074,
+    h: 0.1,
+    coat: ["56645e", "a3afa7", "eceee8", "7f8a83", "c6cec6", "2b332f"],
+    dorsal: [0.18, 0.2, 0.085],
+    tail: [0.12, 0.07],
+    eye: 0.03,
+    eyeMode: "glass",
+    mark: "zander",
+    speed: 5.2,
+  },
+  ledger_lenok: {
+    form: "trout",
+    w: 0.078,
+    h: 0.104,
+    coat: ["4f5136", "b4a26e", "ecdfbc", "86704a", "c9a262", "141310"],
+    dorsal: [0.035, 0.18, 0.084],
+    tail: [0.12, 0.045],
+    eye: 0.022,
+    mark: "lenok",
+    speed: 5.6,
+  },
+  hymnal_salmon: {
+    form: "trout",
+    w: 0.084,
+    h: 0.122,
+    coat: ["333d46", "6f7c86", "e2ded4", "47535e", "7e8c96", "5c3a62"],
+    dorsal: [0.05, 0.17, 0.08],
+    tail: [0.135, 0.03],
+    eye: 0.019,
+    mark: "chum",
+    speed: 5.2,
+  },
+  cusk: {
+    form: "coal",
+    w: 0.084,
+    h: 0.088,
+    coat: ["573f2f", "8c6b52", "dcc8aa", "4a382b", "efe8da", "2a1e17"],
+    tail: [0.07, -0.035],
+    eye: 0.018,
+    mark: "cusk",
+    speed: 3.4,
+  },
+  ghost_ratfish: {
+    form: "ratfish",
+    w: 0.09,
+    h: 0.13,
+    coat: ["6c665a", "aaa79c", "eceae2", "8c9494", "d8e0e0", "f4f2ea"],
+    dorsal: [0.27, 0.07, 0.15],
+    tail: [0.03, 0],
+    eye: 0.05,
+    eyeMode: "glass",
+    mark: "ratfish",
+    speed: 3.2,
+  },
+  shelf_skate: {
+    form: "ray",
+    w: 0.4,
+    h: 0.055,
+    coat: ["38444c", "506068", "e2e4e0", "46545c", "8a9aa2", "d8dcd8"],
+    eye: 0.012,
+    mark: "skate",
+    speed: 2.8,
+  },
+  mirror_musky: {
+    form: "pike",
+    w: 0.064,
+    h: 0.077,
+    coat: ["4b5a44", "a2ab90", "ebeadc", "7c6248", "a8805a", "1a2214"],
+    dorsal: [-0.145, 0.155, 0.072],
+    tail: [0.112, 0.07],
+    eye: 0.016,
+    mark: "musky",
+    speed: 3.6,
+  },
+  ledger_lingcod: {
+    form: "bass",
+    w: 0.104,
+    h: 0.128,
+    coat: ["4f4f39", "8a8462", "dcd4b2", "5e5a43", "a39a70", "262619"],
+    dorsal: [0.22, 0.5, 0.08],
+    tail: [0.12, 0.012],
+    eye: 0.024,
+    mark: "lingcod",
+    speed: 4.4,
+  },
+  pane_halibut: {
+    form: "flat",
+    w: 0.032,
+    h: 0.27,
+    coat: ["5a554a", "7a7464", "efeee6", "6a6556", "9a937e", "3a372e"],
+    dorsal: [0.42, 0.72, 0.05],
+    tail: [0.12, -0.025],
+    eye: 0.024,
+    mark: "halibut",
+    speed: 3.0,
+  },
+  tidal_lake_trout: {
+    form: "trout",
+    w: 0.084,
+    h: 0.11,
+    coat: ["3e4c52", "7b8b8e", "e6e8e2", "56666b", "aab6b6", "dcdfd2"],
+    dorsal: [0.04, 0.17, 0.08],
+    tail: [0.14, 0.13],
+    eye: 0.021,
+    mark: "laketrout",
+    speed: 5.4,
+  },
+  moonmane_taimen: {
+    form: "trout",
+    w: 0.092,
+    h: 0.104,
+    coat: ["4a4233", "9c845e", "e8d9c0", "b04a2e", "e27248", "1a140e"],
+    dorsal: [0.03, 0.16, 0.078],
+    tail: [0.13, 0.045],
+    eye: 0.019,
+    mark: "taimen",
+    speed: 4.6,
+  },
+  crystalback_kaluga: {
+    form: "shovel",
+    w: 0.09,
+    h: 0.094,
+    coat: ["48585f", "8a9ca3", "e6ecea", "5a6a71", "b6c6cb", "dcecf2"],
+    dorsal: [-0.16, 0.13, 0.058],
+    tail: [0.14, 0.05],
+    eye: 0.012,
+    mark: "kaluga",
+    speed: 2.8,
+  },
+  glimmer_roach: {
+    form: "chub",
+    w: 0.052,
+    h: 0.082,
+    coat: ["4b5a68", "b8c4cc", "f0f2f0", "b6483a", "e3735f", "3a4450"],
+    dorsal: [0.05, 0.16, 0.066],
+    tail: [0.1, 0.075],
+    eye: 0.024,
+    eyeMode: "red",
+    mark: "roach",
+    speed: 7,
+  },
+});
+// Glasswater's local kinds (wo.localKinds): each its base fish in a coat and mark of its own.
+Object.assign(merePortraits, {
+  candle_dace: {
+    ...merePortraits.prism_dace,
+    coat: ["6f6a50", "c8c2a4", "f6f0de", "e4b85a", "f8dc8c", "8a7448"],
+    candle: !0,
+  },
+  hymn_grayling: {
+    ...merePortraits.lampfin_grayling,
+    coat: ["3c4158", "8790a4", "dcdfe8", "3e3a62", "8a5e8a", "1a1c28"],
+    notes: !0,
+  },
+  frostgill_perch: {
+    ...merePortraits.glassgill_perch,
+    coat: ["a2b6c4", "d2e0e8", "f4f8fa", "c6d6e0", "eef4f8", "6a7e8c"],
+    frost: !0,
+  },
+  ledger_cod: {
+    ...merePortraits.vault_cod,
+    coat: ["5e5640", "988c68", "ece4cc", "6a604a", "b0a482", "2e2818"],
+    rows: !0,
+  },
+});
 
 function buildMerePortrait(id) {
   const spec = merePortraits[id],
@@ -95399,6 +96457,10 @@ function buildMerePortrait(id) {
     dollar: [0.13, 0.4, 0.82, 0.97, 1, 0.98, 0.92, 0.8, 0.62, 0.38, 0.08],
     // The Meadowback Pacu: deep and round-backed, from a thick tail's wrist to a steep, blunt face.
     pacu: [0.17, 0.42, 0.8, 0.97, 1, 0.99, 0.95, 0.86, 0.72, 0.48, 0.13],
+    // Glasswater's Ghost Ratfish: a big blunt head over a body that tapers to a whip of a tail.
+    ratfish: [0.03, 0.07, 0.16, 0.34, 0.58, 0.8, 0.95, 1, 0.94, 0.66, 0.1],
+    // Glasswater's Pane Halibut, seen from its eyed side: a deep oval, narrow at the tail's wrist.
+    flat: [0.14, 0.3, 0.62, 0.88, 0.99, 1, 0.97, 0.88, 0.72, 0.46, 0.1],
     anglerfish: [0.17, 0.28, 0.54, 0.82, 0.99, 1, 0.97, 0.91, 0.74, 0.41, 0.06],
     sliver: [0.13, 0.27, 0.54, 0.85, 1, 0.97, 0.83, 0.67, 0.48, 0.22, 0.025],
     surface: [0.17, 0.25, 0.52, 0.8, 0.99, 1, 0.9, 0.72, 0.46, 0.25, 0.035],
@@ -95556,12 +96618,29 @@ function buildMerePortrait(id) {
   function eye(s, z, k, r, mode) {
     const p = flank(z, k, s, 0.0005);
     detail.oval(p, r * 0.4, r * 0.97, r * 1.13, mix(back, dark, 0.34));
-    const iris = mode === "milk" ? color("d7d5ea") : mode === "amber" ? brass : mix(brass, belly, 0.35);
+    const iris =
+      mode === "milk"
+        ? color("d7d5ea")
+        : mode === "amber"
+          ? brass
+          : mode === "red"
+            ? color("c8382c")
+            : mode === "glass"
+              ? color("b8c8c8")
+              : mix(brass, belly, 0.35);
     detail.oval(p.clone().add(vec(s * r * 0.24, 0, 0)), r * 0.39, r * 0.77, r * 0.9, iris);
     const lens = p.clone().add(vec(s * r * 0.46, 0.001, 0));
     if (mode === "milk" || mode === "moon")
       shine(lens, [r * 0.35, r * 0.65, r * 0.73], mode === "milk" ? cream : lavender);
-    else {
+    // Glasswater's glass eyes (the zander's, the ratfish's) shine back at the light.
+    else if (mode === "glass") {
+      detail.oval(lens, r * 0.29, r * 0.54, r * 0.62, dark);
+      shine(
+        lens.clone().add(vec(s * r * 0.05, 0, 0)),
+        mark === "ratfish" ? [r * 0.28, r * 0.46, r * 0.52] : [r * 0.16, r * 0.34, r * 0.38],
+        color(mark === "ratfish" ? "9ff0c8" : "8fb8c8"),
+      );
+    } else {
       detail.oval(lens, r * 0.29, r * 0.54, r * 0.62, dark);
       detail.oval(
         lens.clone().add(vec(s * r * 0.23, r * 0.2, r * 0.17)),
@@ -95571,6 +96650,382 @@ function buildMerePortrait(id) {
         cream,
       );
     }
+  }
+  // ---- Glasswater's marks (merePortraits, "Glasswater's fish") ----------------------------------------------------
+  // The skin: colour laid into the body's own vertices.
+  function glassTone(c, z, k, a, wav, mask, fl) {
+    const behind = smooth(-0.3, -0.24, z) * (1 - smooth(0.24, 0.31, z));
+    if (mark === "prism") {
+      // A pale rainbow along the middle of the flank, rose to sea-green to gold as it runs back.
+      const band = exp(-((k - 0.12) ** 2) / 0.018) * behind,
+        hue = mix(
+          mix(color("e9b7c8"), color("a8e2d2"), 0.5 + 0.5 * sin(19 * z)),
+          color("f1dc9a"),
+          smooth(0.1, 0.25, z),
+        );
+      c = mix(c, hue, 0.7 * band);
+    }
+    if (mark === "cod") {
+      // Mottled above, pale below, and a pale lateral line that arches over the pectoral fin.
+      if (!spec.rows) {
+        const mottle = (0.5 + 0.5 * sin(83 * z + 9 * sin(11 * k)) * sin(57 * k - 31 * z)) ** 3;
+        c = mix(c, ink, 0.55 * mottle * smooth(-0.35, 0.2, k));
+      }
+      const line = 0.2 + 0.12 * sin(pi * smooth(-0.3, 0.3, z)) - 0.1 * smooth(0.1, 0.3, z);
+      c = mix(
+        c,
+        cream,
+        0.75 * exp(-((k - line) ** 2) / 0.0009) * smooth(-0.32, -0.26, z) * (1 - smooth(0.27, 0.31, z)),
+      );
+    }
+    if (mark === "rosefish") {
+      // Darker red saddles over the back, a paler throat.
+      const saddle = (0.5 + 0.5 * cos(tau * (z * 4.2 + 0.1 * k))) ** 3;
+      c = mix(c, ink, 0.35 * saddle * smooth(0.25, 0.85, k) * (1 - smooth(0.25, 0.32, z)));
+      c = mix(c, belly, 0.35 * (1 - smooth(-0.6, -0.1, k)) * smooth(0.2, 0.35, z));
+    }
+    if (mark === "zander") {
+      // Faint dusky saddles down the back and upper flank.
+      const bar = (0.5 + 0.5 * cos(tau * (z * 9 + 0.35 * wav * 9 + 0.1 * k + 0.2))) ** 3;
+      c = mix(c, ink, 0.34 * bar * smooth(-0.3, 0.3, k) * behind);
+    }
+    if (mark === "lenok") c = mix(c, color("c88a4a"), 0.35 * exp(-((k + 0.15) ** 2) / 0.08) * behind);
+    if (mark === "chum") {
+      // The spawning colours: purple and green bars, ragged at the edges, from the back to the lower flank.
+      const n = z * 8 + 0.6 * sin(13 * k + 5 * z) + 0.3 * sin(29 * k),
+        bar = smooth(0.25, 0.7, 0.5 + 0.5 * cos(tau * n)),
+        hue = Math.floor(n + 0.5) % 2 ? color("7a3c82") : color("3c6a3a");
+      c = mix(c, hue, 0.95 * bar * smooth(-0.62, -0.25, k) * (1 - smooth(0.45, 0.8, k)) * behind);
+    }
+    if (mark === "cusk") c = mix(c, belly, 0.3 * (1 - smooth(-0.7, -0.3, k)));
+    if (mark === "ratfish") {
+      // Bronze above, silver down the sides, with a sheen.
+      c = mix(c, color("c9b48c"), 0.35 * smooth(0.2, 0.8, k));
+      c = mix(c, cream, 0.2 * exp(-((k + 0.1) ** 2) / 0.05));
+    }
+    if (mark === "musky") {
+      // Narrow dark bars, broken into spots near the tail, over a silver-green flank.
+      const bar = (0.5 + 0.5 * cos(tau * (z * 12 + 0.5 * wav * 12 + 0.2 * k))) ** 3,
+        broken = 0.7 + 0.3 * sin(61 * k + 9 * z);
+      c = mix(c, ink, 0.92 * bar * broken * smooth(-0.55, 0.05, k) * (1 - smooth(0.18, 0.26, z)));
+      c = mix(c, cream, 0.18 * exp(-((k + 0.05) ** 2) / 0.04));
+    }
+    if (mark === "lingcod") {
+      // Dark blotches over the back and flank, pale freckles between them, and a wide dark gape.
+      const blot = (0.5 + 0.5 * sin(47 * z + 6 * sin(9 * k)) * sin(31 * k - 23 * z)) ** 2;
+      c = mix(c, ink, 0.65 * blot * smooth(-0.4, 0.3, k));
+      const freckle = (0.5 + 0.5 * sin(211 * z + 37 * k) * sin(167 * k - 93 * z)) ** 12;
+      c = mix(c, cream, 0.5 * freckle * smooth(-0.5, 0.2, k));
+      const gape =
+        smooth(0.39, 0.44, z) * (1 - smooth(0.03, 0.14, abs(k + 0.2))) * (1 - smooth(0.478, 0.497, z));
+      c = mix(c, dark, 0.92 * gape);
+    }
+    if (mark === "halibut") {
+      // The eyed side: grey-brown, mottled with paler and darker blots.
+      const blot = sin(41 * z + 5 * sin(7 * k)) * sin(29 * k - 17 * z);
+      c = mix(c, ink, 0.4 * smooth(0.3, 0.9, blot));
+      c = mix(c, color("a39c86"), 0.35 * smooth(0.4, 0.95, -blot));
+      c = mix(c, side, 0.6 * (1 - smooth(-0.6, -0.1, k)));
+    }
+    if (mark === "laketrout") {
+      // Pale worm-like spots over the dark back and flank (the coat's last colour is the spots').
+      const worm = (0.5 + 0.5 * sin(97 * z + 7 * sin(15 * k)) * sin(43 * k + 11 * sin(31 * z))) ** 5;
+      c = mix(c, ink, 0.85 * worm * smooth(-0.6, -0.1, k) * (1 - smooth(0.36, 0.44, z)));
+    }
+    if (mark === "taimen") {
+      // A copper flush low on the flank, reddening towards the tail.
+      c = mix(c, color("b8643c"), 0.45 * exp(-((k + 0.3) ** 2) / 0.06) * smooth(0.1, -0.25, z));
+    }
+    if (mark === "kaluga") c = mix(c, color("c4d6dc"), 0.3 * exp(-((k - 0.2) ** 2) / 0.04));
+    if (mark === "roach") c = mix(c, cream, 0.25 * exp(-((k - 0.05) ** 2) / 0.05));
+    return c;
+  }
+  // Points on a dorsal fin drawn as fins() draws it, for the marks on it: `u` along it (front to back), `v` up it.
+  function finAt(start, width, h, u, v, crestOf = (x) => sin(pi * (0.1 + 0.88 * x)) ** 0.8) {
+    const z = start - width * u,
+      crest = crestOf(u);
+    return at(z, pi / 2).lerp(vec(0.009 * sin(pi * u), crown(z) + h * crest, z - 0.057 * crest), v);
+  }
+  // A plain fin along the back (y > 0) or under the belly, as fins() draws the dorsal.
+  function glassFin(start, width, h, under = false, n = 8) {
+    fan(
+      (u) => at(start - width * u, under ? -pi / 2 : pi / 2),
+      (u) => {
+        const z = start - width * u,
+          crest = sin(pi * (0.1 + 0.88 * u)) ** 0.8;
+        return vec(0.006 * sin(pi * u), under ? keel(z) - h * crest : crown(z) + h * crest, z - 0.05 * crest);
+      },
+      n,
+    );
+  }
+  // Small cones for teeth, spines and thorns.
+  function spike(p, dir, len, r, c0, c1) {
+    limb(
+      detail,
+      [p, p.clone().addScaledVector(dir, len * 0.55), p.clone().addScaledVector(dir, len)],
+      r,
+      0.0004,
+      c0,
+      c1,
+      4,
+      5,
+    );
+  }
+  // Each flank.
+  function glassSide(s) {
+    if (mark === "lampfin" && !spec.notes)
+      // A few dark spots on the shoulder, behind the gill cover.
+      for (const [z, k] of [
+        [0.18, 0.35],
+        [0.16, 0.1],
+        [0.12, 0.25],
+        [0.09, 0.42],
+        [0.2, -0.02],
+      ])
+        flankPatch(z, k, s, 0.007, 0.007 / cross(z).h, ink, "oval", mix(ink, side, 0.5));
+    if (mark === "cod" && spec.rows)
+      // The Ledger Cod: its spots in neat rows, like lines of writing.
+      for (let row = 0; row < 4; row++)
+        for (let j = 0; j < 14; j++) {
+          const z = -0.24 + 0.036 * j,
+            k = 0.62 - 0.17 * row;
+          if (z > 0.27) continue;
+          flankPatch(z, k, s, 0.0055, 0.0055 / cross(z).h, mix(ink, back, 0.2), "oval", mix(ink, side, 0.5));
+        }
+    if (mark === "lenok")
+      // Round black spots in loose rows, like ink on a page, thickest over the back and shoulder.
+      for (let row = 0; row < 4; row++)
+        for (let j = 0; j < 12; j++) {
+          const z = -0.22 + 0.043 * j + 0.02 * (row % 2) + 0.008 * (rnd() - 0.5),
+            k = 0.7 - 0.2 * row + 0.04 * (rnd() - 0.5),
+            r = 0.005 + 0.003 * rnd();
+          if (z > 0.36 || (abs(z - 0.374) < 0.05 && abs(k - 0.34) < 0.2)) continue;
+          flankPatch(z, k, s, r, r / cross(z).h, ink, "oval", mix(ink, side, 0.4));
+        }
+    if (mark === "ratfish")
+      // White spots on the bronze flank.
+      for (let i = 0; i < 28; i++) {
+        const z = -0.05 + 0.4 * rnd(),
+          k = -0.4 + 1.1 * rnd(),
+          r = 0.005 + 0.006 * rnd();
+        if (abs(z - 0.36) < 0.08 && abs(k - 0.3) < 0.4) continue;
+        flankPatch(z, k, s, r, r / cross(z).h, cream, "oval", mix(cream, side, 0.4));
+      }
+    if (mark === "taimen")
+      // Small dark crosses over the back, flank and head.
+      for (let i = 0; i < 34; i++) {
+        const z = -0.24 + 0.62 * rnd(),
+          k = -0.15 + 0.85 * rnd();
+        if (abs(z - 0.374) < 0.05 && abs(k - 0.34) < 0.22) continue;
+        const r = 0.006 + 0.004 * rnd();
+        flankPatch(z, k, s, r, r / (cross(z).h || 0.05), ink, "star");
+      }
+    if (mark === "zander" || mark === "lingcod" || mark === "chum") {
+      // Teeth along the front of the jaw: two long fangs on the zander, a row on the lingcod and the salmon.
+      const n = mark === "zander" ? 2 : 5;
+      for (let j = 0; j < n; j++) {
+        const z = (mark === "lingcod" ? 0.45 : 0.468) - 0.018 * j,
+          p = flank(z, -0.3, s, -0.002);
+        spike(
+          p,
+          vec(s * 0.1, mark === "zander" ? -1 : 0.6, 0.15).normalize(),
+          mark === "zander" ? 0.018 : 0.011,
+          0.0024,
+          cream,
+          color("ffffff"),
+        );
+      }
+    }
+    if (mark === "rosefish")
+      // Spines on the cheek and the edge of the gill cover.
+      for (const [z, k] of [
+        [0.4, 0.05],
+        [0.37, -0.05],
+        [0.31, 0.12],
+        [0.3, -0.1],
+        [0.42, 0.55],
+      ])
+        spike(flank(z, k, s), vec(s * 0.4, 0.15, -1).normalize(), 0.016, 0.0024, edge, cream);
+    if (mark === "halibut" && s < 0) {
+      // Both eyes on the side the halibut lies with up: the second one high on the head, by the first.
+      eye(s, 0.39, 0.62, spec.eye * 0.95, "normal");
+    }
+  }
+  // Fins, plates and spines that stand clear of the body.
+  function glassFinish() {
+    if (mark === "lampfin") {
+      // The sail's dots: blue-green on the grayling, dark notes in rows on the Hymn Grayling.
+      const [start, width, h] = spec.dorsal;
+      for (let row = 0; row < (spec.notes ? 4 : 3); row++)
+        for (let j = 0; j < 9; j++) {
+          const u = 0.06 + 0.105 * j + 0.05 * (row % 2),
+            v = 0.2 + (spec.notes ? 0.18 : 0.24) * row;
+          if (u > 0.95) continue;
+          const p = finAt(start, width, h, u, v);
+          for (const s of [-1, 1])
+            detail.oval(
+              p.clone().add(vec(s * 0.004, 0, 0)),
+              0.0016,
+              0.0058,
+              0.0068,
+              spec.notes ? ink : mix(color("5fc8c0"), color("7a9cf0"), (j % 3) / 2),
+            );
+        }
+    }
+    if (mark === "cod") {
+      // Two more back fins behind the first, a second fin under the tail, and the chin whisker.
+      glassFin(0.07, 0.13, 0.055);
+      glassFin(-0.09, 0.15, 0.05);
+      glassFin(-0.05, 0.15, 0.05, true);
+      limb(
+        detail,
+        [
+          vec(0, keel(0.44) + 0.004, 0.44),
+          vec(0, keel(0.44) - 0.02, 0.43),
+          vec(0.003, keel(0.44) - 0.038, 0.41),
+        ],
+        0.003,
+        0.0006,
+        mix(side, ink, 0.3),
+        edge,
+        10,
+      );
+    }
+    if (mark === "zander") glassFin(-0.03, 0.2, 0.07);
+    if (mark === "chum") {
+      // The male's hooked jaw: the snout curves down over a hooked lower jaw.
+      limb(
+        detail,
+        [
+          vec(0, crown(0.44) - 0.012, 0.44),
+          vec(0, cross(0.5).y + 0.008, 0.51),
+          vec(0, cross(0.5).y - 0.012, 0.512),
+        ],
+        0.016,
+        0.008,
+        back,
+        mix(back, ink, 0.4),
+        10,
+      );
+      limb(
+        detail,
+        [
+          vec(0, keel(0.44) + 0.012, 0.44),
+          vec(0, keel(0.46) + 0.004, 0.49),
+          vec(0, keel(0.46) + 0.024, 0.502),
+        ],
+        0.012,
+        0.006,
+        side,
+        mix(side, belly, 0.4),
+        10,
+      );
+    }
+    if (mark === "cusk") {
+      // One long back fin and one long fin underneath, each edged pale, and the chin whisker.
+      glassFin(0.24, 0.55, 0.04, false, 22);
+      glassFin(0.02, 0.33, 0.035, true, 14);
+      limb(
+        detail,
+        [
+          vec(0, keel(0.45) + 0.004, 0.45),
+          vec(0, keel(0.45) - 0.02, 0.44),
+          vec(0.003, keel(0.45) - 0.034, 0.42),
+        ],
+        0.003,
+        0.0006,
+        mix(side, ink, 0.3),
+        edge,
+        10,
+      );
+    }
+    if (mark === "ratfish") {
+      // The spine at the front of the first back fin, the long low second fin, wide wing fins and the whip tail.
+      const [start] = spec.dorsal,
+        base = at(start + 0.004, pi / 2);
+      limb(
+        detail,
+        [base, base.clone().add(vec(0, 0.09, -0.012)), base.clone().add(vec(0, 0.175, -0.04))],
+        0.0045,
+        0.0007,
+        cream,
+        color("ffffff"),
+        12,
+      );
+      glassFin(0.14, 0.42, 0.03, false, 16);
+      for (const s of [-1, 1]) {
+        const root = flank(0.27, -0.45, s);
+        fan(
+          (u) => flank(0.27 - 0.07 * u, -0.45 - 0.2 * u, s),
+          (u) => {
+            const phi = (0.08 + 0.84 * u) * pi;
+            return root
+              .clone()
+              .add(vec(s * (0.05 + 0.09 * sin(phi)), -0.03 - 0.04 * u, -0.22 * sin(phi) ** 0.8 - 0.06 * u));
+          },
+          10,
+        );
+      }
+      limb(
+        detail,
+        [
+          vec(0, cross(-0.33).y, -0.33),
+          vec(0.004, cross(-0.33).y - 0.004, -0.45),
+          vec(-0.004, cross(-0.33).y + 0.004, -0.57),
+          vec(0, cross(-0.33).y, -0.68),
+        ],
+        0.006,
+        0.0006,
+        side,
+        edge,
+        20,
+      );
+      for (const s of [-1, 1]) shine(flank(0.36, 0.3, s, 0.006), [0.006, 0.022, 0.024], color("aef5cf"));
+    }
+    if (mark === "lingcod") {
+      // A long soft back fin behind the spiny one.
+      glassFin(-0.02, 0.27, 0.06, false, 12);
+    }
+    if (mark === "halibut") {
+      // The long fin that runs round the underside, as the back fin runs round the top.
+      glassFin(0.3, 0.62, 0.05, true, 20);
+    }
+    if (mark === "kaluga") {
+      // Rows of pale, glassy plates down the back and each side, larger along the ridge, with a little light in each.
+      for (let i = 0; i < 13; i++) {
+        const z = -0.27 + 0.045 * i,
+          r = 0.017 + 0.012 * sin((pi * i) / 13);
+        scute(z, 0, 0, r);
+        shine(at(z, pi / 2).add(vec(0, r * 0.5, 0)), [0.002, 0.003, 0.004], color("e8f8ff"));
+        for (const s of [-1, 1]) scute(z, 0.2, s, r * 0.7), scute(z + 0.02, -0.55, s, r * 0.5);
+      }
+      // A wide mouth under the snout, and short barbels before it.
+      for (const s of [-1, 1])
+        for (let j = 0; j < 2; j++) {
+          const p = flank(0.36 + 0.03 * j, -0.86, s);
+          limb(
+            detail,
+            [p, p.clone().add(vec(s * 0.004, -0.022, -0.003)), p.clone().add(vec(s * 0.006, -0.04, -0.015))],
+            0.0026,
+            0.0006,
+            ink,
+            edge,
+          );
+        }
+      detail.oval(vec(0, keel(0.3) - 0.004, 0.3), 0.034, 0.008, 0.016, dark);
+    }
+    if (mark === "musky")
+      // Teeth along the long jaw.
+      for (const s of [-1, 1])
+        for (let j = 0; j < 6; j++)
+          spike(
+            flank(0.47 - 0.022 * j, -0.32, s, -0.002),
+            vec(s * 0.1, 0.5, 0.2).normalize(),
+            0.008,
+            0.0016,
+            cream,
+            color("ffffff"),
+          );
   }
   function skinTone(z, a) {
     const k = sin(a),
@@ -95647,11 +97102,13 @@ function buildMerePortrait(id) {
         ink,
         0.95 * exp(-((k - 0.1) ** 2) / 0.012) * smooth(-0.34, -0.25, z) * (1 - smooth(0.2, 0.27, z)),
       );
+    c = glassTone(c, z, k, a, wav, mask, fl);
     // Small overlapping scale edges disappear into the smooth skin of the face.
     const scaled =
       !["netglass", "glassgill", "cinder", "silt", "festival", "lanterncap", "mirror", "sporebelly"].includes(
         mark,
       ) &&
+      !["cod", "cusk", "ratfish", "kaluga", "halibut", "lingcod"].includes(mark) &&
       !serpent &&
       form !== "shovel" &&
       mark !== "bloom";
@@ -95765,7 +97222,7 @@ function buildMerePortrait(id) {
         },
         12,
       );
-    } else {
+    } else if (mark !== "ratfish") {
       const [height, fork] = spec.tail;
       fan(
         (u) => {
@@ -95785,7 +97242,7 @@ function buildMerePortrait(id) {
           );
         },
         mark === "wax" ? 18 : 12,
-        { glow: mark === "wax" },
+        { glow: mark === "wax" || !!spec.candle },
       );
     }
     if (spec.dorsal) {
@@ -95804,7 +97261,7 @@ function buildMerePortrait(id) {
           return vec(0.009 * sin(pi * u), crown(z) + h * crest, z - (long ? 0.033 : 0.057) * crest);
         },
         spiny ? 11 : 9,
-        { spiny, scallop: spiny ? 0.013 : 0.002, glow: mark === "wax" },
+        { spiny, scallop: spiny ? 0.013 : 0.002, glow: mark === "wax" || !!spec.candle },
       );
     }
     if (trout) {
@@ -95832,7 +97289,7 @@ function buildMerePortrait(id) {
             .add(vec(s * (0.045 + 0.05 * sin(phi)), breadth * cos(phi) - 0.024, -reach + 0.028 * cos(phi)));
         },
         9,
-        { glow: mark === "wax" },
+        { glow: mark === "wax" || !!spec.candle },
       );
       if (!serpent)
         fan(
@@ -95860,15 +97317,23 @@ function buildMerePortrait(id) {
   }
   function sideDetails(s) {
     sporeSide(s);
+    glassSide(s);
     const zEye =
       form === "shovel" ? 0.285 : pike ? 0.293 : form === "cat" ? 0.37 : form === "lamprey" ? 0.335 : 0.374;
-    if (mark !== "netglass")
+    if (mark !== "netglass" && !(mark === "halibut" && s > 0))
       eye(
         s,
         zEye,
         mark === "silt" ? -0.41 : form === "cat" ? 0.5 : 0.34,
         spec.eye,
-        mark === "milk" || mark === "bell" ? "milk" : mark === "moon" ? "moon" : pike ? "amber" : "normal",
+        spec.eyeMode ||
+          (mark === "milk" || mark === "bell"
+            ? "milk"
+            : mark === "moon"
+              ? "moon"
+              : pike
+                ? "amber"
+                : "normal"),
       );
     if (form !== "lamprey") {
       const ear = pike ? 0.205 : form === "shovel" ? 0.18 : form === "cat" ? 0.246 : 0.254;
@@ -96458,7 +97923,8 @@ function buildMerePortrait(id) {
     if (mark === "glassgill") {
       // The Glassgill Perch: its red gills show through the clear gill cover: a pink flush, and four arches curved
       // as the cover's edge is, each thick in the middle and fine at its ends.
-      flankPatch(0.316, -0.08, s, 0.026, 0.5, color("c98c86"), "oval", mix(color("c98c86"), side, 0.7));
+      const gill = color(spec.frost ? "eef6fa" : "c98c86");
+      flankPatch(0.316, -0.08, s, 0.026, 0.5, gill, "oval", mix(gill, side, 0.7));
       for (let j = 0; j < 4; j++) {
         const z0 = 0.297 + 0.012 * j,
           at = (k) => flank(z0 + 0.04 * k * k, k - 0.08, s, 0.0026);
@@ -96468,8 +97934,8 @@ function buildMerePortrait(id) {
             [0, 0.35, 0.7, 1].map((u) => at(end * u)),
             0.0052,
             0.0014,
-            color(j % 2 ? "a32c2c" : "c2403a"),
-            color("d26a5e"),
+            spec.frost ? color(j % 2 ? "c8dce6" : "f2f8fb") : color(j % 2 ? "a32c2c" : "c2403a"),
+            spec.frost ? color("ffffff") : color("d26a5e"),
             10,
             5,
           );
@@ -96609,7 +98075,9 @@ function buildMerePortrait(id) {
     }
   }
   function sporeRay() {
+    // Glasswater's Shelf Skate ("skate") is drawn as the ray, with a long pointed snout, pale spots and thorns.
     const grove = mark === "meadow",
+      skate = mark === "skate",
       w = spec.w,
       cz = 0.18;
     const mantle = (a, r, upper = true) => {
@@ -96619,7 +98087,11 @@ function buildMerePortrait(id) {
       const x = span * r,
         z =
           cz +
-          r * (sa * (sa > 0 ? 0.3 : 0.28) + (grove ? 0.042 : 0.01) * max(sa, 0) ** 7 - 0.028 * abs(ca) ** 3);
+          r *
+            (sa * (sa > 0 ? 0.3 : 0.28) +
+              (grove ? 0.042 : 0.01) * max(sa, 0) ** 7 -
+              (skate ? 0.05 : 0.028) * abs(ca) ** 3 +
+              (skate ? 0.15 * max(sa, 0) ** 60 : 0));
       const thick = spec.h * sqrt(max(0, 1 - r * r)) * (0.5 + 0.5 * exp((-8 * x * x) / (w * w)));
       const y = (upper ? thick : -0.68 * thick) + 0.02 * r * r * sin(3 * a + 0.4) + 0.019 * (abs(x) / w) ** 3;
       return vec(x, y, z);
@@ -96713,7 +98185,34 @@ function buildMerePortrait(id) {
         4,
       );
     }
-    if (!grove) {
+    if (skate) {
+      // Pale spots over the back, and a row of thorns down the middle of the back and along the tail.
+      for (let i = 0; i < 46; i++) {
+        const a = rnd() * tau,
+          r = 0.12 + 0.75 * sqrt(rnd()),
+          p = mantle(a, r);
+        p.y += 0.0015;
+        const rad = 0.006 + 0.008 * rnd();
+        detail.oval(p, rad, 0.0012, rad, mix(edge, cream, 0.5 * rnd()));
+      }
+      for (let i = 0; i < 7; i++) {
+        const p = mantle(pi / 2, 0.55 - 0.13 * i);
+        spike(p, vec(0, 1, -0.4).normalize(), 0.014, 0.0028, back, cream);
+      }
+      for (let i = 0; i < 9; i++) {
+        const t = 0.06 + 0.09 * i,
+          p = curve.getPoint(t);
+        for (const x of i % 2 ? [0] : [-0.008, 0.008])
+          spike(
+            p.clone().add(vec(x, 0.004, 0)),
+            vec(x * 20, 1, -0.5).normalize(),
+            0.012 * (1 - 0.5 * t),
+            0.0024,
+            back,
+            cream,
+          );
+      }
+    } else if (!grove) {
       for (const s of [-1, 1])
         for (const [a, r] of [
           [0.8, 0.7],
@@ -97364,6 +98863,7 @@ function buildMerePortrait(id) {
     sideDetails(1);
     signature();
     sporeFinish();
+    glassFinish();
     form === "pacu" && meadowBack();
   } else crayfish();
   return {
@@ -97392,15 +98892,19 @@ function buildMerePortrait(id) {
       opacity: mark === "netglass" ? 0.44 : mark === "glassgill" ? 0.5 : 1,
       glowScale: 0,
       glowCol:
-        ["cinder", "strings", "lanterncap", "festival", "meadow"].includes(mark) || spec.lamps
+        ["cinder", "strings", "lanterncap", "festival", "meadow"].includes(mark) || spec.lamps || spec.candle
           ? 0xffc278
-          : mark === "disc"
-            ? 0xc5acd9
-            : mark === "wax" || mark === "bloom"
-              ? 0xffc280
-              : mark === "dew"
-                ? 0xe6fff6
-                : 0xdacfff,
+          : mark === "ratfish"
+            ? 0x9ff0c8
+            : ["zander", "kaluga"].includes(mark)
+              ? 0xe2f4ff
+              : mark === "disc"
+                ? 0xc5acd9
+                : mark === "wax" || mark === "bloom"
+                  ? 0xffc280
+                  : mark === "dew"
+                    ? 0xe6fff6
+                    : 0xdacfff,
     },
   };
 }
@@ -118783,6 +120287,9 @@ function op(e, t) {
         r.rarity !== "legendary" &&
         r.rarity !== "epic" &&
         !r.giant &&
+        // A lake's own fish kept off its list (wo.offList: Glasswater's Rainglass Darter, its own small fish, while its
+        // list is the plan's 12).
+        !(Array.isArray(e?.LOOP?.offList?.[t]) && e.LOOP.offList[t].includes(r.id)) &&
         !r.cove &&
         // The local kinds stay off the lake's list (wo.localKinds), and so do visitors (wo.seedfallGuest) and a
         // record retired from it (wo.retired).
@@ -143515,10 +145022,11 @@ function Y0e(e) {
           leader: i.castLeader ?? null,
           // Hob's Lamp, once it is the player's: kinds never caught bite more often.
           lamp: p(() => lampOf(e.state?.meta)) ?? null,
-          // The seedfall's guest where the float lies (Sporewood's Seedfall Silver Dollar, wo.seedfallGuest).
+          // The seedfall's guest where the float lies (Sporewood's Seedfall Silver Dollar, wo.seedfallGuest), or the
+          // Dimming's (Glasswater's Glimmer Roach, wo.dimmingGuest).
           seedfall: p(() => {
             let at = i.rollAt || c.bob || i.cast;
-            return seedfallGuestsAt(t(), h(), at?.x, at?.z);
+            return seedfallGuestsAt(t(), h(), at?.x, at?.z) || dimmingGuestsAt(t(), h(), at?.x, at?.z);
           }),
         })
       : null;
@@ -160649,7 +162157,7 @@ YM.catfish = {
   eye: { x: 0.86, y: -0.06, r: 0.022 },
   plan: "catfish",
 };
-var nu = { lamprey: [-1.08, 1.12, -0.3, 0.3] },
+var nu = { lamprey: [-1.08, 1.12, -0.3, 0.3], skate: [-1.18, 0.9, -0.64, 0.64] },
   U0 = !1;
 function DG(e) {
   U0 = e === !0;
@@ -160662,7 +162170,9 @@ var jde = (e) => BG[e] || (U0 ? YM[e] : null) || null,
         : nu.disc
       : e === "crayfish" && t.carapace === "dome"
         ? nu.capshell
-        : null,
+        : e === "ray" && t.thorns
+          ? nu.skate
+          : null,
   Yde = (e) =>
     e.girth != null ||
     !!e.strings ||
@@ -161193,6 +162703,7 @@ function HG(e, t, n, o, a, s, r) {
   );
 }
 function Zde(e, t, n, o, a, s) {
+  if (t.glassInk) return glassInkMarks(e, t, n, o, a, s);
   // The Cupwell Catfish (a Sporewood local kind, wo.localKinds): dark freckles over its spore-gold coat.
   if (t.plan === "catfish" && Number(s?.freckles) > 0) {
     e.fillStyle = "rgba(38,26,14,.72)";
@@ -161535,11 +163046,18 @@ function Jde(e, t, n, o, a, s) {
 }
 function Qde(e, t, n, o, a, s) {
   let r = new Path2D();
-  r.moveTo(0.62, 0),
-    r.bezierCurveTo(0.5, -0.24, 0.2, -0.6, -0.05, -0.6),
-    r.bezierCurveTo(-0.2, -0.45, -0.35, -0.2, -0.45, 0),
-    r.bezierCurveTo(-0.35, 0.2, -0.2, 0.45, -0.05, 0.6),
-    r.bezierCurveTo(0.2, 0.6, 0.5, 0.24, 0.62, 0),
+  // Glasswater's Shelf Skate (`thorns`): a long pointed snout.
+  s.thorns
+    ? (r.moveTo(0.86, 0),
+      r.bezierCurveTo(0.56, -0.1, 0.22, -0.62, -0.05, -0.6),
+      r.bezierCurveTo(-0.2, -0.45, -0.35, -0.2, -0.45, 0),
+      r.bezierCurveTo(-0.35, 0.2, -0.2, 0.45, -0.05, 0.6),
+      r.bezierCurveTo(0.22, 0.62, 0.56, 0.1, 0.86, 0))
+    : (r.moveTo(0.62, 0),
+      r.bezierCurveTo(0.5, -0.24, 0.2, -0.6, -0.05, -0.6),
+      r.bezierCurveTo(-0.2, -0.45, -0.35, -0.2, -0.45, 0),
+      r.bezierCurveTo(-0.35, 0.2, -0.2, 0.45, -0.05, 0.6),
+      r.bezierCurveTo(0.2, 0.6, 0.5, 0.24, 0.62, 0)),
     r.closePath();
   let l = new Path2D();
   if (
@@ -161567,12 +163085,22 @@ function Qde(e, t, n, o, a, s) {
       e.beginPath(), e.ellipse(0.05, 0, 0.12 * i + 0.05, 0.14 * i + 0.04, 0, 0, 7), e.stroke();
     e.restore();
   }
+  // The skate's thorns, down the middle of its back and along its tail.
+  if (s.thorns && !o) {
+    (e.fillStyle = "rgba(236,232,220,.9)"), (e.strokeStyle = "rgba(7,8,13,.5)"), (e.lineWidth = 0.8 * n);
+    for (let i = 0; i < 13; i++) {
+      let x = 0.2 - i * 0.095,
+        h = i < 5 ? 0.018 : 0.013;
+      e.beginPath(), e.moveTo(x + h, 0), e.lineTo(x - h * 0.6, -h * 0.8), e.lineTo(x - h * 0.6, h * 0.8);
+      e.closePath(), e.fill(), e.stroke();
+    }
+  }
   return (
     Cc(e, r, n, o),
     Fl(e, r, n, o),
     kd(e, 0.34, -0.11, 0.035, s.eyes, t, n, o),
     kd(e, 0.34, 0.11, 0.035, s.eyes, t, n, o),
-    Ku.ray
+    s.thorns ? nu.skate : Ku.ray
   );
 }
 function eue(e, t, n, o, a, s) {
@@ -161763,7 +163291,469 @@ YM.finlet = {
 nu.disc = [-1.14, 0.62, -0.6, 0.6];
 nu.grove = [-1.32, 0.72, -0.62, 0.62];
 nu.capshell = [-0.86, 1.3, -0.84, 0.46];
+// ---- Glasswater's fish on the catch card and in the Journal (merePortraits, "Glasswater's fish") --------------------
+// Each plan is its real fish's outline and fins (`model.ink` picks it, in nue); its marks are drawn by glassInkMarks
+// (on the body, clipped to it) and glassInkAfter (teeth, whiskers, spines and the sail's dots, over it). `dorsal2`,
+// `dorsal3` and `anal2` are second and third fins (aue).
+var GLASS_INK = {
+  dace: {
+    top: 0.17,
+    bot: 0.15,
+    hx: 0.2,
+    ped: 0.05,
+    nose: 0.6,
+    tail: "fork",
+    tailLen: 0.34,
+    spread: 0.3,
+    dorsal: { x0: -0.06, x1: 0.2, h: 0.15, type: "soft" },
+    anal: { x0: -0.42, x1: -0.2, h: 0.09 },
+    pelvic: { x: 0.02, h: 0.08 },
+    pect: { x: 0.52, len: 0.18 },
+    eye: { x: 0.77, y: -0.03, r: 0.052 },
+  },
+  roach: {
+    top: 0.23,
+    bot: 0.2,
+    hx: 0.1,
+    ped: 0.055,
+    nose: 0.6,
+    tail: "fork",
+    tailLen: 0.34,
+    spread: 0.32,
+    dorsal: { x0: -0.04, x1: 0.24, h: 0.17, type: "soft" },
+    anal: { x0: -0.42, x1: -0.18, h: 0.11 },
+    pelvic: { x: 0.02, h: 0.09 },
+    pect: { x: 0.54, len: 0.17 },
+    eye: { x: 0.79, y: -0.03, r: 0.058 },
+  },
+  grayling: {
+    top: 0.18,
+    bot: 0.16,
+    hx: 0.25,
+    ped: 0.055,
+    nose: 0.62,
+    tail: "fork",
+    tailLen: 0.3,
+    spread: 0.28,
+    dorsal: { x0: -0.2, x1: 0.48, h: 0.34, type: "soft" },
+    anal: { x0: -0.46, x1: -0.26, h: 0.08 },
+    pelvic: { x: -0.02, h: 0.08 },
+    pect: { x: 0.55, len: 0.18 },
+    adipose: { x: -0.48, h: 0.06 },
+    eye: { x: 0.8, y: -0.02, r: 0.05 },
+    jaw: !0,
+  },
+  cod: {
+    top: 0.25,
+    bot: 0.22,
+    hx: 0.35,
+    ped: 0.045,
+    nose: 0.5,
+    tail: "fan",
+    tailLen: 0.28,
+    spread: 0.3,
+    dorsal: { x0: 0.32, x1: 0.56, h: 0.15, type: "soft" },
+    dorsal2: { x0: 0.0, x1: 0.28, h: 0.14 },
+    dorsal3: { x0: -0.38, x1: -0.06, h: 0.12 },
+    anal: { x0: 0.0, x1: 0.26, h: 0.1 },
+    anal2: { x0: -0.38, x1: -0.06, h: 0.1 },
+    pelvic: { x: 0.66, h: 0.08 },
+    pect: { x: 0.6, len: 0.2 },
+    eye: { x: 0.82, y: -0.07, r: 0.045 },
+  },
+  cusk: {
+    top: 0.16,
+    bot: 0.15,
+    hx: 0.3,
+    ped: 0.06,
+    nose: 0.5,
+    tail: "fan",
+    tailLen: 0.22,
+    spread: 0.2,
+    dorsal: { x0: -0.62, x1: 0.56, h: 0.08, type: "soft" },
+    anal: { x0: -0.62, x1: 0.22, h: 0.075 },
+    pelvic: { x: 0.64, h: 0.06 },
+    pect: { x: 0.62, len: 0.15 },
+    eye: { x: 0.85, y: -0.05, r: 0.035 },
+  },
+  rosefish: {
+    top: 0.3,
+    bot: 0.24,
+    hx: 0.2,
+    ped: 0.07,
+    nose: 0.6,
+    tail: "fork",
+    tailLen: 0.27,
+    spread: 0.32,
+    dorsal: { x0: -0.36, x1: 0.58, h: 0.21, type: "spiny" },
+    anal: { x0: -0.42, x1: -0.18, h: 0.14 },
+    pelvic: { x: 0.45, h: 0.12 },
+    pect: { x: 0.55, len: 0.23 },
+    eye: { x: 0.76, y: -0.09, r: 0.09 },
+  },
+  zander: {
+    top: 0.2,
+    bot: 0.17,
+    hx: 0.2,
+    ped: 0.06,
+    nose: 0.62,
+    tail: "fork",
+    tailLen: 0.3,
+    spread: 0.3,
+    dorsal: { x0: 0.16, x1: 0.5, h: 0.19, type: "spiny" },
+    dorsal2: { x0: -0.32, x1: 0.1, h: 0.14 },
+    anal: { x0: -0.42, x1: -0.18, h: 0.1 },
+    pelvic: { x: 0.42, h: 0.09 },
+    pect: { x: 0.55, len: 0.18 },
+    eye: { x: 0.8, y: -0.04, r: 0.06 },
+    jaw: !0,
+  },
+  lenok: {
+    top: 0.2,
+    bot: 0.17,
+    hx: 0.15,
+    ped: 0.06,
+    nose: 0.6,
+    tail: "fork",
+    tailLen: 0.28,
+    spread: 0.26,
+    dorsal: { x0: -0.08, x1: 0.25, h: 0.16, type: "soft" },
+    anal: { x0: -0.44, x1: -0.22, h: 0.09 },
+    pelvic: { x: 0.0, h: 0.09 },
+    pect: { x: 0.5, len: 0.2 },
+    adipose: { x: -0.47, h: 0.065 },
+    eye: { x: 0.77, y: -0.03, r: 0.05 },
+    jaw: !0,
+  },
+  salmon: {
+    top: 0.23,
+    bot: 0.2,
+    hx: 0.15,
+    ped: 0.06,
+    nose: 0.5,
+    tail: "fork",
+    tailLen: 0.3,
+    spread: 0.28,
+    dorsal: { x0: -0.06, x1: 0.26, h: 0.16, type: "soft" },
+    anal: { x0: -0.44, x1: -0.2, h: 0.1 },
+    pelvic: { x: 0.0, h: 0.09 },
+    pect: { x: 0.5, len: 0.2 },
+    adipose: { x: -0.47, h: 0.065 },
+    eye: { x: 0.8, y: -0.05, r: 0.04 },
+  },
+  laketrout: {
+    top: 0.21,
+    bot: 0.18,
+    hx: 0.15,
+    ped: 0.055,
+    nose: 0.58,
+    tail: "fork",
+    tailLen: 0.36,
+    spread: 0.36,
+    dorsal: { x0: -0.06, x1: 0.24, h: 0.15, type: "soft" },
+    anal: { x0: -0.44, x1: -0.22, h: 0.09 },
+    pelvic: { x: 0.0, h: 0.09 },
+    pect: { x: 0.5, len: 0.2 },
+    adipose: { x: -0.47, h: 0.06 },
+    eye: { x: 0.78, y: -0.03, r: 0.048 },
+    jaw: !0,
+  },
+  taimen: {
+    top: 0.19,
+    bot: 0.17,
+    hx: 0.2,
+    ped: 0.06,
+    nose: 0.7,
+    tail: "fork",
+    tailLen: 0.3,
+    spread: 0.27,
+    dorsal: { x0: -0.08, x1: 0.22, h: 0.15, type: "soft" },
+    anal: { x0: -0.46, x1: -0.24, h: 0.1 },
+    pelvic: { x: -0.02, h: 0.09 },
+    pect: { x: 0.52, len: 0.19 },
+    adipose: { x: -0.48, h: 0.06 },
+    eye: { x: 0.8, y: -0.05, r: 0.04 },
+    jaw: !0,
+  },
+  ratfish: {
+    top: 0.24,
+    bot: 0.2,
+    hx: 0.55,
+    ped: 0.012,
+    nose: 0.45,
+    tail: "ribbon",
+    tailLen: 0.5,
+    spread: 0.04,
+    dorsal: { x0: 0.3, x1: 0.5, h: 0.3, type: "shark" },
+    dorsal2: { x0: -0.62, x1: 0.22, h: 0.06 },
+    anal: { x0: -0.6, x1: -0.3, h: 0.05 },
+    pelvic: { x: 0.2, h: 0.08 },
+    pect: { x: 0.62, len: 0.42 },
+    eye: { x: 0.8, y: -0.06, r: 0.09 },
+  },
+  lingcod: {
+    top: 0.25,
+    bot: 0.21,
+    hx: 0.4,
+    ped: 0.05,
+    nose: 0.55,
+    tail: "fan",
+    tailLen: 0.28,
+    spread: 0.3,
+    dorsal: { x0: -0.56, x1: 0.56, h: 0.15, type: "spiny" },
+    anal: { x0: -0.56, x1: 0.05, h: 0.1 },
+    pelvic: { x: 0.6, h: 0.07 },
+    pect: { x: 0.5, len: 0.27 },
+    eye: { x: 0.8, y: -0.09, r: 0.05 },
+  },
+  halibut: {
+    top: 0.4,
+    bot: 0.36,
+    hx: 0.12,
+    ped: 0.06,
+    nose: 0.6,
+    tail: "crescent",
+    tailLen: 0.28,
+    spread: 0.38,
+    dorsal: { x0: -0.62, x1: 0.78, h: 0.1, type: "soft" },
+    anal: { x0: -0.62, x1: 0.42, h: 0.1 },
+    pelvic: null,
+    pect: { x: 0.55, len: 0.16 },
+    eye: { x: 0.84, y: -0.22, r: 0.045 },
+  },
+};
+// The plan of a model with Glasswater's `ink`, over its shape's own (nue).
+function glassInkPlan(base, model) {
+  let plan = GLASS_INK[model.ink];
+  return {
+    ...base,
+    ...plan,
+    plan: "glassink",
+    glassInk: model.ink,
+    before: !0,
+    after: !0,
+    noPattern: !["dace", "roach"].includes(model.ink),
+    ...(model.ink === "taimen" ? { tailCol: [Nl(model.fin), Nl(0xe27248)] } : {}),
+  };
+}
+// The marks on the body (Zde, clipped to it): `a` rolls the same numbers for a fish each time (OG).
+function glassInkMarks(e, t, n, o, a, s) {
+  let ink = t.glassInk,
+    spot = (x, y, r, fill) => (
+      e.beginPath(), e.ellipse(x, y, r * 1.15, r, 0, 0, 7), (e.fillStyle = fill), e.fill()
+    ),
+    // a point on the flank between the back (v 0) and the belly (v 1) at x
+    flank = (x, v) => Ir(t, x, -1) * (1 - v) + Ir(t, x, 1) * v;
+  if (ink === "dace" || ink === "roach") {
+    // A pale line along the flank, where the light runs.
+    (e.strokeStyle = s.wax ? "rgba(255,226,150,.7)" : "rgba(232,240,246,.55)"), (e.lineWidth = 2.2 * o);
+    e.beginPath(),
+      e.moveTo(-0.6, flank(-0.6, 0.45)),
+      e.quadraticCurveTo(0.1, flank(0.1, 0.4), 0.6, flank(0.6, 0.45)),
+      e.stroke();
+  }
+  if (ink === "grayling" && !s.notes)
+    for (let [x, v] of [
+      [0.52, 0.32],
+      [0.46, 0.45],
+      [0.4, 0.28],
+      [0.36, 0.4],
+      [0.3, 0.33],
+    ])
+      spot(x, flank(x, v), 0.016, "rgba(20,22,30,.85)");
+  if (ink === "cod") {
+    // Mottled above, or the Ledger Cod's spots in rows; a pale line arching over the pectoral fin.
+    if (s.rows)
+      for (let row = 0; row < 4; row++)
+        for (let j = 0; j < 15; j++) {
+          let x = -0.55 + j * 0.085;
+          x < 0.62 && spot(x, flank(x, 0.12 + 0.12 * row), 0.012, "rgba(30,26,18,.8)");
+        }
+    else
+      for (let i = 0; i < 40; i++) {
+        let x = -0.6 + a() * 1.3;
+        spot(x, flank(x, 0.05 + a() * 0.45), 0.012 + a() * 0.018, "rgba(36,40,26,.55)");
+      }
+    (e.strokeStyle = "rgba(240,236,220,.85)"), (e.lineWidth = 2 * o), e.beginPath();
+    for (let i = 0; i <= 20; i++) {
+      let x = 0.68 - i * 0.065,
+        y = flank(x, 0.28) + (x > 0 ? -0.05 * Math.sin((Math.PI * x) / 0.68) : 0);
+      i ? e.lineTo(x, y) : e.moveTo(x, y);
+    }
+    e.stroke();
+  }
+  if (ink === "rosefish")
+    for (let i = 0; i < 4; i++) {
+      let x = 0.4 - i * 0.28;
+      spot(x, flank(x, 0.12), 0.07, "rgba(80,20,16,.35)");
+    }
+  if (ink === "zander" || ink === "lingcod") {
+    // The zander's faint saddles; the lingcod's blotches and pale freckles.
+    if (ink === "zander")
+      for (let i = 0; i < 8; i++) {
+        let x = 0.5 - i * 0.14;
+        (e.fillStyle = "rgba(30,36,32,.35)"),
+          e.beginPath(),
+          e.ellipse(x, flank(x, 0.2), 0.03, 0.12, 0.15, 0, 7),
+          e.fill();
+      }
+    else
+      for (let i = 0; i < 26; i++) {
+        let x = -0.6 + a() * 1.4;
+        spot(
+          x,
+          flank(x, a() * 0.6),
+          0.02 + a() * 0.03,
+          i % 3 ? "rgba(30,30,20,.55)" : "rgba(236,230,206,.6)",
+        );
+      }
+  }
+  if (ink === "lenok" || ink === "taimen")
+    // Round black spots in loose rows (the lenok), or small dark crosses (the taimen).
+    for (let row = 0; row < 4; row++)
+      for (let j = 0; j < 14; j++) {
+        let x = -0.58 + j * 0.095 + (row % 2) * 0.045 + 0.02 * (a() - 0.5),
+          y = flank(x, 0.08 + 0.14 * row);
+        if (x > 0.68 || (Math.abs(x - t.eye.x) < 0.07 && Math.abs(y - t.eye.y) < 0.08)) continue;
+        if (ink === "lenok") spot(x, y, 0.014, "rgba(14,13,10,.9)");
+        else {
+          (e.strokeStyle = "rgba(20,14,10,.9)"), (e.lineWidth = 1.6 * o), e.beginPath();
+          e.moveTo(x - 0.012, y - 0.012),
+            e.lineTo(x + 0.012, y + 0.012),
+            e.moveTo(x + 0.012, y - 0.012),
+            e.lineTo(x - 0.012, y + 0.012);
+          e.stroke();
+        }
+      }
+  if (ink === "salmon")
+    // Bars down the flank, purple and green by turns.
+    for (let i = 0; i < 9; i++) {
+      let x = 0.55 - i * 0.135;
+      (e.fillStyle = i % 2 ? "rgba(122,60,130,.55)" : "rgba(60,106,58,.55)"), e.beginPath();
+      e.moveTo(x - 0.03, flank(x, 0.1)),
+        e.lineTo(x + 0.03, flank(x, 0.1)),
+        e.lineTo(x + 0.01, flank(x, 0.8)),
+        e.lineTo(x - 0.05, flank(x, 0.8));
+      e.closePath(), e.fill();
+    }
+  if (ink === "laketrout")
+    for (let i = 0; i < 46; i++) {
+      let x = -0.6 + a() * 1.3;
+      spot(x, flank(x, 0.04 + a() * 0.5), 0.01 + a() * 0.008, "rgba(232,236,226,.8)");
+    }
+  if (ink === "ratfish")
+    for (let i = 0; i < 22; i++) {
+      let x = -0.1 + a() * 0.75;
+      spot(x, flank(x, 0.1 + a() * 0.6), 0.011 + a() * 0.008, "rgba(244,242,234,.85)");
+    }
+  if (ink === "halibut")
+    for (let i = 0; i < 24; i++) {
+      let x = -0.55 + a() * 1.3;
+      spot(
+        x,
+        flank(x, 0.1 + a() * 0.8),
+        0.03 + a() * 0.04,
+        i % 2 ? "rgba(40,36,28,.35)" : "rgba(200,192,170,.35)",
+      );
+    }
+}
+// What stands out from the body (sue): the sail's dots, teeth, whiskers, spines, the kype and the halibut's second eye.
+function glassInkAfter(e, t, n, o, a, s, r) {
+  if (a) return;
+  let ink = t.glassInk,
+    line = (pts, w, col) => {
+      (e.strokeStyle = col), (e.lineWidth = w * o), (e.lineCap = "round"), e.beginPath();
+      pts.forEach(([x, y], i) => (i ? e.lineTo(x, y) : e.moveTo(x, y)));
+      e.stroke();
+    };
+  if (ink === "grayling") {
+    // Rows of dots on the sail: pale on the grayling, dark on the Hymn Grayling.
+    let d = t.dorsal;
+    for (let row = 0; row < 3; row++)
+      for (let j = 0; j < 8; j++) {
+        let c = (j + 0.5 + 0.5 * (row % 2)) / 8.5,
+          x = d.x0 + (d.x1 - d.x0) * c - d.h * 0.3 * (0.3 + 0.25 * row),
+          y =
+            Ir(t, x, -1) * 0.9 -
+            d.h * Math.pow(Math.sin(Math.PI * Math.pow(c, 0.75)), 0.8) * (0.25 + 0.22 * row);
+        (e.fillStyle = r.notes ? "rgba(16,14,30,.95)" : "rgba(226,246,250,1)"),
+          e.beginPath(),
+          e.arc(x, y, r.notes ? 0.011 : 0.014, 0, 7),
+          e.fill();
+      }
+  }
+  if (ink === "cod" || ink === "cusk")
+    line(
+      [
+        [0.94, Ir(t, 0.94, 1) * 0.6],
+        [0.92, Ir(t, 0.94, 1) + 0.04],
+        [0.88, Ir(t, 0.94, 1) + 0.08],
+      ],
+      1.4,
+      Gi(n.fin, 0.95),
+    );
+  if (ink === "zander" || ink === "lingcod" || ink === "salmon") {
+    // Teeth at the front of the jaw: the zander's two long fangs, a row on the lingcod and the salmon.
+    let n2 = ink === "zander" ? 2 : 5;
+    for (let j = 0; j < n2; j++) {
+      let x = 0.96 - j * (ink === "zander" ? 0.05 : 0.035);
+      line(
+        [
+          [x, 0.01],
+          [x - 0.006, ink === "zander" ? 0.055 : 0.035],
+        ],
+        ink === "zander" ? 2.2 : 1.5,
+        "rgba(240,236,226,.95)",
+      );
+    }
+  }
+  if (ink === "salmon")
+    // The male's hooked jaw.
+    line(
+      [
+        [0.9, -0.04],
+        [1.02, 0.0],
+        [1.0, 0.05],
+      ],
+      4,
+      Gi(n.body, 1),
+    );
+  if (ink === "rosefish")
+    for (let [x, y] of [
+      [0.7, -0.02],
+      [0.66, 0.06],
+      [0.6, -0.08],
+      [0.58, 0.1],
+    ])
+      line(
+        [
+          [x, y],
+          [x - 0.06, y - 0.01],
+        ],
+        1.6,
+        "rgba(236,210,196,.9)",
+      );
+  if (ink === "ratfish") {
+    // The venom spine at the front of the first back fin.
+    let x = t.dorsal.x0,
+      y = Ir(t, x, -1) * 0.9;
+    line(
+      [
+        [x + 0.02, y],
+        [x + 0.08, y - 0.36],
+      ],
+      2.2,
+      "rgba(244,242,234,.95)",
+    );
+  }
+  if (ink === "halibut") {
+    // Its second eye, high on the head beside the first.
+    kd(e, t.eye.x + 0.02, t.eye.y + 0.12, t.eye.r, r.eyes, n, o, a);
+  }
+}
 function nue(e, t, n) {
+  // Glasswater's fish: their own plans (GLASS_INK), picked by `ink`.
+  if (n.ink && GLASS_INK[n.ink]) return glassInkPlan(t, n);
   return e === "catfish" && n.head === "bullet_round"
     ? {
         top: 0.25,
@@ -161901,6 +163891,12 @@ function aue(e, t, n, o, a, s, r) {
     let l = wb(t, { type: "soft", ...t.dorsal2 }, -1, s);
     Es(e, l.path, n, o, a, 0.85);
   }
+  // Glasswater's cod: a third back fin and a second fin under the tail (GLASS_INK).
+  for (let [fin, side] of [
+    [t.dorsal3, -1],
+    [t.anal2, 1],
+  ])
+    fin && Es(e, wb(t, { type: "soft", ...fin }, side, s).path, n, o, a, 0.85);
   if (t.plan === "finlet" && r.finlets !== !1) {
     let l = new Path2D();
     for (let i = 0; i < 6; i++)
@@ -162002,6 +163998,7 @@ function iue(e, t, n, o, a, s) {
   }
 }
 function sue(e, t, n, o, a, s, r) {
+  if (t.glassInk) return glassInkAfter(e, t, n, o, a, s, r);
   if (t.plan === "bream") {
     let l = new Path2D();
     l.moveTo(0.62, Ir(t, 0.62, 1));
@@ -162146,15 +164143,23 @@ function sue(e, t, n, o, a, s, r) {
             e.beginPath(), e.arc(c, d, 0.034, 0, 7), e.fill(), e.stroke();
           }),
           e.restore()),
-        // Glasswater's Glassgill Perch: four red gill arches behind a clear gill cover, whose edge shows pale.
-        t.gills === "red" &&
+        // Glasswater's Glassgill Perch: four red gill arches behind a clear gill cover, whose edge shows pale. Its
+        // local kind, the Frostgill Perch, has them white, as if frosted.
+        (t.gills === "red" || t.gills === "frost") &&
           (e.save(),
           (e.lineCap = "round"),
           Array.from({ length: 4 }, (l, i) => {
             let c = 0.49 + i * 0.03,
               d = Ir(t, c, -1) * 0.62,
               f = Ir(t, c, 1) * 0.62;
-            (e.strokeStyle = i % 2 ? "rgba(168,44,46,.95)" : "rgba(204,72,64,.95)"),
+            (e.strokeStyle =
+              t.gills === "frost"
+                ? i % 2
+                  ? "rgba(214,232,240,.95)"
+                  : "rgba(246,250,252,.95)"
+                : i % 2
+                  ? "rgba(168,44,46,.95)"
+                  : "rgba(204,72,64,.95)"),
               (e.lineWidth = 3.2 * o),
               e.beginPath(),
               e.moveTo(c + 0.012, d),
@@ -185896,7 +187901,7 @@ function YV(e) {
   }
   // The Journal's line for a fish on the loop: whole sentences on when it bites (its loop hours), where it
   // feeds (the lake's depth table) and the one bait it takes, if it takes only one.
-  function journalBitesLine(K) {
+  function journalBitesLine(K, lake = null) {
     let words = d().TEXT_LOOP?.log?.bites || {};
     // A hunt's legend: the hunt's own line about her time (time.bites).
     if (huntWaterOf(K.id)) return d().TEXT_LOOP?.hunts?.[huntWaterOf(K.id)]?.time?.bites || "";
@@ -185920,7 +187925,9 @@ function YV(e) {
       where = local ? d().TEXT_LOOP?.localKinds?.kinds?.[K.id]?.where : null,
       // The seedfall's guest (wo.seedfallGuest) says when it comes in place of its hours, and so does a place's
       // guest (wo.places[id].guests: Sporewood's Glassgill Perch), whose own record keeps its own lake's hours.
-      seedfall = d().TEXT_LOOP?.seedfallGuest?.where?.[K.id] || d().TEXT_LOOP?.placeGuest?.where?.[K.id];
+      seedfall =
+        d().TEXT_LOOP?.seedfallGuest?.where?.[K.id] ||
+        (!lake || lake !== K.zone ? d().TEXT_LOOP?.placeGuest?.where?.[K.id] : null);
     where && (lines = local.light ? [where] : [where, ...lines]);
     seedfall && (lines = [seedfall]);
     lines.push(words.feeds?.[speciesFeedsAt(K.id, K.guestOf || K.zone)] || words.feeds?.any || "");
@@ -185934,7 +187941,7 @@ function YV(e) {
     // A guest of another lake with no hint of its own (Sporewood's Glassgill Perch) has the lake's hint.
     let guestHint = lake && K.zone !== lake ? d().TEXT_LOOP?.log?.hints?.[lake]?.[K.id] : null;
     if (guestHint && !we) return guestHint;
-    if (B() && typeof d().loopHours == "function") return journalBitesLine(K);
+    if (B() && typeof d().loopHours == "function") return journalBitesLine(K, lake);
     let te = [];
     huntWaterOf(K.id)
       ? te.push(d().TEXT_LOOP?.hunts?.[huntWaterOf(K.id)]?.time?.feeds || "")
@@ -187998,8 +190005,13 @@ function YV(e) {
     guide.readGloomwaterJournal = () => h()?.journal || {};
     guide.document.write(
       JSON.parse(
-        document.getElementById(lake === "sporewood" ? "gw-spore-guide-template" : "gw-field-guide-template")
-          .textContent,
+        document.getElementById(
+          lake === "sporewood"
+            ? "gw-spore-guide-template"
+            : lake === "glasswater"
+              ? "gw-glass-guide-template"
+              : "gw-field-guide-template",
+        ).textContent,
       ),
     );
     guide.document.close();

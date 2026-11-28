@@ -884,3 +884,76 @@ Scrivener (step 4) and its hunt (step 5) are not here.
   the other lakes keep every kit. "Lake kits", "Sporewood's economy", "home in Sporewood", "sheet in Sporewood", the
   Glassgill Perch's two checks, Mossmere's seeded local-kinds run and the smoke test give the same results before and
   after.
+
+## Glasswater's fish, built 28 November 2026
+
+Step 2 of the Glasswater plan ("Fish"): the lake's list of 12, three place fish, two giants, four local kinds and the
+Dimming's guest, each from its real fish in the River Monsters research. The legend and the two notebook visitors come
+later. Built beside the groundwork (step 1), in its own blocks: it reads the groundwork's bait order by role and its
+five place ids, and was measured on a merge of both.
+
+- **The fish** (real fish; when; where; best bait or lure; rarity; ordinary length):
+  - Prism Dace (Siberian dace): by day and at dusk, in the shallows; the Frost Fly; common; 18 cm.
+  - Lampfin Grayling (Arctic grayling): at dusk and at night, the Monolith of Lamps; the Frost Fly; common; 33 cm.
+  - Glassgill Perch (European perch): by day and at dusk, the Shelves; Ice Shrimp; common; 43 cm (its record as before).
+  - Vault Cod (Atlantic cod): any hour, deep water; Cut Strip; common; 55 cm.
+  - Rosefish (redfish): at night, deep water; the Ledger Jig; common; 38 cm.
+  - Glasseye Zander (zander): at dusk and at night, where the shallows drop into the deep; the Prism Spoon; uncommon; 55 cm.
+  - Ledger Lenok (lenok): by day and at dusk, over the stones; the Ledger Jig; uncommon; 45 cm.
+  - Hymnal Salmon (chum salmon): by day and at dusk, the Monolith of Hymns; the Prism Spoon; uncommon; 70 cm.
+  - Cusk (cusk): at night, the Monolith of Tides; Glass Larvae; uncommon; 55 cm.
+  - Ghost Ratfish (spotted ratfish): at night, the Shelves; Ice Shrimp; rare; 50 cm.
+  - Shelf Skate (Norwegian skate): any hour, the Shelves; Cut Strip; rare; 100 cm.
+  - Mirror Musky (muskellunge): by day and at dusk, the edge of the deep; the giants' lure; rare; 95 cm.
+  - Place fish, kept to their place and drawn to it (a place's `draws` now weighs its own kept fish too, which no
+    other lake's place does): the Ledger Lingcod (lingcod), at dusk and at night at the Monolith of Ledgers, the Ledger
+    Jig, rare, 75 cm; the Pane Halibut (Pacific halibut), by day only at the Shelves, the Ledger Jig, rare, 95 cm; the
+    Tidal Lake Trout (lake trout), at night at the Monolith of Tides, the Prism Spoon, rare, 65 cm.
+  - Giants, by the giants' rule (most in their hours, a little out of them): the Moonmane Taimen (taimen) at the
+    Monolith of Hymns, at dusk and at night, best on the giants' lure; the Crystalback Kaluga (kaluga sturgeon) at the
+    Monolith of Lamps, at night, best on Cut Strip; epic, 110 and 160 cm. The giants' lure (the groundwork's Mirror
+    Shard) draws both.
+- **Measured by the game's own roll** (shares of the bites in each one's niche, from the scenario): Dace 52%, Grayling
+  58% at the Lamps (at dusk), Perch 62% at the Shelves, Cod 59%, Rosefish 43%, Zander 46%, Lenok 31%, Salmon 61% at
+  Hymns, Cusk 41% at Tides, Ratfish 50% at the Shelves, Skate 21% at the Shelves, Musky 30%, Lingcod 23% at the
+  Ledgers, Halibut 38% at the Shelves, Lake Trout 42% at Tides, Taimen 9% and Kaluga 6% (as the other lakes' giants).
+  None bites out of its hours; the place fish and giants bite nowhere else. Open water's areas (each fish's area row
+  and its hourly factor, normalised over the lake's water) take effect once the groundwork measures the lake's area
+  shares; until then open water is one pool.
+- **Prices**, as every fish's: its lake's tier times its rarity times its size. Valued in Mossmere's scale (tier 7) at
+  an ordinary size, by rarity and length: Dace 4, Grayling 6, Perch 7, Cod 8, Rosefish 6; Zander 19, Lenok 17, Salmon
+  21, Cusk 19; Ratfish 41, Skate 57, Musky 56; Lingcod 50, Halibut 56, Lake Trout 46; Taimen 131, Kaluga 134; Glimmer
+  Roach 26. Against Mossmere's own: its commons 5 to 6, its uncommons 18 to 20, its pike 45, its giants about 105. The
+  groundwork's sale factor (1.2) makes each sell for that times 1.2 in Glasswater.
+- **Local kinds**, a quarter of their base fish's bites in one home each, by Mossmere's rules: the Candle Dace (the
+  Prism Dace's) at the Monolith of Lamps, the Hymn Grayling (the Lampfin Grayling's) at the Monolith of Hymns, the
+  Frostgill Perch (the Glassgill Perch's) at the Shelves, the Ledger Cod (the Vault Cod's) at the Monolith of Ledgers.
+  Each home is the place its name comes from. The Dimming will move the legend to a monolith each night: her hunt keeps
+  them out of her water, as the other lakes' do.
+- **The Dimming's guest, the Glimmer Roach**, a small roach: while the lamps go out, a cast within 12 m of a monolith
+  has it 15% of the time (the seedfall guest's rule: half again on Ice Shrimp, as often on Glass Larvae, never on what
+  it does not take: 79 of 400 casts on Ice Shrimp by a monolith with the hook said to be on, none in 2,400 with it
+  off). It reads one hook, `glasswaterDimming(run)` in `src/game.js` (in the "Glasswater's fish" block),
+  which returns false until the Dimming is built: that step fills `wo.dimming.glasswater(run)`.
+- **The Glassgill Perch** is now Glasswater's own listed fish: its size, rarity, lore and fight are as they were and
+  its hours are Glasswater's (by day and at dusk), and a guest that is another lake's listed fish keeps its own record when it visits (`wo.keepsOwnRecord`), so its visit
+  to Sporewood's Drowned Greenhouse is as before. Its Journal line in Sporewood stays Sporewood's.
+- **The Rainglass Darter** stays Glasswater's own small fish, as it was, and keeps its visit to Mossmere; it is kept off
+  the lake's list (`wo.offList`), which is the plan's 12.
+- **Tags for later tackle** (step 3), in Glasswater's tables: the Ghostline and the Sharkskin Trace (toothy: Zander,
+  Salmon, Musky, Lingcod, Taimen; rough: Skate, Kaluga; wary: Grayling, Perch, Zander, Lake Trout; delicate: Dace,
+  Lenok, Roach), a hook that sets itself (`self` and `quick`), `still` (Perch, Cusk, Ratfish, Skate, Halibut: they lie
+  still in shadow or on the shelves) and `light` (`lit`, to a lit float after dark: Grayling, Cod, Rosefish, Ratfish,
+  Lingcod, Lake Trout, Roach; `shy`: Zander, Cusk, Taimen).
+- **Their look:** each has its own catch-card and Journal drawing (Glasswater's ink plans: second and third fins, the
+  grayling's sail, the ratfish's spine and whip tail, the skate's snout and thorns, the halibut's two eyes on one
+  side) and its own portrait (merePortraits), in cold, clear tones; `src/glass-guide.html` is Glasswater's 3D field
+  guide, Sporewood's page with the game's own portrait builder and 23 specimens.
+- **Words:** each fish's name, catch line (its real fish) and Journal line (when, where, on what, with the kit's own
+  names), the local kinds' lines, and five of Murk's (the first local kind and the roach sold, each place fish sold).
+- **Mossmere and Sporewood are unchanged:** their fish, local kinds, guests, "Sporewood's list of 12", the Glassgill
+  Perch's visit and the seeded bite runs pass as before.
+- **Scenarios** (three new, which need the groundwork): "Glasswater's fish" (each niche above, out of its hours, the
+  place fish and giants nowhere else, the Journal lines, the list of 12), "Glasswater's local kinds" (each 1 in 4 at
+  home, nothing else changed) and "Glimmer Roach" (none while the Dimming's hook is false). They play from the
+  groundwork's debug path, its `glasswater-crossed` fixture, and passed on a merge of both branches.
