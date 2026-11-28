@@ -41,8 +41,8 @@ The hunt asks Mossmere's three questions:
 | 14  | Landing                        | The measuring card, then she is let go. Burr takes one seed from her back                                                                                                                      | "You solved it"           |
 
 The ending: Murk's line first, then the keepsake, **Burr's Seed** (it grows into a little meadow on the raft; in later
-lakes a giant bites 1.5 times as often: a filled gap, the designer may change it). A bounty of **3,000** clams into
-Sporewood's purse (Sporewood earns about four times Mossmere, whose bounty is 900). Landing her opens the third water,
+lakes a giant bites 1.5 times as often: a filled gap, the designer may change it). A bounty of **990** clams into
+Sporewood's purse (Mossmere's 900 plus a tenth, as Sporewood's whole economy is: decisions.md, "Sporewood's economy"). Landing her opens the third water,
 Glasswater, when it exists; until then the ending says so plainly. Her rematch grows harder as Mossmere's does.
 
 Pacing, as Mossmere's: gifts on evenings 1 and 2, the tale on evening 2, Burr on evening 3, the island rises on evening 4
@@ -75,9 +75,9 @@ Its own fish is the Razorpane Piranha. The Mother's Cup is where the seedfall co
 Sporewood keeps its rods, lines, reels, lures, creels and raft parts. Its rig parts grow from 3 to 8, like Mossmere's:
 Cork Float and **Drift Float**; Plain Knot, **Brass Trace** (toothy fish) and **Mossthread Snood** (wary fish); Mere Hook
 and **Burl Hook** (it does not crush); the **Seed Pouch** with Capseeds. Sporewood does not use depth: the drift is its own
-skill, as the bottom is Mossmere's. Practice orders for its four new parts, as Mossmere's. Prices follow Sporewood's
-earnings: the first rod, line and reel steps are 350 on the shelf (done); the hunt's parts about four times Mossmere's
-(Burl Hook about 150, Brass Trace about 230); the hunt's line is the Mothsilk.
+skill, as the bottom is Mossmere's. Practice orders for its four new parts, as Mossmere's. Prices are Mossmere's
+plus a tenth, as its earnings are (decisions.md, "Sporewood's economy"): the first rod, line and reel steps 110 on the
+shelf, the Burl Hook 44, the Brass Trace and the Mossthread Snood 66; the hunt's line is the Mothsilk, 660.
 
 ## Signs, words and look
 
@@ -98,4 +98,5 @@ earnings: the first rod, line and reel steps are 350 on the shelf (done); the hu
 6. A words pass, a timed play-through, a checklist like `mossmere-100.md`, and the full test suite.
 
 Studies behind this plan (not in the repository): the audit of Sporewood as it was, and the template study with measured
-earnings (starter kit 178 clams an evening, middle 490, top 1,257; Mossmere 47).
+earnings at the old scale (starter kit 178 clams an evening, middle 490, top 1,257; Mossmere 47). Since 28 November
+2026 a Sporewood fish sells for 0.4 of its old price, and a keen evening there is about 1.1 times Mossmere's.

@@ -30519,6 +30519,8 @@ Ic(vg, {
   favourNotches: () => wte,
   findShares: () => nte,
   fishClams: () => $ee,
+  // A treasure find's price at the tally, for a game's data and a find's id: (data, id) => clams (0 for no treasure)
+  findClams: () => HQ,
   // (the Drowned Greenhouse) whether Burr's lamp at its door is lit now, for a game: (game) => true or false
   greenhouseLampLit: () => greenhouseLampLit,
   fishValueV3: () => bte,
@@ -31350,9 +31352,12 @@ var bS = (e, t) => (mr(e?.TEXT_LOOP?.finds?.items?.[t]) ? e.TEXT_LOOP.finds.item
 function HQ(e, t) {
   let n = typeof t == "string" ? xu(e, t) : t;
   if (!mr(n) || n.kind !== "treasure") return 0;
-  let o = ba(e?.LOOP?.waters?.[n.water]?.tier, 0),
+  // Its grade's multiple of its lake's tier; in a lake with its own economy, as a find of its grade in the lake it
+  // follows, times its scale (lakeLike, lakeScale): so any treasure found in Sporewood sells at about 1.1 times
+  // Mossmere's of its grade, whoever adds it.
+  let o = ba(e?.LOOP?.waters?.[lakeLike(e?.LOOP, n.water)]?.tier, 0),
     a = ba(m0(e)?.grades?.[n.grade]?.x, 0);
-  return Math.max(0, Math.round(o * a * ba(e?.LOOP?.priceFactor, 1)));
+  return Math.max(0, Math.round(o * a * ba(e?.LOOP?.priceFactor, 1) * lakeScale(e?.LOOP, n.water)));
 }
 function D2(e) {
   if (!mr(e)) return e;
@@ -48446,18 +48451,19 @@ Object.assign(Ca.shelf, {
 // The Brass Trace (as Pike Wire), the Mossthread Snood (as Chafe Gut) and the Burl Hook (as the Turnback Hook),
 // through the same systems as Mossmere's: the water's leader and hookSet tables, wo.leaderFx, turnbackStrike,
 // wo.arrivals and the practice orders. The Plain Knot and the Mere Hook are everyone's, here as in Mossmere.
-// Prices are before wo.cost.factor (2): 230, 230 and 150 on the shelf.
+// Each at its Mossmere counterpart's price, before wo.cost.factor (2) and Sporewood's scale (1.1, lakeScale): 66, 66
+// and 44 on the shelf, against Pike Wire's and Chafe Gut's 60 and the Turnback Hook's 40.
 Object.assign(wo.rig.parts, {
-  brass_trace: { slot: "leader", price: 115, water: "sporewood" },
+  brass_trace: { slot: "leader", price: wo.rig.parts.pike_wire.price, water: "sporewood" },
   // Shy fish come to its soft thread (wary and delicate fish bite more often on it, where they shy from brass),
   // and teeth cut it (toothy fish land less often on it).
   mossthread_snood: {
     slot: "leader",
-    price: 115,
+    price: wo.rig.parts.chafe_gut.price,
     water: "sporewood",
     fx: { wary: { bite: 1.4 }, delicate: { bite: 1.4 }, toothy: { hold: -4 } },
   },
-  burl_hook: { slot: "hook", price: 75, water: "sporewood", sets: !0 },
+  burl_hook: { slot: "hook", price: wo.rig.parts.turnback_hook.price, water: "sporewood", sets: !0 },
 });
 // The Turnback Hook sets itself too (turnbackStrike reads the flag).
 wo.rig.parts.turnback_hook.sets = !0;
@@ -49031,6 +49037,36 @@ function SP(e = globalThis) {
   return o > 0 ? o : VS;
 }
 wo.cost = Object.assign({ consumables: 1 }, wo.cost || {}, { factor: SP(), shipped: VS });
+// A lake's own economy against another's (wo.waters[id].economy; decisions.md, "Sporewood's economy"), read at the
+// points where a sale or a price is worked out. A lake with no entry (Mossmere) reads 1, 1 and itself, so its
+// numbers never change.
+// - `value`, the sale factor (lakeSaleFactor): every fish sold in that lake (fishClams, by the lake it is caught in:
+//   its own fish, local kinds, visitors and guests), so every order's and practice order's pay too (a fish's price
+//   doubled), and a legend's sale. It is set so that a keen player's evening comes out about as `scale` times one in
+//   `like`, on the matching kit, measured.
+// - `like` and `scale` (lakeLike, lakeScale): everything with a counterpart in `like` costs or pays that counterpart
+//   times `scale`. Every price on Murk's shelf there but the home's, which every lake shares (i8): its base prices
+//   are the counterparts' (wo.gear, wo.lures, wo.rig.parts, wo.places, the tins); a treasure find (HQ), as one of
+//   its grade in `like`; the Wick's first-catch floor; the hunt's bounty (wo.hunts).
+function lakeSaleFactor(loop, water) {
+  let k = Number(loop?.waters?.[water]?.economy?.value);
+  return k > 0 ? k : 1;
+}
+function lakeScale(loop, water) {
+  let k = Number(loop?.waters?.[water]?.economy?.scale);
+  return k > 0 ? k : 1;
+}
+function lakeLike(loop, water) {
+  let like = loop?.waters?.[water]?.economy?.like;
+  return typeof like == "string" && loop?.waters?.[like] ? like : water;
+}
+// A price times a lake's scale: whole clams under 100, then the game's round numbers (CP), so 22, 66, 110, 200,
+// 1,100 and 6,600. A scale of 1 leaves the price exactly as it was.
+function lakeShelfRound(price, k) {
+  if (k === 1) return Math.round(price);
+  let v = price * k;
+  return v < 100 ? Math.round(v) : CP(v);
+}
 Object.assign(Ca.shelf, {
   mireworm: "Nearly every fish takes a worm.",
   lumen_moss: "For the Gloam Eel and the Candlefin Koi.",
@@ -49167,9 +49203,18 @@ function $ee(e, t, { zone: n = e?.zone, tier: o = wo.waters[n]?.tier } = {}) {
   let l = a.body,
     i = Math.min(l.clamp[1], Math.max(l.clamp[0], (ak(e, n) / l.ref) ** l.exp)),
     c = Math.min(a.clamp[1], Math.max(a.clamp[0], Math.exp(a.perZ * s)));
+  // The lake's sale factor (lakeSaleFactor): by the lake the fish is caught in, as its tier is.
   return Math.max(
     1,
-    Math.round(r * (a.rarity[e.rarity] ?? 1) * i * c * (a.classBonus[rk(s)] ?? 1) * (wo.priceFactor ?? 1)),
+    Math.round(
+      r *
+        (a.rarity[e.rarity] ?? 1) *
+        i *
+        c *
+        (a.classBonus[rk(s)] ?? 1) *
+        (wo.priceFactor ?? 1) *
+        lakeSaleFactor(wo, n),
+    ),
   );
 }
 function Kee(e, t) {
@@ -49820,6 +49865,15 @@ Ca.sheet = {
 wo.waters.sporewood = {
   order: 2,
   tier: 12,
+  // Sporewood's economy is Mossmere's plus about a tenth (the designer, 28 November 2026; decisions.md,
+  // "Sporewood's economy"), read where each sale and price is worked out (lakeSaleFactor, lakeScale, lakeLike).
+  // Everything with a Mossmere counterpart (Murk's shelf, treasure finds, the bounty, the Wick's floor) is that
+  // counterpart's times `scale`. Its fish sell at its tier (12) times `value`, which a keen player's evening set:
+  // measured on the matching kits (starter, middle, top), it had been about 3.3, 2.2 and 2 times Mossmere's, and
+  // at 0.4 it is about 1.3, 0.9 and 0.8 times (the starter kit runs ahead, as Sporewood's first places are free).
+  // A fish here sells for 0.69 times the same fish's value in Mossmere: a keen player's Sporewood fish are bigger
+  // and rarer, so one factor cannot put both a keen evening and a treasure at 1.1.
+  economy: { like: "mossmere", scale: 1.1, value: 0.4 },
   prices: { night: 1200, crown: 2200 },
   lake: 1400,
   plainBait: "spore_cake",
@@ -49866,10 +49920,13 @@ Object.assign(wo.places, {
       [3.5, 6.8],
     ],
   },
+  // Sporewood's two maps at the price of Mossmere's of their kind (before the cost factor and Sporewood's scale): the
+  // Veilwater as the Buoy Lights (night), the Mother's Cup as a crown water (Mossmere's Bell Pool is found, never
+  // sold): 570 and 1,100 on the shelf.
   veilwater: {
     water: "sporewood",
     kind: "night",
-    price: 1200,
+    price: wo.places.buoy_lights.price,
     card: "festival_puffer",
     giant: "festival_puffer",
     draws: { hushcap_koi: 5 },
@@ -49890,7 +49947,7 @@ Object.assign(wo.places, {
   mothers_cup: {
     water: "sporewood",
     kind: "crown",
-    price: 2200,
+    price: wo.waters.mossmere.prices.crown,
     // (Sporewood's hunt: she feeds at the evening's eddy, not here, and stays hidden, so the Cup's card is its catfish)
     card: "downcast_catfish",
     out: [
@@ -50054,33 +50111,44 @@ wo.leftOut = { sporewood: [] };
       hold: { ladder: wo.hold.ladder.filter((n) => n.slots <= wo.hold.shelfMax), shelfMax: wo.hold.shelfMax },
       raft: wo.raft,
     },
+    // Sporewood's prices are Mossmere's plus about a tenth (decisions.md, "Sporewood's economy"): each step's price
+    // here is its Mossmere counterpart's, and Sporewood's scale (wo.waters.sporewood.economy.scale, 1.1) is applied
+    // on Murk's shelf with the cost factor (2). So the first rod, line and reel steps are 110 on the shelf, against
+    // Mossmere's 100; the second steps, the Mothsilk (the hunt's line, against the Waxed Silk) among them, 660.
     sporewood: {
-      // The first step of each costs 350 on the shelf (cost factor 2): Sporewood earns about 178 clams an evening on
-      // its starter kit, so a first step takes about two evenings, as Mossmere's does (decisions.md, Sporewood).
       rod: [
         t("rod"),
-        { id: "stalkwood", hold: 3, cast: 2, hookWindow: 1.04, price: 175 },
-        { id: "amberheart", hold: 6, cast: 4, hookWindow: 1.08, price: 1400 },
+        { id: "stalkwood", hold: 3, cast: 2, hookWindow: 1.04, price: wo.tackle.price[1] },
+        { id: "amberheart", hold: 6, cast: 4, hookWindow: 1.08, price: wo.tackle.price[2] },
       ],
-      // The Mothsilk is the hunt's line: about four times Mossmere's Waxed Silk (600), so 2,400 on the shelf.
-      line: [t("line"), { id: "rootthread", hold: 3, price: 175 }, { id: "mothsilk", hold: 7, price: 1200 }],
-      reel: [t("reel"), { id: "capwheel", hold: 3, price: 175 }, { id: "burlwheel", hold: 6, price: 1400 }],
+      line: [
+        t("line"),
+        { id: "rootthread", hold: 3, price: wo.tackle.price[1] },
+        { id: "mothsilk", hold: 7, price: wo.tackle.price[2] },
+      ],
+      reel: [
+        t("reel"),
+        { id: "capwheel", hold: 3, price: wo.tackle.price[1] },
+        { id: "burlwheel", hold: 6, price: wo.tackle.price[2] },
+      ],
+      // Each creel at the price of Mossmere's with as many slots (the Gardener's Hamper as the Ferry Hamper, which
+      // Mossmere's shelf stops short of): 440, 1,100, 2,200 and 4,400 on the shelf.
       hold: {
         ladder: [
-          { slots: 4, price: 300, id: "bark_creel", name: "Bark Creel" },
-          { slots: 5, price: 500, id: "rootwoven_creel", name: "Rootwoven Creel" },
-          { slots: 6, price: 1e3, id: "mossbed_basket", name: "Mossbed Basket" },
-          { slots: 7, price: 2e3, id: "gardeners_hamper", name: "Gardener's Hamper" },
-        ],
+          { slots: 4, id: "bark_creel", name: "Bark Creel" },
+          { slots: 5, id: "rootwoven_creel", name: "Rootwoven Creel" },
+          { slots: 6, id: "mossbed_basket", name: "Mossbed Basket" },
+          { slots: 7, id: "gardeners_hamper", name: "Gardener's Hamper" },
+        ].map((c) => ({ ...c, price: wo.hold.ladder.find((m) => m.slots === c.slots).price })),
         shelfMax: 7,
       },
+      // The raft's steps at Mossmere's prices, each opened by Sporewood's own chart (with 2). Root Keel III (parity
+      // with Mossmere's three keel steps) has Keel III's effect (the keel's favour, by level) and price: 6,600 on
+      // the shelf, against Mossmere's 6,000. Sold here, once Root Keel II is owned.
       raft: {
-        oars: { prices: [100, 500], with: [2, 2] },
-        // Root Keel III (parity with Mossmere's three keel steps): Keel III's effect (the keel's favour, by level),
-        // at 2.6 times Mossmere's Keel III (3,000, so 6,000 on the shelf), as Sporewood's earnings run about 2.6
-        // times Mossmere's for a keen player: 15,600 on the shelf. Sold here, once Root Keel II is owned.
-        keel: { prices: [200, 900, 7800], with: [2, 2, 2] },
-        lantern: { prices: [200, 800], with: [2, 2] },
+        oars: { prices: wo.raft.oars.prices.slice(), with: [2, 2] },
+        keel: { prices: wo.raft.keel.prices.slice(), with: [2, 2, 2] },
+        lantern: { prices: wo.raft.lantern.prices.slice(), with: [2, 2] },
       },
     },
   };
@@ -50095,14 +50163,17 @@ wo.carry = {
   raft: ["oars", "keel", "lantern"],
 };
 wo.arrival = { evenings: 3, cap: "cap", fight: [-10, -6, -3] };
+// Each Sporewood lure at the price of Mossmere's of its family (before the cost factor and Sporewood's scale):
+// the Spore Moth as the Feather Fly, the Ember Minnow as the Glimmer Spoon, the Root Jig as the Bone Jig and the
+// Spore-Lamp Fly as the Bell Spinner: 110, 200, 240 and 400 on the shelf.
 Object.assign(wo.lures, {
   seedpod_twirl: { water: "sporewood", price: 0, start: !0 },
-  spore_moth: { water: "sporewood", price: 240, family: "insect" },
-  ember_minnow: { water: "sporewood", price: 400, family: "predator" },
-  root_jig: { water: "sporewood", price: 440, family: "bottom" },
+  spore_moth: { water: "sporewood", price: wo.lures.feather_fly.price, family: "insect" },
+  ember_minnow: { water: "sporewood", price: wo.lures.glimmer_spoon.price, family: "predator" },
+  root_jig: { water: "sporewood", price: wo.lures.bone_jig.price, family: "bottom" },
   sporelamp_fly: {
     water: "sporewood",
-    price: 1e3,
+    price: wo.lures.bell_spinner.price,
     giants: ["harpstring_eel", "festival_puffer"],
     share: 1.5,
     hold: 10,
@@ -50864,8 +50935,8 @@ wo.hunts.sporewood = {
     // drawn it.
     oldSwirl: { kind: "left", bait: "spore_cake" },
   },
-  // Sporewood earns about four times what Mossmere does, whose bounty is 900.
-  bounty: 3000,
+  // Mossmere's bounty (900) at Sporewood's scale (lakeScale, 1.1): 990.
+  bounty: Math.round(wo.hunts.mossmere.bounty * lakeScale(wo, "sporewood")),
   relic: "burrs_seed",
   opens: null,
 };
@@ -112712,8 +112783,9 @@ var sle = (e, t) => {
   XH = (e, t) =>
     typeof t?.barge?.water == "string" && or(e?.LOOP?.waters?.[t.barge.water]) ? t.barge.water : Pr(e);
 function ZA(e, t) {
+  // A lake with its own economy prices its tins as the lake it follows does (lakeLike); its scale comes after (i8).
   let n = e?.LOOP?.baitRule || { grade: 1.5 },
-    o = Os(e?.LOOP?.waters?.[t]?.tier, 7);
+    o = Os(e?.LOOP?.waters?.[lakeLike(e?.LOOP, t)]?.tier, 7);
   return Math.max(5, Math.round((Os(n.grade, 1.5) * o) / 5) * 5);
 }
 function O3(e, t) {
@@ -113781,7 +113853,8 @@ function lF(e, t, n, o) {
 function cF(e, t, n = "mossmere") {
   let o = typeof e?.loopWickId == "function" ? e.loopWickId(t) : t || "wick",
     a = e?.LOOP?.wicks?.[o] || {},
-    s = na(e?.LOOP?.waters?.[n]?.tier, 7),
+    // The first-catch floor as the sale pays it (the lake it follows, times its scale: lakeLike, lakeScale).
+    s = na(e?.LOOP?.waters?.[lakeLike(e?.LOOP, n)]?.tier, 7) * lakeScale(e?.LOOP, n),
     r = e?.LOOP?.water?.stale || {},
     l =
       {
@@ -117566,7 +117639,11 @@ function zle(e) {
   let t = Number(e?.LOOP?.cost?.factor);
   return Number.isFinite(t) && t > 0 ? t : 1;
 }
-var i8 = (e, t) => (t == null || !Number.isFinite(Number(t)) ? t : Math.round(Number(t) * zle(e)));
+// A shelf price: the cost factor, then the scale of the lake whose shelf it is on (lakeScale), if given.
+var i8 = (e, t, water = null) =>
+  t == null || !Number.isFinite(Number(t))
+    ? t
+    : lakeShelfRound(Number(t) * zle(e), water ? lakeScale(e?.LOOP, water) : 1);
 function ow(e, t, n = [], { meta: o = null } = {}) {
   let a = e?.LOOP;
   if (!a) return [];
@@ -117691,7 +117768,13 @@ function ow(e, t, n = [], { meta: o = null } = {}) {
     c.push(...$H(e, s, [...i])),
     c
       .filter((S) => !(S.tab === "maps" && S.water && !iw(e, S.water)))
-      .map((S) => (S.tab === "maps" || S.price == null ? S : { ...S, price: i8(e, S.price) }))
+      // At the shelf's lake's scale (i8), but for the home's goods, which every lake shares (and maps, priced
+      // already in X3).
+      .map((S) =>
+        S.tab === "maps" || S.price == null
+          ? S
+          : { ...S, price: i8(e, S.price, S.tab === "home" ? null : O) },
+      )
   );
 }
 var Cle = ["line:1"];
@@ -117840,7 +117923,7 @@ function X3(e, t, { meta: n = null } = {}) {
           id: `place:${h}`,
           placeId: h,
           kind: a[h].kind,
-          price: i8(e, oa(a[h].price, 0)),
+          price: i8(e, oa(a[h].price, 0), s),
           fish: a[h].card ?? null,
           line: e?.TEXT_LOOP?.maps?.[h] ?? "",
           hours: m ? TF(e, m) : [],
@@ -118226,7 +118309,9 @@ function CF(e) {
     let Ee = p() || {},
       je = f();
     if (H.rarity === "legendary" || ze.legendary === !0) {
-      let te = oa(H.legendSale ?? je.waters?.[H.zone]?.prices?.crown, 0),
+      // At the lake's sale factor (lakeSaleFactor), by the lake she is caught in.
+      let te =
+          oa(H.legendSale ?? je.waters?.[H.zone]?.prices?.crown, 0) * lakeSaleFactor(je, a()?.zone || H.zone),
         ke = a(),
         Ce = r(ke) && (ke.creel || []).some((st) => st && st.uid !== ze.uid && st.speciesId === H.id),
         qe = ha(Ee.legends?.[H.id]) === 0 && !Ce;
@@ -118252,7 +118337,10 @@ function CF(e) {
     if (we?.passive !== "curious") return Ee;
     let te = m(ze.speciesId);
     if (!te || te.rarity === "legendary") return Ee;
-    let ke = oa(f().waters?.[je?.zone || te.zone]?.tier, 0),
+    // The floor, a share of the lake's tier: in a lake with its own economy, the floor of the lake it follows times
+    // its scale (lakeLike, lakeScale).
+    let ke =
+        oa(f().waters?.[lakeLike(f(), je?.zone || te.zone)]?.tier, 0) * lakeScale(f(), je?.zone || te.zone),
       Ce = Math.max(Math.round(oa(we.firstFloor) * ke), Math.round((oa(we.firstMult, 1) - 1) * H)),
       qe = S(ze, H),
       st = Math.max(Ce, qe);
