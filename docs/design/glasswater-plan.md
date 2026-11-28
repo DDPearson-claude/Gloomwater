@@ -4,26 +4,31 @@ Approved by the designer on 28 November 2026 (decisions.md, "Glasswater: the dir
 fish is drawn from the River Monsters research (`docs/river-monsters-fish.md`), renamed in the game's style, as the
 Meadowback Pacu and the Razorpane Piranha were. The lake today exists only as old data from an earlier version of the
 game: its name, its line, six monoliths around the Vault Seal, the North Trench, and fish with glass names. This plan
-keeps the place and replaces the fish.
+keeps the name and the story and replaces the place and the fish.
 
-The water: "Here the kingdom poured its light into crystal and shelved it like books. The water is cold and clear as a
-held breath." Cold, clear, still and deep. Glass shelves under the water, six monoliths with lamps, an archive drowned.
+**The look (the designer's choice, 28 November 2026): the Drowned Library.** Glasswater is an indoor lake: the Vault's
+great hall, flooded. Glass-fronted bookcases rise from still teal water like islands, books float and lie in drifts, a
+rose window and tall stained-glass windows throw coloured beams across the water by day, ladders lean on the stacks, and
+six great crystal chandeliers hang from the vaulted ceiling. The four concept pictures the designer approved are the
+target for every look decision (kept with the briefs: the nave by day, the Stacks at dusk, the chandeliers and the
+Scrivener's desk at night, and the Sleeper beneath the raft). The best quality setting draws it in full; lower settings
+keep the layout and light, with less detail.
 
 ## The story: the lamp that swims
 
 The Vault kept a ledger of every light the kingdom made. One line in it has never been closed: the twelfth lamp of the
-north row went out four hundred years ago, yet on the darkest nights a pale light still moves in the North Trench, below
-the shelves. The Vault's last keeper, **the Scrivener**, an old blind archivist who keeps the ledger by touch at the
-Monolith of Ledgers, wants the line closed. The light is not a lamp. It is the **Lanterneye Sleeper**, a sleeper shark so old
+north row went out four hundred years ago, yet on the darkest nights a pale light still moves in the Deep Stair, below
+the stacks. The Vault's last keeper, **the Scrivener**, an old blind archivist who keeps the ledger by touch at his
+desk on an island of fallen stone, wants the line closed. The light is not a lamp. It is the **Lanterneye Sleeper**, a sleeper shark so old
 she may have seen the lamps lit. Glowing motes cling to her eyes and she cannot see, so she finds her food by smell
 in the cold dark. Her source is the Greenland shark (_Somniosus microcephalus_): it can live for centuries, moves slowly,
 and often has glowing parasites on its eyes (River Monsters S5 "Legend of Loch Ness", S9 "Ice Cold Killer").
 
 The hunt asks Mossmere's three questions:
 
-- **Where she is.** Each night the six monolith lamps go out one by one (**the Dimming**). She rises under the monolith
-  whose lamp goes out last, and the order changes each night. The player reads the lamps.
-- **Which fish she is not.** Something has been brushing the glass shelves, leaving them **frosted**. A line-up of five
+- **Where she is.** Each night the six great chandeliers go out one by one (**the Dimming**). She rises under the
+  chandelier that goes out last, and the order changes each night. The player reads the chandeliers.
+- **Which fish she is not.** Something has been brushing the glass doors of the bookcases, leaving them **frosted**. A line-up of five
   rough-skinned or long-toothed fish, crossed out as they are caught and their marks on the glass compared: thorns,
   teeth, a spine, scutes. Hers is a fine frosting, as if the glass were sanded, from skin like sandpaper.
 - **What gear holds her.** Lessons from lost fights: her rough skin wears through a plain knot, she rolls and spits an
@@ -31,22 +36,22 @@ The hunt asks Mossmere's three questions:
 
 ## The hunt's beats (Mossmere's fourteen, as Glasswater's)
 
-| #   | Mossmere             | Glasswater                                                                                                                                                                       | Notepad           |
-| --- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| 1   | The Sounding Lead    | The **Glowbead Float**, Murk's gift at the first tally with a sale: a float with a lit bead that draws fish to it after dark                                                     | -                 |
-| 2   | The Minnow Tin       | The **Bait Cooler**, the next tally: keeps cut bait from your own catch (a cod's head, a strip of halibut) for one night                                                         | -                 |
-| 3   | The midnight bell    | **The Dimming**, from evening 2: after nightfall the six monolith lamps go out one by one; her time follows (about 3 minutes)                                                    | -                 |
-| 4   | The tale             | Murk tells of the twelfth lamp, at the tally of evening 2                                                                                                                        | pad opens         |
-| 5   | Hob's map            | **The Scrivener's ledger**: his lamp is lit at the Monolith of Ledgers from evening 2; he reads you the open line                                                                | 1 The open line   |
-| 6   | The line-up          | First tally after the Scrivener: Murk names five rough-skinned fish                                                                                                              | 3 The line-up     |
-| 7   | Bite marks           | **Frosted glass**: in her time, a cast near the last-lit monolith sometimes snags a glass shard frosted fine; each suspect's catch card shows its own mark                       | marks strip       |
-| 8   | Boils                | **Pale motes**: in her time, faint lights drift up from the deep towards her monolith, with a direction word                                                                     | -                 |
-| 9   | The theft            | **The light rises**: the first time you are near her monolith in her time, a pale light rises under the raft and goes down; the ledger then marks the six monoliths on the chart | 2 The light below |
-| 10  | The bird at midnight | **The pass**: at the next Dimming she glides beneath the raft, huge and slow, her eyes glowing (a short, skippable scene)                                                        | -                 |
-| 11  | The swirl            | **She turns away**: her first refusal of any bait but cut bait from the cooler                                                                                                   | 4 The refusal     |
-| 12  | Her take             | On cut bait under the Glowbead Float at her monolith in her time, about 1 in 3, once the strong hook and the leader are owned; three tries a night                               | -                 |
-| 13  | Losses               | The Plain Knot worn through by her skin, the Mere Hook spat out, a weak line parted; each named and taught                                                                       | 5 What came back  |
-| 14  | Landing              | The measuring card, then she is let go. The Scrivener closes the line in the ledger                                                                                              | "You solved it"   |
+| #   | Mossmere             | Glasswater                                                                                                                                                                            | Notepad           |
+| --- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| 1   | The Sounding Lead    | The **Glowbead Float**, Murk's gift at the first tally with a sale: a float with a lit bead that draws fish to it after dark                                                          | -                 |
+| 2   | The Minnow Tin       | The **Bait Cooler**, the next tally: keeps cut bait from your own catch (a cod's head, a strip of halibut) for one night                                                              | -                 |
+| 3   | The midnight bell    | **The Dimming**, from evening 2: after nightfall the six chandeliers go out one by one; her time follows (about 3 minutes)                                                            | -                 |
+| 4   | The tale             | Murk tells of the twelfth lamp, at the tally of evening 2                                                                                                                             | pad opens         |
+| 5   | Hob's map            | **The Scrivener's ledger**: his green lamp is lit at his desk from evening 2; he reads you the open line                                                                              | 1 The open line   |
+| 6   | The line-up          | First tally after the Scrivener: Murk names five rough-skinned fish                                                                                                                   | 3 The line-up     |
+| 7   | Bite marks           | **Frosted glass**: in her time, a cast under the last-lit chandelier sometimes snags a shard of bookcase glass frosted fine; each suspect's catch card shows its own mark             | marks strip       |
+| 8   | Boils                | **Pale motes**: in her time, faint lights drift up from the deep towards her chandelier, with a direction word                                                                        | -                 |
+| 9   | The theft            | **The light rises**: the first time you are under her chandelier in her time, a pale light rises under the raft and goes down; the ledger then marks the six chandeliers on the chart | 2 The light below |
+| 10  | The bird at midnight | **The pass**: at the next Dimming she glides beneath the raft, huge and slow, her eyes glowing (a short, skippable scene)                                                             | -                 |
+| 11  | The swirl            | **She turns away**: her first refusal of any bait but cut bait from the cooler                                                                                                        | 4 The refusal     |
+| 12  | Her take             | On cut bait under the Glowbead Float under her chandelier in her time, about 1 in 3, once the strong hook and the leader are owned; three tries a night                               | -                 |
+| 13  | Losses               | The Plain Knot worn through by her skin, the Mere Hook spat out, a weak line parted; each named and taught                                                                            | 5 What came back  |
+| 14  | Landing              | The measuring card, then she is let go. The Scrivener closes the line in the ledger                                                                                                   | "You solved it"   |
 
 The ending: Murk's line first, then the keepsake, **the Twelfth Lamp** (a small glass lamp holding one of her motes, lit
 on the raft; its effect is a filled gap for the designer, offered as: night bites on lures rise a little). The bounty is
@@ -54,59 +59,33 @@ about Mossmere's 900 scaled by Glasswater's economy (see Economy). Landing her o
 until then the ending says so plainly. As for the other legends: on the right gear, landing is a percentage roll; on the
 wrong gear she is always lost, and the loss names the part.
 
-## Places: five
+## Places: five, and her water
 
-The Monolith of Hymns and the Monolith of Lamps (free), the Monolith of Tides and the Shelves (maps; the Shelves are a
-reading room of fallen glass "books" in the shallows), and **the Monolith of Ledgers**, the Scrivener's home, found by
-sailing to his lamp (a title and the mist lifting, as the Greenhouse is). The North Trench is where she lives, and the
-Dimming moves her to a monolith each night. The Vault Seal stays the lake's centre and landmark.
+- **The Nave** (free): the open water down the middle of the hall, under the rose window.
+- **The Stacks** (free): narrow aisles between towering bookcases, with ladders and floating books.
+- **The Reading Room** (a map): shallows over a floor of fallen books and broken shelves.
+- **The Undercroft** (a map): a lower flooded hall under the main one, best at night.
+- **The Scrivener's Desk** (hidden): an island of fallen stone with his desk and green lamp, found by sailing to his
+  lamp (a title and the mist lifting, as the Greenhouse is).
+- **The Deep Stair** is her water: a collapsed stairwell into the dark under the hall. The Dimming brings her up under
+  a chandelier each night.
 
-## Fish: about twenty-four, all from the research
+## Fish: ten, all from the research
 
-Each is named in the game's style; its real fish and episode are in brackets.
+The designer cut the list to ten (28 November 2026). Each is named in the game's style; its real fish and episode are in
+brackets.
 
-- **Lake list, 12:**
-  - Common:
-    - Prism Dace (Siberian dace, S4 "Mongolian Mauler")
-    - Lampfin Grayling (Arctic grayling: its sail of a fin catches the lamps)
-    - Glassgill Perch (European perch, S5 "Atomic Assassin"; already Sporewood's visitor)
-    - Vault Cod (Atlantic cod, S9 "Ice Cold Killer")
-    - Rosefish (redfish, S9)
-  - Uncommon:
-    - Glasseye Zander (zander, S1 "European Maneater": its eyes shine in the dark)
-    - Ledger Lenok (lenok, S4)
-    - Hymnal Salmon (chum salmon, S4 "Russian Killer")
-    - Cusk (cusk, S9)
-  - Rare:
-    - Ghost Ratfish (spotted ratfish, the "Prehistoric Terror" special: glassy green eyes, a venom spine)
-    - Shelf Skate (Norwegian skate, S5: it lies on the shelves like a dropped book)
-    - Mirror Musky (muskellunge, S7 "Canadian Horror")
-- **Place fish, 3:**
-  - Monolith of Ledgers: the Ledger Lingcod (lingcod, S7 "Alaska's Cold Water Killer")
-  - the Shelves: the Pane Halibut (Pacific halibut, S7: flat and wide as a fallen pane)
-  - Monolith of Tides: the Tidal Lake Trout (lake trout, S5/S7)
-- **Giants, 2:**
-  - the Moonmane Taimen (taimen, S4 "Mongolian Mauler"), at the Monolith of Hymns
-  - the Crystalback Kaluga (kaluga sturgeon, S4 "Russian Killer"), at the Monolith of Lamps
-- **Local kinds, 4**, a quarter of one base fish's bites in one home, as in the other lakes:
-  - Candle Dace (from the Prism Dace)
-  - Hymn Grayling (from the Lampfin Grayling)
-  - Frostgill Perch (from the Glassgill Perch)
-  - Ledger Cod (from the Vault Cod)
-- **Visitors, 3:**
-  - one Mossmere fish and one Sporewood fish, each brought by a notebook find;
-  - the Dimming's own guest, a small fish that comes only as the lamps go out: the Glimmer Roach (the small roach-like fish of S4 "Russian Killer").
-- **The legend:** the Lanterneye Sleeper (Greenland shark).
-- **The five suspects:**
-  - Shelf Skate (thorns)
-  - Mirror Musky (teeth)
-  - Ghost Ratfish (spine)
-  - Crystalback Kaluga (scutes)
-  - Ledger Lingcod (teeth)
-
-The old glass-named fish (Prism Minnow, Glassblown Puffer, Chime Jelly, Mirror Pike, Shardspine Eel, the Blind Scrivener,
-the Glass Sovereign and others) are retired. The Rainglass Darter already visits Mossmere: it stays as Glasswater's own
-small fish and keeps that visit.
+- **Common:** Prism Dace (Siberian dace, S4 "Mongolian Mauler"), Glassgill Perch (European perch, S5 "Atomic
+  Assassin"; it also visits Sporewood), Vault Cod (Atlantic cod, S9 "Ice Cold Killer").
+- **Uncommon:** Lampfin Grayling (Arctic grayling, S4), Glasseye Zander (zander, S1 "European Maneater").
+- **Rare:** Ghost Ratfish (spotted ratfish, the "Prehistoric Terror" special), Shelf Skate (Norwegian skate, S5),
+  Mirror Musky (muskellunge, S7 "Canadian Horror").
+- **Giants:** the Moonmane Taimen (taimen, S4 "Mongolian Mauler") and the Crystalback Kaluga (kaluga sturgeon, S4
+  "Russian Killer").
+- **The legend:** the Lanterneye Sleeper (Greenland shark), on top of the ten.
+- **The five suspects:** Shelf Skate (thorns), Mirror Musky (teeth), Ghost Ratfish (spine), Crystalback Kaluga
+  (scutes) and Glasseye Zander (teeth).
+- The Rainglass Darter, which visits Mossmere, stays as it is. Glasswater has no local kinds and no visitors of its own.
 
 ## Tackle: Glasswater's own rig parts
 
@@ -124,23 +103,25 @@ Practice orders for its four new parts. The hunt's line is the **Frostsilk**.
 ## Signs, words and look
 
 - **Signs on the water:** rises, swirls, and, in this clear water, fish seen deep below the raft.
-- **Light is the lake's skill.** The six monolith lamps light the water at night and draw fish. Shadow by day: fish
-  hold in the monoliths' shadows, and the raft's own shadow spooks the wary.
+- **Light is the lake's skill.** The windows' beams by day and the six chandeliers at night light the water and draw
+  fish; fish hold in the stacks' shadows, and the raft's own shadow spooks the wary.
 - **Words:** Murk's lines for the lake, the Scrivener's (about 12, slow and precise, a reader of ledgers), the opening
   card, the hunt's lines, all in the voice guide's style.
-- **Look:** cold blue-green water you can see deep into, glass shelves below, frost, monolith lamps by the hour, a
-  starlit sky; Mossmere's art rounds done for Glasswater.
+- **Look:** the Drowned Library of the concept pictures: teal water you can see into, sunken shelves below, coloured
+  window beams by day, chandeliers and the Scrivener's green lamp at night, books afloat, frost on the bookcase glass.
 
 ## Economy
 
-Each lake has its own purse and kit, and arriving is a fresh start. Sporewood is Mossmere's economy plus about 10%. Glasswater takes the same step again, as the designer ruled: about Mossmere's plus 20% in earnings, prices and bounty.
+Each lake has its own purse and kit, and arriving is a fresh start. Sporewood is Mossmere's economy plus about 10%. Glasswater takes the same step again, as the designer ruled: about Mossmere's plus 20% in earnings, prices and bounty,
+varied item by item as Sporewood's are (`economy.prices`), never a flat step.
 
 ## Order of work (as Sporewood's)
 
-1. Groundwork: Glasswater's waters, kit and purse, made per lake as Sporewood's are; the old fish retired.
-2. The fish: the list, place fish, giants, local kinds and visitors, each with its card, Journal line, field-guide
-   entry and fight.
-3. The light: the monolith lamps, the Dimming, the Glowbead Float, the Bait Cooler, the new rig parts, practice orders, signs.
-4. The Monolith of Ledgers and the Scrivener.
+1. Groundwork: Glasswater's waters, kit and purse, made per lake as Sporewood's are; the old fish retired. (Built,
+   then the designer chose the Drowned Library: its places and look are rebuilt in step 2.)
+2. The Drowned Library: the hall, its places and light, and the fish cut to ten. Each look decision is shown to the
+   designer before it is built.
+3. The light: the chandeliers, the Dimming, the Glowbead Float, the Bait Cooler, the new rig parts, practice orders, signs.
+4. The Scrivener's Desk and the Scrivener.
 5. The hunt's data and words, scenes, sketches and the ending.
 6. The look pass, then a words pass, a timed play-through, `glasswater-100.md` and the full test suite.

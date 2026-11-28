@@ -487,6 +487,27 @@ The designer asked for a Glasswater plan with every fish chosen from the River M
 - **Landings are by percentage chance,** and the evening a legend is landed is not tuned (the designer's ruling of
   28 November 2026); on the wrong gear a legend is always lost and the loss names the part.
 
+## Glasswater: the Drowned Library and ten fish, 28 November 2026
+
+The designer saw Glasswater's first look and said it looked like Mossmere in another palette, and asked to see every
+design idea before it is built. Three look ideas were shown as concept pictures (a frozen archive, a drowned library, prism
+shallows); the designer chose **the Drowned Library** and made four concept pictures of it (the nave by day, the Stacks
+at dusk, the chandeliers and the Scrivener's desk at night, the Sleeper beneath the raft), which are the target look.
+
+- **Places:** the Nave and the Stacks (free), the Reading Room and the Undercroft (maps), the Scrivener's Desk (hidden,
+  found by sailing to his green lamp), and the Deep Stair, her water. They replace the monoliths.
+- **The Dimming is the six chandeliers** going out one by one; she rises under the last. The frosted-glass clue is on
+  the bookcases' glass doors.
+- **Ten fish:** Prism Dace, Glassgill Perch, Vault Cod, Lampfin Grayling, Glasseye Zander, Ghost Ratfish, Shelf Skate,
+  Mirror Musky, and the giants Moonmane Taimen and Crystalback Kaluga; the legend on top. Cut: Rosefish, Ledger Lenok,
+  Hymnal Salmon, Cusk, the three place fish, the four local kinds and the Glimmer Roach. The Glasseye Zander takes the
+  Ledger Lingcod's place among the five suspects.
+- **Graphics are not held back:** "If a Lenovo can run Red Dead 2 I'm sure it can handle your JavaScript game." Best
+  quality draws the library in full; lower settings keep its layout and light.
+- **Prices vary item by item** around Mossmere's plus a fifth, as Sporewood's do.
+- **Image tools:** Qwen Image 2.1's connector refused every call (its size setting); the designer makes concept pictures
+  in Gemini from prompts when needed.
+
 ## Still open
 
 - H14: the designer's unfinished playtest note, "The camera angle when unlocking the ...". The Bell Pool reveal reuses the existing mist-lift camera until this is answered.
