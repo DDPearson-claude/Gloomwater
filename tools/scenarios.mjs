@@ -15859,6 +15859,504 @@ const SCENARIOS = [
       return `kept ${after.got.length} finds; ${after.rod} fitted and drawn; whirligig and rosette on the raft`;
     },
   },
+  // ---- Glasswater's groundwork (decisions.md, "Glasswater's groundwork"), from the debug path's save -------------
+  {
+    name: "Glasswater's groundwork: from its fixture Glasswater is a fresh lake with its own purse and kit (plain tackle, its own creel, rigs on Glass Larvae, its own shelf of glass names), Mossmere's and Sporewood's kits wait as the save left them, the lake is shipped for this save only, and its lists hold only the Rainglass Darter and the Glassgill Perch, the old glass fish retired",
+    fixture: "glasswater-crossed",
+    debug: true,
+    async run(session, { fixture }) {
+      await session.toHome();
+      const now = await kitNow(session);
+      const was = fixture.meta.loop;
+      check(now.water === "glasswater" && now.gearWater === "glasswater", `where: ${JSON.stringify(now)}`);
+      const k = now.kit;
+      check(
+        k.clams === was.clams &&
+          k.clams > 0 &&
+          sameJson(k.tackle, { rod: 0, line: 0, reel: 0 }) &&
+          k.holdSlots === 3 &&
+          sameJson(k.raft, { oars: 0, keel: 0, lantern: 0 }) &&
+          sameJson(k.parts, NEW_GAME_PARTS) &&
+          k.rigs.every((r) => r.bait === "glass_larva" && !r.lure && r.depth === "float") &&
+          k.fitted.bait === "glass_larva",
+        `Glasswater's kit is not a fresh one with its own purse: ${JSON.stringify(k)}`,
+      );
+      check(
+        sameJson(now.kits.mossmere, was.kits.mossmere) && sameJson(now.kits.sporewood, was.kits.sporewood),
+        `the other lakes' kits: ${JSON.stringify(now.kits)} vs ${JSON.stringify(was.kits)}`,
+      );
+      const r = await session.eval(() => {
+        const g = window.__gw,
+          D = g.data,
+          L = D.LOOP,
+          loop = g.progression.loop,
+          shelf = loop
+            .shelf()
+            .tabs.filter((t) => t.id === "tackle" || t.id === "raft")
+            .flatMap((t) => t.items.map((i) => `${i.id}:${i.itemId ?? "-"}:${i.name ?? ""}`)),
+          pool = (phase, place = null) =>
+            D.placePool(D.SPECIES, { placeId: place, phase, bait: "glass_larva", water: "glasswater" })
+              .list.map(([sp]) => sp.id)
+              .sort();
+        return {
+          shipped: L.shipped,
+          species: L.species.glasswater,
+          zone: D.SPECIES.filter((sp) => sp.zone === "glasswater").map((sp) => sp.id),
+          old: ["prism_minnow", "glassblown_puffer", "chime_jelly", "mirror_pike", "shardspine_eel"].filter(
+            (id) => D.SPECIES_BY_ID[id],
+          ),
+          open: pool("calm"),
+          hymns: pool("calm", "monolith_hymns"),
+          night: pool("gloomtide"),
+          shelf,
+          lake: loop
+            .shelf()
+            .tabs.find((t) => t.id === "bait")
+            ?.items.map((i) => i.id),
+        };
+      });
+      check(r.shipped === "glasswater", `shipped for this save: ${r.shipped}`);
+      check(
+        sameJson(r.species, ["rainglass_darter", "glassgill_perch"]) && !r.old.length,
+        `its list and the old fish: ${JSON.stringify(r)}`,
+      );
+      check(
+        sameJson(r.open, ["glassgill_perch"]) &&
+          sameJson(r.hymns, ["glassgill_perch", "rainglass_darter"]) &&
+          !r.open.includes("rosefleck_trout"),
+        `who bites there: ${JSON.stringify({ open: r.open, hymns: r.hymns, night: r.night })}`,
+      );
+      for (const want of [
+        "rod:1:glassreed_rod",
+        "line:1:glass_gut",
+        "reel:1:whisper_drag",
+        "hold:4:rime_creel",
+      ])
+        check(
+          r.shelf.some((i) => i.startsWith(want + ":")),
+          `Glasswater's shelf has no ${want}: ${r.shelf.join(", ")}`,
+        );
+      check(
+        r.shelf.some((i) => i.startsWith("oars:1:") && i.endsWith("Quill Oars I")),
+        `its raft's names: ${r.shelf.join(", ")}`,
+      );
+      check(sameJson(r.lake, ["tin:glass_larva", "tin:ice_shrimp"]), `its tins: ${JSON.stringify(r.lake)}`);
+      return `${k.clams} clams of its own, plain kit on Glass Larvae; Mossmere ${now.kits.mossmere.clams} and Sporewood ${now.kits.sporewood.clams} waiting; bites: ${r.open.join(", ")} (open), ${r.hymns.join(", ")} (Hymns)`;
+    },
+  },
+  {
+    name: "Glasswater's economy: every Glasswater shelf price is 1.2 times its Mossmere counterpart's (within rounding), the home's goods cost the same in both lakes, its per-item price table is empty, and a fish there sells for 1.2 times the same fish's Mossmere value",
+    fixture: "glasswater-crossed",
+    debug: true,
+    timeoutMs: 600_000,
+    async run(session) {
+      await session.toHome();
+      // Every price Murk's shelf there would ask, each part's steps in turn (as Sporewood's economy check reads it).
+      const ladder = () =>
+        session.eval(() => {
+          const g = window.__gw,
+            loop = g.progression.loop,
+            st = loop.state(),
+            L = g.data.LOOP,
+            keep = JSON.stringify({
+              tackle: st.tackle,
+              raft: st.raft,
+              holdSlots: st.holdSlots,
+              lures: st.lures,
+              parts: st.parts,
+              arrivals: st.arrivals ?? null,
+            }),
+            out = {};
+          const read = () => {
+            for (const t of loop.shelf().tabs)
+              for (const i of t.items || [])
+                if (!i.bought && i.price != null && !(i.id in out)) out[i.id] = i.price;
+          };
+          st.arrivals ||= {};
+          st.arrivals.shelved = Object.keys(L.rig.parts).filter((id) => L.rig.parts[id].price > 0);
+          st.lures = st.lures.filter((id) => L.lures[id]?.start);
+          st.parts = st.parts.filter((id) => !(L.rig.parts[id]?.price > 0));
+          read();
+          for (const slot of ["rod", "line", "reel"])
+            for (let k = 0; k < 3; k++) (st.tackle[slot] = k), read();
+          for (let n = 3; n < 8; n++) (st.holdSlots = n), read();
+          for (const part of ["oars", "keel", "lantern"])
+            for (let k = 0; k < 3; k++) (st.raft = { ...st.raft, [part]: k }), read();
+          const was = JSON.parse(keep);
+          Object.assign(st, {
+            tackle: was.tackle,
+            raft: was.raft,
+            holdSlots: was.holdSlots,
+            lures: was.lures,
+            parts: was.parts,
+          });
+          if (was.arrivals) st.arrivals = was.arrivals;
+          return { lake: st.barge.water, prices: out };
+        });
+      const there = await ladder();
+      await towKit(session, "mossmere");
+      const home = await ladder();
+      await towKit(session, "glasswater");
+      check(
+        there.lake === "glasswater" && home.lake === "mossmere",
+        `the lakes: ${there.lake}, ${home.lake}`,
+      );
+      const data = await session.eval(() => {
+        const L = window.__gw.data.LOOP;
+        return {
+          "hold:7": L.hold.ladder.find((c) => c.slots === 7).price * L.cost.factor,
+          "keel:3": L.raft.keel.prices[2] * L.cost.factor,
+          crown: L.waters.mossmere.prices.crown * L.cost.factor,
+          table: L.waters.glasswater.economy,
+        };
+      });
+      check(
+        sameJson(data.table, { like: "mossmere", scale: 1.2, value: 1.2, prices: {} }),
+        `its economy: ${JSON.stringify(data.table)}`,
+      );
+      const moss = (id) => (id === "crown" ? data.crown : (home.prices[id] ?? data[id]));
+      const rows = GLASS_COUNTERPARTS.map(([glass, mossId]) => {
+        const s = there.prices[glass],
+          m = moss(mossId);
+        return { glass, moss: mossId, s, m, k: s / m };
+      });
+      // Within the game's rounding: whole clams under 100, then its round numbers (to 10 under 1,000, to 50 under
+      // 10,000), so an oar at Mossmere's 120 is 140 here, not 144.
+      const step = (v) => (v < 100 ? 1 : v < 1000 ? 10 : v < 10000 ? 50 : 100);
+      const off = rows.filter(
+        (r) => !(r.s > 0 && r.m > 0 && Math.abs(r.s - 1.2 * r.m) <= step(1.2 * r.m) / 2 + 0.5),
+      );
+      check(!off.length, `not 1.2 times Mossmere's: ${JSON.stringify(off)}`);
+      const homeGoods = (p) =>
+        Object.entries(p).filter(([id]) => /^(orders|baitBed|wall|lights|look):/.test(id));
+      const unpaired = Object.keys(there.prices).filter(
+        (id) => !rows.some((r) => r.glass === id) && !homeGoods(there.prices).some(([h]) => h === id),
+      );
+      check(!unpaired.length, `Glasswater sells with no counterpart: ${unpaired.join(", ")}`);
+      check(
+        sameJson(
+          homeGoods(there.prices),
+          homeGoods(home.prices).filter(([id]) => id in there.prices),
+        ),
+        `the home's goods: ${JSON.stringify(homeGoods(there.prices))} vs ${JSON.stringify(homeGoods(home.prices))}`,
+      );
+      // Its two glass fish, at several sizes: their sale in Glasswater against their value in Mossmere.
+      const fish = await session.eval(() => {
+        const D = window.__gw.data,
+          out = [];
+        for (const id of ["glassgill_perch", "rainglass_darter"])
+          for (const z of [-1.5, -0.5, 0, 0.6, 1.4])
+            out.push({
+              id,
+              z,
+              glass: D.fishClams(D.SPECIES_BY_ID[id], z, { zone: "glasswater" }),
+              moss: D.fishClams(D.SPECIES_BY_ID[id], z, { zone: "mossmere" }),
+            });
+        return out;
+      });
+      const wrongFish = fish.filter((f) => Math.abs(f.glass - 1.2 * f.moss) > 1.2 + 0.5);
+      check(!wrongFish.length, `a fish's sale: ${JSON.stringify(wrongFish)}`);
+      return `${rows.length} shelf prices at 1.2 times (${rows
+        .slice(0, 4)
+        .map((r) => `${r.glass} ${r.s} vs ${r.m}`)
+        .join("; ")}, ...); fish ${fish.map((f) => `${f.glass}/${f.moss}`).join(" ")}`;
+    },
+  },
+  {
+    name: "Glasswater's places: its five places stand by the old record's monoliths round the Vault Seal, the Hymns and the Lamps come with its chart, the Tides and the Shelves are sold as maps, the Monolith of Ledgers stays hidden (not on the chart, its map shelf, the Odds sheet or the Journal) until the raft sails into it, then is found with its title and the mist lifting and is on the chart and the Odds sheet, and the North Trench is no fishing place",
+    fixture: "glasswater-crossed",
+    debug: true,
+    timeoutMs: 900_000,
+    async run(session) {
+      const LG = "monolith_ledgers";
+      const shown = async () => {
+        const chart = await chartPlaces(session);
+        const r = await session.eval((LG) => {
+          const loop = window.__gw.progression.loop;
+          return {
+            owned: loop.state().maps.places.slice(),
+            lifted: loop.lifted().includes(LG),
+            odds: loop.sheet({}).picks.choices.map((c) => c.id),
+            maps: loop
+              .shelf()
+              .tabs.find((t) => t.id === "maps")
+              ?.items.map((i) => `${i.id}:${i.price}`),
+          };
+        }, LG);
+        await session.eval(() => window.__gw.ui.openJournal({ zone: "glasswater" }));
+        await session.waitFor(
+          "the lake's page",
+          15_000,
+          () => !!document.querySelector(".gw-cat-list .gw-cat-card"),
+        );
+        const journal = await session.eval((LG) => {
+          const group = document.querySelector(`.gw-cat-group[data-place="${LG}"]`);
+          return {
+            group: !!group,
+            name: group?.querySelector(".gw-cat-gh b")?.textContent ?? null,
+            words: /Ledgers/.test(document.querySelector(".gw-modal.gw-in")?.textContent ?? ""),
+          };
+        }, LG);
+        await backToJetty(session);
+        return { ...r, chart, journal };
+      };
+      await session.toHome();
+      // Where each place is: its water beside its old monolith (the old record's islands), facing the Seal.
+      const at = await session.eval(() => {
+        const D = window.__gw.data,
+          zone = D.ZONES.find((z) => z.id === "glasswater"),
+          isle = (name) => zone.arena.islands.find((i) => i.name === name);
+        const near = {
+          monolith_hymns: "Monolith of Hymns",
+          monolith_lamps: "Monolith of Lamps",
+          monolith_tides: "Monolith of Tides",
+          monolith_ledgers: "Monolith of Ledgers",
+        };
+        const out = {};
+        for (const id of [...Object.keys(near), "the_shelves"]) {
+          const p = D.loopPlace(id),
+            a = p?.area,
+            m = near[id] ? isle(near[id]) : null;
+          out[id] = {
+            kind: p?.kind,
+            price: p?.price ?? null,
+            lake: p?.lake === true,
+            secret: p?.secret === true,
+            d: m ? Math.round(Math.hypot(a.x - m.x, a.z - m.z) * 10) / 10 : null,
+            seal: Math.round(Math.hypot(a.x, a.z) * 10) / 10,
+            mono: m ? Math.round(Math.hypot(m.x, m.z) * 10) / 10 : null,
+          };
+        }
+        return {
+          out,
+          gate: zone.arena.gate,
+          trench: D.GLASSWATER_LOOP.trench,
+          trenchPlace: !!D.LOOP.places.north_trench,
+        };
+      });
+      for (const [id, p] of Object.entries(at.out))
+        check(
+          id === "the_shelves" ? p.seal < 22 : p.d > 5 && p.d < 12 && p.seal < p.mono,
+          `${id} is not where it should be: ${JSON.stringify(p)}`,
+        );
+      check(
+        at.out.monolith_hymns.lake &&
+          at.out.monolith_lamps.lake &&
+          at.out.monolith_tides.price > 0 &&
+          at.out.the_shelves.price > 0 &&
+          at.out.monolith_ledgers.secret,
+        `who is free, sold and hidden: ${JSON.stringify(at.out)}`,
+      );
+      check(
+        at.gate?.name === "The Vault Seal" &&
+          at.gate.x === 0 &&
+          at.gate.z === 0 &&
+          at.trench?.id === "north_trench" &&
+          at.trench.x === 0 &&
+          at.trench.z === -37 &&
+          !at.trenchPlace,
+        `the Seal and the Trench: ${JSON.stringify(at)}`,
+      );
+      const before = await shown();
+      check(
+        before.owned.includes("monolith_hymns") &&
+          before.owned.includes("monolith_lamps") &&
+          !before.owned.includes(LG) &&
+          !before.chart.includes(LG) &&
+          !before.odds.includes(LG) &&
+          before.maps.some((m) => m.startsWith("place:monolith_tides:")) &&
+          before.maps.some((m) => m.startsWith("place:the_shelves:")) &&
+          !before.maps.some((m) => m.startsWith(`place:${LG}`)) &&
+          !before.journal.group &&
+          !before.journal.words,
+        `unfound, it shows: ${JSON.stringify(before)}`,
+      );
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      await session.eval(() => {
+        window.__lifts = [];
+        window.__gw.bus.on("place:lift", (e) => window.__lifts.push(`${e.placeId}:${e.phase}:${e.name}`));
+      });
+      const hidden = await session.eval((LG) => {
+        const g = window.__gw,
+          a = g.data.loopPlace(LG).area;
+        g.player.teleport({ x: a.x + 6, z: a.z - 9 }, 0);
+        return {
+          bank: g.world.places().banks.find((b) => b.id === LG),
+          water: g.fishing.waterAt({ x: a.x, z: a.z }),
+        };
+      }, LG);
+      await session.pause(1500);
+      const stillHidden = await session.eval(
+        (LG) => !window.__gw.progression.loop.state().maps.places.includes(LG),
+        LG,
+      );
+      check(
+        hidden.bank && !hidden.bank.lifted && hidden.water?.mist === true && stillHidden,
+        `hidden on the water: ${JSON.stringify({ ...hidden, stillHidden })}`,
+      );
+      await session.eval((LG) => {
+        const g = window.__gw,
+          a = g.data.loopPlace(LG).area;
+        g.player.teleport({ x: a.x, z: a.z }, 0);
+      }, LG);
+      await session.waitFor(
+        "the Ledgers found and lifted",
+        120_000,
+        (LG) => window.__gw.progression.loop.lifted().includes(LG),
+        LG,
+      );
+      const found = await session.eval(() => window.__lifts.slice());
+      check(
+        found.includes(`${LG}:title:The Monolith of Ledgers`),
+        `found with its title: ${JSON.stringify(found)}`,
+      );
+      await session.goHomeAndTally();
+      const after = await shown();
+      // (The Journal's lake page groups a place's own fish under its name; the Ledgers has none until step 2 brings
+      // its Ledger Lingcod, so the page shows no group for it yet.)
+      check(
+        after.owned.includes(LG) && after.lifted && after.chart.includes(LG) && after.odds.includes(LG),
+        `found, it shows: ${JSON.stringify(after)}`,
+      );
+      return `places by their monoliths (${Object.entries(at.out)
+        .map(([id, p]) => `${id} ${p.d ?? p.seal} m`)
+        .join(", ")}); the Ledgers hidden, found by sailing in, then on the chart and Odds`;
+    },
+  },
+  {
+    name: "Glasswater stays closed to players: from Sporewood the chart shows it coming soon and offers no chart of it, Sporewood's legend opens nothing, her ending tally still says Glasswater is not charted and lays no chart, and a save never towed there leaves it unshipped",
+    fixture: "sporewood-crossed",
+    debug: true,
+    async run(session) {
+      await session.toHome();
+      const r = await session.eval(() => {
+        const g = window.__gw,
+          L = g.data.LOOP,
+          loop = g.progression.loop,
+          s = loop.state();
+        return {
+          shipped: L.shipped,
+          opens: L.hunts.sporewood.opens,
+          monster: Object.keys(L.access.monster || {}),
+          next: g.data.TEXT_LOOP.hunts.sporewood.ending.murk.next,
+          sealed: loop
+            .shelf()
+            .tabs.flatMap((t) => t.items || [])
+            .filter((i) => /glasswater/.test(i.id))
+            .map((i) => ({ id: i.id, price: i.price ?? null })),
+          lakes: s.maps.lakes.slice(),
+        };
+      });
+      check(
+        r.shipped === "sporewood" &&
+          r.opens == null &&
+          !r.monster.includes("glasswater") &&
+          r.sealed.every((i) => i.price == null) &&
+          !r.lakes.includes("glasswater"),
+        `Glasswater is reachable: ${JSON.stringify(r)}`,
+      );
+      check(r.next === GLASS_NOT_CHARTED, `Sporewood's ending line: ${JSON.stringify(r.next)}`);
+      // The chart from Sporewood: Glasswater is the sealed next water, coming soon, with no price.
+      await session.clickButton(/^Chart$/);
+      await session.waitFor("the chart", 10_000, () => !!document.querySelector(".gw-chart-hit"));
+      await session.pause(800);
+      const chart = await session.eval(() =>
+        [...document.querySelectorAll(".gw-chart-hit")].map(
+          (h) => `${h.dataset.id}|${h.getAttribute("aria-label") || h.textContent.trim()}`,
+        ),
+      );
+      await backToJetty(session);
+      check(
+        chart.some((h) => h.startsWith("sealed:glasswater|") && /Coming soon/.test(h)) &&
+          !chart.some((h) => h.startsWith("water:glasswater") || h.startsWith("sheet:glasswater")),
+        `the chart: ${chart.join(" ; ")}`,
+      );
+      // Her landing and its tally: the bounty and Burr's Seed, the line that Glasswater is not charted, no chart.
+      const tally = await session.eval(() => {
+        const g = window.__gw,
+          loop = g.progression.loop,
+          s = loop.state(),
+          h = s.hunt.sporewood;
+        h.landed = s.evenings + 1;
+        h.bountyPaid = false;
+        const run = loop.createTrip({ startZone: "sporewood" });
+        g.state.run = run;
+        const t = loop.endTrip();
+        g.state.run = null;
+        return {
+          lakes: s.maps.lakes.slice(),
+          ending: JSON.stringify(t ?? null),
+          shipped: g.data.LOOP.shipped,
+        };
+      });
+      check(
+        !tally.lakes.includes("glasswater") && tally.shipped === "sporewood",
+        `her landing opened Glasswater: ${JSON.stringify(tally)}`,
+      );
+      return `shipped ${r.shipped}, opens ${r.opens}; ending: "${r.next}"; chart: Glasswater coming soon`;
+    },
+  },
+  {
+    name: "Glasswater's kit through tows: from Glasswater to Sporewood, Mossmere and back, each lake's kit, purse and bait come back exactly as left, and Hob's Lamp, the journal, finds and charts are the same",
+    fixture: "glasswater-crossed",
+    debug: true,
+    timeoutMs: 600_000,
+    async run(session) {
+      await session.toHome();
+      // Glasswater's own kit gets something in it: a rod, a creel and the Frost Fly on Rig 3.
+      await buyAtHome(session, ["rod:1", "hold:4"]);
+      await session.eval(() => {
+        const loop = window.__gw.progression.loop;
+        window.__gw.debug.loop.giveClams(200);
+        loop.buy("lure:frost_fly");
+        loop.useRig(2);
+        loop.changeHook({ lure: "frost_fly" });
+      });
+      const record = () =>
+        session.eval(() => {
+          const g = window.__gw,
+            s = g.progression.loop.state();
+          return JSON.stringify({
+            relics: s.relics,
+            journal: g.state.meta.journal,
+            lakes: s.maps.lakes,
+            places: s.maps.places,
+            finds: s.finds,
+            home: s.home,
+          });
+        });
+      const glass = await kitNow(session);
+      const travel = await record();
+      check(
+        glass.kit.tackle.rod === 1 && glass.kit.holdSlots === 4 && glass.kit.rigs[2].lure === "frost_fly",
+        `Glasswater's buys: ${JSON.stringify(glass.kit)}`,
+      );
+      await towKit(session, "sporewood");
+      const spore = await kitNow(session);
+      check(
+        sameJson(spore.kits.glasswater, glass.kit) && spore.gearWater === "sporewood",
+        `Glasswater set aside: ${JSON.stringify(spore.kits.glasswater)}`,
+      );
+      await towKit(session, "mossmere");
+      const moss = await kitNow(session);
+      check(
+        sameJson(moss.kits.sporewood, spore.kit) && sameJson(moss.kits.glasswater, glass.kit),
+        `set aside in Mossmere: ${JSON.stringify(moss.kits)}`,
+      );
+      await towKit(session, "glasswater");
+      const back = await kitNow(session);
+      check(
+        sameJson(back.kit, glass.kit) &&
+          sameJson(back.bait.glasswater, glass.bait.glasswater) &&
+          sameJson(back.kits.mossmere, moss.kit) &&
+          sameJson(back.kits.sporewood, spore.kit) &&
+          back.gearWater === "glasswater",
+        `back in Glasswater: ${JSON.stringify(back)}`,
+      );
+      check((await record()) === travel, "what travels changed through the tows");
+      return `Glasswater ${glass.kit.clams} clams and rod ${glass.kit.tackle.rod}, Sporewood ${spore.kit.clams}, Mossmere ${moss.kit.clams}: each as left`;
+    },
+  },
 ];
 
 // ---- Sporewood's finds (wo.finds.items), as many as Mossmere's, by its mix and its roll ---------------------------
@@ -16178,6 +16676,24 @@ const SPORE_COUNTERPARTS = [
   ["place:mothers_cup", "crown"],
 ];
 const SPORE_FISH_VS_MOSSMERE = (12 * 0.4) / 7;
+// Glasswater's economy (wo.waters.glasswater.economy, its groundwork): each Glasswater shelf item and its Mossmere
+// counterpart ("crown": Mossmere's price for a crown water's map), at Glasswater's scale, 1.2. Its rig parts come in a
+// later step. Sporewood's ending line, which says Glasswater is not charted.
+const GLASS_COUNTERPARTS = [
+  ...["rod", "line", "reel"].flatMap((s) => [1, 2].map((k) => [`${s}:${k}`, `${s}:${k}`])),
+  ...[4, 5, 6, 7].map((n) => [`hold:${n}`, `hold:${n}`]),
+  ...["oars:1", "oars:2", "keel:1", "keel:2", "keel:3", "lantern:1", "lantern:2"].map((id) => [id, id]),
+  ["lure:frost_fly", "lure:feather_fly"],
+  ["lure:prism_spoon", "lure:glimmer_spoon"],
+  ["lure:ledger_jig", "lure:bone_jig"],
+  ["lure:mirror_shard", "lure:bell_spinner"],
+  ["tin:glass_larva", "tin:mireworm"],
+  ["tin:ice_shrimp", "tin:lumen_moss"],
+  ["place:monolith_tides", "place:buoy_lights"],
+  ["place:the_shelves", "crown"],
+];
+const GLASS_NOT_CHARTED =
+  "The next water is Glasswater. Nobody has charted it yet, so this is as far as the barge goes.";
 
 // ---- the runner -----------------------------------------------------------------------------------------
 

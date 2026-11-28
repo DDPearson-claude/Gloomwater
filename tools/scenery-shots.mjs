@@ -4,8 +4,9 @@
 // nothing in the game.
 //
 // Usage: node tools/scenery-shots.mjs --out <dir> [--only name,name] [--quality high|low] [--size 1280x720]
-//          [--rod <rod id>] [--raft top|none|keel:N|lantern:N|oars:N[+...][,...]] [--lake mossmere|sporewood]
-//        node tools/scenery-shots.mjs --speed [--lake mossmere|sporewood]
+//          [--rod <rod id>] [--raft top|none|keel:N|lantern:N|oars:N[+...][,...]]
+//          [--lake mossmere|sporewood|glasswater]
+//        node tools/scenery-shots.mjs --speed [--lake mossmere|sporewood|glasswater]
 //        either may add --page <path/to/built.html> to use another build than the repo's own
 //
 // --lake sporewood: Sporewood Pools' own views (SPOREWOOD_VIEWS) from tools/fixtures/sporewood-crossed.json, a save
@@ -14,6 +15,11 @@
 // eddy and the Drift Float riding the drift (its trip is evening 7, so the drift and the seedfall are that evening's),
 // and the Drowned Greenhouse: hidden under its mist, its lamp seen far off, its find, and found by the hour.
 // --rod is for Mossmere's rods only.
+//
+// --lake glasswater: Glasswater's own views (GLASSWATER_VIEWS) from tools/fixtures/glasswater-crossed.json, a save the
+// debug path towed to Glasswater (its groundwork): the set-out spot by the hour, each of its places by the hour with
+// every place bought, found and lifted, the two maps and the Monolith of Ledgers under their mist, the Vault Seal and the
+// North Trench.
 //
 // --rod: the "found" save owns and fits that Mossmere rod (willow_switch, ashwood_rod, whalebone_rod, or the found
 // lamp_pole), and each picture's name gains "-<rod id>". --raft top: the save has every raft part at its top level
@@ -96,8 +102,8 @@ if (
   );
   process.exit(2);
 }
-if (!["mossmere", "sporewood"].includes(LAKE) || (LAKE === "sporewood" && ROD)) {
-  console.error("--lake must be mossmere or sporewood; --rod is for Mossmere only");
+if (!["mossmere", "sporewood", "glasswater"].includes(LAKE) || (LAKE !== "mossmere" && ROD)) {
+  console.error("--lake must be mossmere, sporewood or glasswater; --rod is for Mossmere only");
   process.exit(2);
 }
 if (!["high", "medium", "low"].includes(QUALITY) || !(SHOT_W > 0 && SHOT_H > 0)) {
@@ -168,6 +174,18 @@ const SPOREWOOD_PLACES = {
   // its flooded aisle facing the door and the lamp, and the raft out in the bay north of it, where it is first seen.
   greenhouse: { at: { x: 52, z: -25.4 }, look: { x: 52, z: -31 } },
   ghOutside: { at: { x: 51, z: -11 }, look: { x: 52, z: -31 } },
+};
+
+// Glasswater's places (its groundwork): each raft spot faces its place's monolith across the place's water, from the
+// side of the Vault Seal; the Seal from the south-east; the North Trench from the Seal's floor.
+const GLASSWATER_PLACES = {
+  hymns: { at: { x: 21, z: 4 }, look: { x: 38, z: 0 } },
+  lamps: { at: { x: 6, z: -19 }, look: { x: 19, z: -32.9 } },
+  tides: { at: { x: -6, z: -19 }, look: { x: -19, z: -32.9 } },
+  shelves: { at: { x: -10, z: 13 }, look: { x: -16.5, z: 4 } },
+  ledgers: { at: { x: 8, z: 19 }, look: { x: 19, z: 32.9 } },
+  seal: { at: { x: 16, z: -12 }, look: { x: 0, z: 0 } },
+  trench: { at: { x: 0, z: -20 }, look: { x: 0, z: -37 } },
 };
 
 // The views, in the order they are taken. `session` names the save they need; `at` a place above or "setout" (the
@@ -425,8 +443,35 @@ const HUNT_ART_VIEWS = [
     art: { overlay: ["relic"] },
   },
 ];
-const VIEWS = LAKE === "sporewood" ? [...SPOREWOOD_VIEWS, ...HUNT_ART_VIEWS] : MOSSMERE_VIEWS;
-const PLACES_HERE = LAKE === "sporewood" ? SPOREWOOD_PLACES : PLACES;
+// Glasswater's views (--lake glasswater): the set-out spot by the hour, each place by the hour with all of them open,
+// the locked ones under their mist, the Seal and the Trench.
+const GLASSWATER_VIEWS = [
+  ...["setout", "day", "dusk", "night"].map((hour) => ({
+    name: `setout-${hour}`,
+    session: "glass",
+    at: "setout",
+    hour,
+  })),
+  ...["hymns", "lamps", "tides", "shelves", "ledgers"].flatMap((at) =>
+    ["day", "dusk", "night"].map((hour) => ({ name: `${at}-${hour}`, session: "glassall", at, hour })),
+  ),
+  ...["tides", "shelves", "ledgers"].map((at) => ({
+    name: `${at}-locked-dusk`,
+    session: "glass",
+    at,
+    hour: "dusk",
+  })),
+  ...["day", "night"].map((hour) => ({ name: `seal-${hour}`, session: "glassall", at: "seal", hour })),
+  { name: "trench-dusk", session: "glassall", at: "trench", hour: "dusk" },
+];
+const VIEWS =
+  LAKE === "sporewood"
+    ? [...SPOREWOOD_VIEWS, ...HUNT_ART_VIEWS]
+    : LAKE === "glasswater"
+      ? GLASSWATER_VIEWS
+      : MOSSMERE_VIEWS;
+const PLACES_HERE =
+  LAKE === "sporewood" ? SPOREWOOD_PLACES : LAKE === "glasswater" ? GLASSWATER_PLACES : PLACES;
 
 // ---- the page's fixed clock and seeded random, installed before the game's own scripts run -------------------
 
@@ -558,12 +603,34 @@ function ghFoundSave(quality) {
   return JSON.stringify(save);
 }
 
+// Glasswater as the debug path left it (the barge there, its two free places open, the maps and the Ledgers not).
+function glassSave(quality) {
+  const save = readSave("glasswater-crossed");
+  save.meta.settings.quality = quality;
+  if (RAFTS[0]) save.meta.loop.raft = raftLevels(RAFTS[0]);
+  return JSON.stringify(save);
+}
+
+// Glasswater with its two maps bought and the Monolith of Ledgers found, every mist lifted.
+function glassAllSave(quality) {
+  const save = JSON.parse(glassSave(quality)),
+    loop = save.meta.loop;
+  loop.places = loop.places || { revealed: [] };
+  loop.places.revealed = loop.places.revealed || [];
+  for (const id of ["monolith_tides", "the_shelves", "monolith_ledgers"])
+    for (const list of [loop.maps.places, loop.places.revealed, (loop.lifted = loop.lifted || [])])
+      list.includes(id) || list.push(id);
+  return JSON.stringify(save);
+}
+
 const SAVES = {
   found: foundSave,
   locked: lockedSave,
   crossed: crossedSave,
   cup: cupSave,
   ghfound: ghFoundSave,
+  glass: glassSave,
+  glassall: glassAllSave,
 };
 
 // ---- steps on the page ---------------------------------------------------------------------------------------------
@@ -881,7 +948,10 @@ async function speed() {
     // some pieces), so the save carries the measured quality: a change of setting alone does not rebuild it.
     // (Sporewood: the Drowned Greenhouse found, so its glass and lamp are there with no mist over them; an older build
     // simply has no such place)
-    const { s, setout } = await openSession(browser, LAKE === "sporewood" ? ghFoundSave(q) : foundSave(q));
+    const { s, setout } = await openSession(
+      browser,
+      LAKE === "sporewood" ? ghFoundSave(q) : LAKE === "glasswater" ? glassAllSave(q) : foundSave(q),
+    );
     await setQuality(s, q);
     const measure = () =>
       s.eval(
@@ -903,7 +973,9 @@ async function speed() {
       ["set-out spot", { at: "setout", hour: "dusk" }],
       LAKE === "sporewood"
         ? ["the Lullaby", { at: "lullaby", hour: "dusk" }]
-        : ["Lily Maze", { at: "lily", hour: "dusk" }],
+        : LAKE === "glasswater"
+          ? ["the Shelves", { at: "shelves", hour: "dusk" }]
+          : ["Lily Maze", { at: "lily", hour: "dusk" }],
       ...(LAKE === "sporewood" ? [["the Greenhouse", { at: "greenhouse", hour: "dusk" }]] : []),
     ]) {
       await stage(s, view, setout);

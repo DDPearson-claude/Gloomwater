@@ -808,3 +808,79 @@ unchanged, and nothing was set to reach a landing evening.
 - **Words:** no line a player sees states a Sporewood price: the shelf, the cards, the tally and its bounty row read
   the numbers. The stale ones were code comments (the steps at 350, the Mothsilk at 2,400, Root Keel III at 15,600,
   the leaders at 230 and the hook at 150, the bounty at "four times") and these docs.
+
+## Glasswater's groundwork, built 28 November 2026
+
+Step 1 of the Glasswater plan's order of work: Glasswater Vault is the third water, made per lake as Sporewood's is (its
+own entries in `wo.waters`, `wo.gear`, `wo.lures`, `wo.tins`, `wo.start`, `wo.places`, `wo.mooring`, `bs`, `PP`, the
+chart and the words), never as copies of Mossmere's code. Its fish (step 2), its light and tackle (step 3), the
+Scrivener (step 4) and its hunt (step 5) are not here.
+
+- **Its kit and purse.** A first arrival is a fresh start, as in Sporewood: no clams, plain tackle, the first creel,
+  the three rig parts every lake starts with and Glass Larvae on all three rigs. Each piece is a counterpart of
+  Mossmere's with its own name: rods Glassreed and Lantern-Spine, lines Glass-Gut and the Frostsilk (the hunt's line,
+  as the Waxed Silk and the Mothsilk), reels Whisper Drag and Tidewheel (the old record's ids, so the rods and reels
+  keep their drawn looks); creels the Rime Creel, Ledger Box, Icebox and Archivist's Chest; Quill Oars I and II, Frost
+  Keel I to III (III once II is owned, as in Sporewood) and Prism Lantern I and II; lures the Glass Chip (the plain one
+  every kit starts with, as the Bent Spoon), the Frost Fly, Prism Spoon, Ledger Jig and the Mirror Shard (the old
+  record's lure, for its giants, which step 2 names); tins Glass Larvae (the old record's bait) and Ice Shrimp. Each
+  line step raises the size landed, as Mossmere's do. Glasswater does not fish by depth, so Murk's Sounding Lead is not
+  its gift (light is its skill, step 3).
+- **Its economy** (`wo.waters.glasswater.economy`): `like` Mossmere, `scale` 1.2, `value` 1.2 on Mossmere's own tier
+  (7), so every fish sold there fetches 1.2 times the same fish's Mossmere value, and a fish valued in Mossmere's scale
+  for its rarity and size (as step 2 values them) sells at Mossmere's price plus a fifth. `prices` is an empty per-item
+  table for a later step, so the lake's prices can vary about their average of 1.2 and land on natural numbers. On
+  Murk's shelf (Mossmere's counterpart in brackets): rod, line and reel I 120 (100), II 720 (600); creels 480, 1,200,
+  2,400 and 4,800 (400, 1,000, 2,000, 4,000); oars 140 and 720 (120, 600); keel 240, 1,450 and 7,200 (200, 1,200,
+  6,000); lantern 240 and 1,200 (200, 1,000); the Frost Fly 120 (the Feather Fly 100), the Prism Spoon 220 (the Glimmer
+  Spoon 180), the Ledger Jig 260 (the Bone Jig 220), the Mirror Shard 430 (the Harbour-Bell Spinner 360); Glass Larvae
+  and Ice Shrimp 24 (Mire Worms and Lumen Moss 20); the Monolith of Tides 620 (the Buoy Lights 520) and the Shelves
+  1,200 (a crown water's 1,000). The home's goods cost the same in every lake.
+  - Keen earnings, by the economy builder's probe with Glasswater's kits and places added (30 evenings, the starter
+    kit): 54 clams an evening, against Mossmere's 86. With only its two glass fish in the lake this says nothing of
+    the plan's lake; it is to be measured again once step 2's fish are in, and `value` set then.
+- **Its places**, on the old record's layout round the Vault Seal, each place's water on the Seal's side of its
+  monolith (8.5 to 9.5 m from the stone): `monolith_hymns` (day) and `monolith_lamps` (old) come with the lake's chart;
+  `monolith_tides` (night) and `the_shelves` (crown, a reading room of fallen glass books in the shallows of the
+  Seal's floor) are sold as maps; `monolith_ledgers` is the Scrivener's home, secret and found by sailing into it as the
+  Drowned Greenhouse is (its title and the mist lifting); the North Trench (`north_trench`, at the old legend pool) is
+  her place and no fishing place yet, so it is in `GLASSWATER_LOOP` only. The barge moors in the south-east between the
+  Monolith of Hymns and the Monolith of Lamps, so the hidden Ledgers lies on the far side of the Hymns.
+- **Its fish lists.** A lake's list is `wo.species[water]`; its place fish, giants and legend are on its `wo.places`;
+  its local kinds in `wo.localKinds`; its guests in `wo.guests` (and a place's `guests`); its bite rows in
+  `bs[water]`. Glasswater's list is only the Rainglass Darter and the Glassgill Perch, exactly as they are where they
+  visit. The old glass fish (the Prism Minnow, Glassblown Puffer, Chime Jelly, Mirror Pike, Shardspine Eel, Blind
+  Scrivener, Glass Sovereign, the Shard Abbot and the old named fish) are retired (`wo.leftOut.glasswater`). The
+  Rosefleck Trout's record is Glasswater's too and it visits Mossmere's brook; it is not one of the plan's fish, so it
+  leaves Glasswater's own bites, list, Journal page and prints wall (`wo.retired`) and is unchanged in Mossmere.
+- **Closed to players.** `wo.shipped` stays Sporewood, so the chart shows Glasswater as coming soon, no shelf sells its
+  chart and Sporewood's ending still says it is not charted (`wo.hunts.sporewood.opens` is null). The debug path is
+  `tools/fixtures/glasswater-crossed.json`, made by `tools/make-fixtures.mjs` with `__gw.debug.loop.glasswater()` (it
+  lays the chart and tows the barge there); a save whose barge has been towed to Glasswater ships it while it is played
+  (`glasswaterOpen`). **To open it:** set `wo.shipped` to "glasswater", set `wo.hunts.sporewood.opens` to "glasswater"
+  (landing the Meadowback Pacu then lays its chart, by `wo.access.monster`), and change Sporewood's ending line
+  (`Ca.hunts.sporewood.ending.murk.next`).
+- **The chart.** Glasswater's own sheet: the Glass Run south from Sporewood's lower pool to the Vault's round lake, its
+  tow leg along it through a lock, and its place on the chart's map. Its image loads only once its chart is laid.
+- **Its look, a base pass** (`PP.glasswater`; Mossmere's and Sporewood's code paths are unchanged): its own light by the
+  hour, cold blue-green by day, violet at dusk and deep blue at night; its far glass towers dim as the evening darkens;
+  a lamp on each of the six monoliths, faint by day, coming on through the dusk and full at night (the Dimming, step 3,
+  will put them out); clear water in its own branch of the water shader (`GW_GLASS`), its cold floor and the light's
+  web on it seen far deeper than in the other lakes, with fallen glass shelves lying on it; glass books standing out of
+  the shallows at the Shelves; frost on the tops of its stones and monoliths. The old rule that a line below the old
+  fourth step was seen in its clear water is off (the plan's Ghostline is its successor). Low draws no lamp lights,
+  shelves or books.
+- **Words.** Murk at Glasswater, each said once: as the raft first sets out, "Cold, clear water. You can see a long way
+  down."; at its first tally, "Glass Larvae on the hook. The cold fish like them."; setting out on its second and third
+  evenings, "Six stones, six lamps. They light up at dusk." and "The big stone in the middle is the Vault Seal. Nobody
+  has opened it."; after a big one is lost, "Lost a big one? Stronger gear holds them."; at the first of each glass fish
+  sold there, "A Rainglass Darter. This is the water it comes from." and "A Glassgill Perch, back in its own cold
+  water." (a lake's own first-evening lines, `wo.setOutLines`, said in place of his usual one). The places' lines, the
+  chart's line for the lake, the shelf's lines and the names are in the source (`Ca.maps`, `Ca.shelf`,
+  `Ca.shelfAt.glasswater`, `Ca.gearItems`, `Ca.gearNamesAt.glasswater`).
+- **Checks.** Five new scenarios: Glasswater from its fixture is a fresh lake with its own purse and kit; its economy
+  (every shelf price at 1.2 times its counterpart's, within the game's rounding, and its fish at 1.2 times); its places
+  and the Ledgers hidden until sailed into; it stays closed, and Sporewood's ending still says so; tows from and to
+  the other lakes keep every kit. "Lake kits", "Sporewood's economy", "home in Sporewood", "sheet in Sporewood", the
+  Glassgill Perch's two checks, Mossmere's seeded local-kinds run and the smoke test give the same results before and
+  after.

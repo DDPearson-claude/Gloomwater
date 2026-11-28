@@ -6,7 +6,7 @@
 //
 // Each fixture after the first starts from an earlier one, so they read as one player's story:
 //   fresh-first-evening -> mid-mossmere -> legend-sold
-//                                       -> sporewood-crossed
+//                                       -> sporewood-crossed -> glasswater-crossed
 //
 // The committed fixtures were made from the build before the legend was renamed (commit 3bacf14), so they
 // stand for existing players' saves. Re-making them overwrites them; normally there is no need to.
@@ -119,6 +119,27 @@ const FIXTURES = [
         before: async () => {
           const zone = await session.eval(() => window.__gw.state.run?.zone);
           if (zone !== "sporewood") throw new Error(`the trip is on ${zone}, not sporewood`);
+        },
+      });
+    },
+  },
+  {
+    // Glasswater is built but not open to players (decisions.md, "Glasswater's groundwork"): no landing lays its chart
+    // yet. The game's debug hook lays it (the lake and its two free places) and tows the barge there, a first arrival
+    // with a fresh kit and purse; then one Glasswater evening, two Glassgill Perch sold. The barge is left at
+    // Glasswater, and the save's tow to it ships the lake while the save is played.
+    name: "glasswater-crossed",
+    from: "sporewood-crossed",
+    async play(session) {
+      await session.toHome();
+      log(
+        `  tow glasswater: ${await session.eval(() => JSON.stringify(window.__gw.debug.loop.glasswater()))}`,
+      );
+      await evening(session, ["glassgill_perch", "glassgill_perch"], {
+        water: "glasswater",
+        before: async () => {
+          const zone = await session.eval(() => window.__gw.state.run?.zone);
+          if (zone !== "glasswater") throw new Error(`the trip is on ${zone}, not glasswater`);
         },
       });
     },
