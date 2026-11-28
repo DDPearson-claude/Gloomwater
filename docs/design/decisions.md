@@ -1059,3 +1059,116 @@ amount, so a player who knows both lakes sees no flat step.
   snood at 55), "Sporewood hunt, the ending" (1,000) and "Murk's Tackle tab: each part with goods", whose purse of 137
   could already buy a first step (110, then 90) and so opened a tray by itself: it starts at 60. Run together, 45
   scenarios (every Sporewood one that touches a price, and Mossmere's economy set), two at a time: all pass.
+
+## Glasswater's ten fish and prices, as built, 28 November 2026
+
+The designer's cut ("Glasswater: the Drowned Library and ten fish", above): Glasswater's fish are the ten, homed across
+the library's five places, and its prices vary item by item about Mossmere's plus a fifth, as Sporewood's do. Built
+beside the library's hall and places, which another build owns (their ids, kinds, names, positions, lines and the
+Desk's find): this one only reads the place ids `nave`, `stacks`, `reading_room`, `undercroft` and `scriveners_desk`.
+
+- **The ten** (real fish; rarity; when; where, most at the first; best bait or lure; sale at an ordinary size in
+  Glasswater, and in Mossmere's scale):
+  - Prism Dace (Siberian dace): common; by day and at dusk; the Reading Room, the Nave and open water; the Frost Fly; 4 (4).
+  - Glassgill Perch (European perch): common; by day and at dusk; the Stacks, the Scrivener's Desk and open water; Ice
+    Shrimp; 6 (7).
+  - Vault Cod (Atlantic cod): common; any hour; the Undercroft, then every other place and open water; Cut Strip; 6 (8).
+    It now takes Ice Shrimp a little and a spoon or a big lure well, as cod do, so no place's pool is left to a rare
+    fish alone.
+  - Lampfin Grayling (Arctic grayling): uncommon (it was common); at dusk and at night; the Reading Room and the Desk;
+    the Frost Fly; 12 (14).
+  - Glasseye Zander (zander): uncommon; at dusk and at night; the Stacks and the Undercroft; the Prism Spoon; 15 (19).
+  - Ghost Ratfish (spotted ratfish): rare; at night; the Undercroft and the Desk; Ice Shrimp; 33 (41).
+  - Shelf Skate (Norwegian skate): rare; any hour; the Reading Room and the Nave; Cut Strip; 47 (57).
+  - Mirror Musky (muskellunge): rare; by day and at dusk; the Nave and the Stacks; the Mirror Shard; 46 (56).
+  - The giants, by the giants' rule: the Moonmane Taimen (taimen) in the Undercroft, which is a place only at night,
+    on the Mirror Shard, 108 (131); the Crystalback Kaluga (kaluga sturgeon) in the Nave, most by day and at dusk, on
+    Cut Strip, 110 (134). The Mirror Shard draws both.
+- **Homes.** A fish of the list bites only at its homes (`wo.homes.glasswater`, read by the place pool `ute`): its
+  places, each with how hard it draws it (the place's `draws`), and the hall's open water between the places for the
+  three common fish. It never bites out of its hours, even where a pool is thin (the out-of-hours filler leaves a fish
+  with homes alone). Mossmere and Sporewood have no homes table and bite as before. So each place has its own mix: the
+  Nave the musky, the dace and the skate under the kaluga; the Stacks the perch by day and the zander after dark; the
+  Reading Room the dace, the grayling and the skate in its shallows; the Undercroft at night the cod, the ratfish and
+  the zander under the taimen; the Desk, hidden, the perch by day and the grayling and the ratfish by its lamp after
+  dark. Each place's card: the kaluga, the zander, the skate, the taimen and the grayling.
+- **Measured by the game's own roll** (shares of the bites in each one's niche, from the scenario): the dace 100% in
+  the Reading Room on the Frost Fly by day, the perch 94% in the Stacks on Ice Shrimp by day, the cod 73% in the
+  Undercroft on Cut Strip at night, the grayling 31% in the Reading Room on the fly at dusk, the zander 68% in the
+  Stacks on the spoon at night, the ratfish 46% in the Undercroft on Ice Shrimp, the skate 34% in the Reading Room on
+  Cut Strip, the musky 32% in the Nave on the Mirror Shard, the taimen 9% and the kaluga 6% (as the other lakes'
+  giants). The Journal lines name each one's place and best bait or lure; none names the Desk, which is hidden, since
+  the fish it draws bite elsewhere too.
+- **The list is 8**, the ten without the giants (`wo.species.glasswater`); the Rainglass Darter stays off it
+  (`wo.offList`) and stays as it was, its visit to Mossmere too, and so does the Glassgill Perch's visit to Sporewood's
+  Drowned Greenhouse. The groundwork's list check, the Journal's count and the scenarios' count read 8.
+- **The suspects** carry their marks for the hunt (`wo.lineupMarks.glasswater`, in the shape of a hunt's `lineup` and
+  `marks.own`): the Shelf Skate's thorns, the Mirror Musky's teeth, the Ghost Ratfish's spine, the Crystalback Kaluga's
+  scutes and the Glasseye Zander's teeth. The hunt itself comes later.
+- **Removed:** the Rosefish, Ledger Lenok, Hymnal Salmon and Cusk; the three place fish (the Ledger Lingcod, Pane
+  Halibut and Tidal Lake Trout); the four local kinds (the Candle Dace, Hymn Grayling, Frostgill Perch and Ledger
+  Cod); and the Glimmer Roach, the Dimming's guest. With them went their records, bite rows, fights, portraits and
+  their marks in the portrait builder, their Journal drawings (the ink plans), their words, Murk's lines for them and
+  their field guide entries: `src/glass-guide.html` now holds the ten and the Rainglass Darter, with their studio
+  portraits as they were, and the portrait builder copied again. `glasswaterDimming` and the Dimming's guest rule went
+  too, since nothing else needs them: the Dimming step fills `wo.dimming.glasswater(run)`, an empty hook for now.
+- **Prices, varied** (`wo.waters.glasswater.economy.prices`, in "Glasswater's prices, varied" after the fish block):
+  31 multipliers, averaging 1.199, from 0.85 to 1.45; the prices they give average 1.199 times their counterparts'.
+  Each lands on a shopkeeper's amount, and none is at 1.2 times its counterpart or where 1.2 times would round to.
+  Each part's step II is dearer than its step I, the creels and keels rise in order, and the lures and the treasure
+  grades keep Mossmere's order. The table (Mossmere's counterpart; Glasswater; why):
+  - Rod I, the Glassreed: 100; 110: drawn from the broken window glass that lies all over the hall. Rod II, the
+    Lantern-Spine: 600; 850: a lamp maker's rod, the last of its kind.
+  - Line I, Glass-Gut: 100; 130: clear gut, drawn fine by hand. Line II, the Frostsilk: 600; 750: silk spun in the
+    cold, slow to make (the hunt's line).
+  - Reel I, Whisper Drag: 100; 95: the reading rooms' quiet old reels, found in every drawer. Reel II, the Tidewheel:
+    600; 700: cut from the brass wheel of a tide clock.
+  - Lures (the Feather Fly, Glimmer Spoon, Bone Jig, Bell Spinner): the Frost Fly 100; 85: tied from the scribes' old
+    quills. The Prism Spoon 180; 240: cut from prism glass, which throws colours. The Ledger Jig 220; 250: weighted
+    with a ledger's brass clasp. The Mirror Shard 360; 500: a shard of the Vault's mirror, for the giants.
+  - Creels: the Rime Creel 400; 500: lined to keep the catch cold. The Ledger Box 1,000; 1,050: the Vault kept its
+    ledgers in hundreds of them. The Icebox 2,000; 2,600: lined with tin and packed with ice. The Archivist's Chest
+    (the Ferry Hamper) 4,000; 4,600: the archivist's own, brass bound and dry.
+  - Quill Oars I and II: 120 and 600; 110 and 650: cut from the rails of a fallen ladder. Frost Keel I to III: 200,
+    1,200 and 6,000; 250, 1,550 and 7,500: shod with iron against the cold. Prism Lantern I and II: 200 and 1,000;
+    290 and 1,400: prism glass, cut by hand, throws its light far.
+  - Glass Larvae (Mire Worms, 20 for 10): 18: they hatch by the hundred in the damp books. Ice Shrimp (Lumen Moss,
+    20): 25: netted one by one from the cold deep.
+  - Maps: the Undercroft (the Buoy Lights) 520; 700: few know the way down to the lower hall. The Reading Room (a
+    crown water's map) 1,000; 1,100: the old reading room, near the door. The Desk is found, never sold.
+  - Treasure finds by grade, for the lake's finds when they come (plain, fine, precious, rare, jackpot): Mossmere 14,
+    42, 105, 350 and 1,750; Glasswater 18, 45, 140, 450 and 2,000. Her bounty, when her hunt comes: 900; 1,050.
+- **Keen earnings**, by the economy builders' probe with the library's places (not in the repository; the starter
+  kit: the Nave, the Stacks and the found Desk, Glass Larvae, Ice Shrimp and the Glass Chip; 60 evenings a run).
+  Mossmere's keen evening is 87 clams (its 180 pooled evenings, unchanged). With the fish at the groundwork's 1.2,
+  Glasswater's was 156 (180 evenings), 1.8 times: its free places hold a rare fish and a giant on the plain bait, and
+  the Desk the ratfish at night, where Mossmere's first evenings fish open water only. So `value` is 0.82: a fish
+  here sells for 0.82 times the same fish's value in Mossmere, each keeping its order. At 0.82, 108 clams an evening
+  (240 evenings, 1.24 times); all 660 evenings scaled to 0.82, 106, 1.22 times. Leaving out the luckiest and
+  unluckiest twentieth (a giant now and then): 93 against 85, 1.10 times. One run of the bigger kits at 0.82 (60
+  evenings each, with the Reading Room and the Undercroft in the top kit): middle 190 against Mossmere's 224, 0.85
+  times; top 437 against 530, 0.82 times. As in Sporewood, the starter kit runs ahead and the bigger kits behind.
+- **The temporary places.** To test without the library's own entries, a block marked "TEMPORARY: library places for
+  the fish builder's tests; the library builder's entries replace these" makes the five places from the five old
+  monolith entries, at their spots and in their shapes (the Nave as the Monolith of Hymns, day and free; the Stacks as
+  the Monolith of Lamps, old and free; the Reading Room as the Shelves, a crown water's map; the Undercroft as the
+  Monolith of Tides, a night map; the Scrivener's Desk as the Monolith of Ledgers, hidden and found by sailing),
+  removes the monolith places, gives the Nave and the Stacks with the lake's chart, and gives each a name, a look and
+  a map line. The library's entries replace the whole block. Its kinds matter to the fish: the Undercroft is a night
+  place, so its giant bites only at night.
+- **Words.** Murk's Glasswater lines for the library: "Clear water, under a roof. Try the Stacks: fish hide in their
+  shade.", "Glass Larvae on the hook. Most fish here take them.", "Six chandeliers up there. They light up after
+  dark." and "Two more waters are on my shelf, the Reading Room and the Undercroft." (his line after a big one is lost
+  and his lines for the two glass fish stay). Each fish's Journal line names its library place, and the grayling's
+  catch line says it "shines under the chandeliers", in the Journal and the field guide. No shelf line of the tackle
+  or creels spoke of stones, so none changed.
+- **Limits kept.** Mossmere and Sporewood are unchanged: their fish, guests, local kinds, "Sporewood's list of 12",
+  economy and "lake kits" scenarios (34) pass before and after.
+- **Scenarios.** "Glasswater's fish" (each of the ten in its niche by the game's own roll, its Journal line, the cut
+  fish gone from the records, the list and the field guide, the suspects' marks, a list of 8), "Glasswater's
+  groundwork" (the list of 8) and "Glasswater's economy" (each price its counterpart's times its own multiplier, the
+  treasures and the bounty by the table, the home's goods, the fish at `value`) are brought up to date. New:
+  "Glasswater's fish keep to their homes" (each of the ten bites only in its niche, and each place's mix is its own),
+  "Glasswater's prices, varied" (bounds, average, order, never 1.2) and "Glasswater has no local kinds", which
+  replaces "Glasswater's local kinds"; "Glimmer Roach" is gone. "Glasswater's places" names the monoliths and fails
+  with the temporary places in; the library's build rewrites it.
