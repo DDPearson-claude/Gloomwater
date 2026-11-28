@@ -652,3 +652,49 @@ has three, Sporewood had two) and a third keel step (Mossmere has three, Sporewo
   checks, with Sporewood's seven guest, Greenhouse and new fish checks, pass before and after with the same results
   (20 of 20). Three new: the perch only by its rule, the perch caught and in the guests row, and Root Keel III sold,
   fitted, drawn and pulling as Keel III.
+
+## Old Rivals in Sporewood, built 28 November 2026
+
+A gap from the audit of Sporewood against Mossmere, which the designer said yes to closing: Mossmere has Old Rivals
+(named fish that get away, come back and can be met again, with a page on the Sheet) and Sporewood had none.
+Mossmere's code is now per lake (`wo.rivals`, `Ca.rivals`, `rivalBook`), and Sporewood's rivals follow its rules.
+
+- **By Mossmere's rules.** An elder fish lost in Sporewood over the gear's limit, that something on Murk's shelf would
+  hold, stays out there four times in five as a named Old Rival, waiting where it was lost. The escape card adds what
+  to buy, by its Sporewood name ("It will not bite again until you buy Mothsilk from Murk."). Casts there show its
+  wake, and once the part is bought it comes back to the hook at its own size; landed, its bent hook hangs at Murk's
+  counter on a seed tag. In Sporewood the part is nearly always the Mothsilk, as in Mossmere it is the Waxed Silk.
+- **Names in Sporewood's style:** a title of the old gardens' folk (Old, Granny, Gaffer, Mother, Brother, Sister,
+  Squire, Sower, Auntie, Abbot), a word of its gardens, spores and seeds (Seed, Spore, Moss, Root, Thorn, Husk, Fern,
+  Bloom, Loam, Bud, Briar, Sprig) and the fish's part: "Mother Huskclaw", "Gaffer Thornclaw". Mossmere's are as they
+  were.
+- **Each lake keeps its own.** Mossmere's book stays where saves keep it (`meta.oldRivals`); Sporewood's is
+  `meta.rivalBooks.sporewood`. A rival is met, shown and counted only in its own lake: on the water, on the Sheet's
+  Rivals page and at Murk's counter (whose hook showed Mossmere's last rival in Sporewood too). Both books are kept
+  through tows and a reload, and old saves load unchanged.
+- **Her guard.** No Old Rival comes within 10 m of the evening's eddy (where the island rises) from the seedfall's
+  first sigh to the end of her time, as none comes to Mossmere's Bell Pool at night.
+- **The Sheet's Rivals page** shows in Sporewood with its own rivals. Mossmere's is exactly as before: the same lines
+  and markup for an older save's rivals, and the same picture.
+- **Words:** fifteen Sporewood lines, one for each of Mossmere's, such as "The spores part over a heavy wake. {name}
+  is still here.", "{name} slipped off into the pools. A clue is in Journal → Sheet → Rivals." and "{name} landed. Its
+  bent hook now hangs at Murk's counter, on a seed tag."; an empty page says "Murk keeps a page here for the big ones
+  that get away in the pools." The shelf clue and the size line are shared.
+- Gaps filled during the build:
+  - Every elder fish named in Sporewood takes Sporewood's names (it shared Mossmere's titles and four shared words
+    before); a name already given is kept.
+  - A rival's evenings are the game's, as Mossmere's. Its wake's spray is spore gold in Sporewood.
+  - Her refusal's swirl is the same wake at twice the size; it now shows in Sporewood, where the wake's code had
+    stopped it at once.
+  - As in Mossmere, the catch card does not name a rival met again; the toasts over it do. Naming it on the card would
+    change Mossmere's card, so it is left for the designer.
+- **Prices and earnings.** No price changed: a rival met again sells at its fish's price, as in Mossmere. The seeded
+  earnings probe never loses a fish, so no rival forms in it and nothing in its evening changed. Measured all the same,
+  the mean tally of an evening before and after on each kit: the starter kit 181 and 186 (120 evenings each), the
+  middle kit 529 and 488 (120), the top kit 1,405 and 1,504 (240). Two runs of the same build differ by as much (the
+  middle kit 538 and 437).
+- **Checked.** Mossmere's scenarios that touch rivals (her water, home in Mossmere, the rig picture on the Sheet), with
+  "sheet in Sporewood", "home in Sporewood", "lake kits" and "Sporewood hunt, she stays hidden", one at a time: 16 of
+  16 before, and the same 16 after (the Sporewood Sheet's check now asks for its own Rivals page). The five new
+  scenarios ("Old Rivals in Sporewood", "met again", "by lake", "her eddy in her time", "an old save") pass. Mossmere's
+  Rivals page is the same picture before and after. The built game is 3,503 bytes bigger (7,739,198).

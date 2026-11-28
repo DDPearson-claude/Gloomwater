@@ -59,12 +59,22 @@ nothing beforehand, playing a timed session.
 | ☑  | Every hint is true                  | Each Sporewood fish's Journal hint says where, when and on what it bites ("sheet in Sporewood", the words pass)                      |
 | ☐   | Earnings feel right                 | You accept the earnings the script measured, evening by evening (decisions.md)                                                       |
 
+## Old Rivals
+
+| ☐   | Item                               | Done when                                                                                                                                                                    |
+| --- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ☑  | Its big ones become Old Rivals     | An elder lost over the gear's limit becomes a rival named in Sporewood's style, with the part to buy, and is on its Rivals page in its own words ("Old Rivals in Sporewood") |
+| ☑  | A rival can be met again           | Once its part is bought it comes back where it was lost, takes the hook and is named in its toasts; its bent hook hangs on a seed tag ("Old Rivals in Sporewood, met again") |
+| ☑  | Each lake keeps its own            | Mossmere's never shows in Sporewood or the other way round, on the water, the Sheet or Murk's counter, through tows and a reload ("Old Rivals by lake", "an old save")       |
+| ☑  | None at her eddy in her time       | No rival comes within 10 m of the evening's eddy from the seedfall's first sigh to the end of her time ("her eddy in her time")                                              |
+| ☐   | The names read as the old gardens' | You approve the titles and words: "Mother Huskclaw", "Gaffer Thornclaw", "Abbot Seedcoil"                                                                                    |
+
 ## The places
 
 | ☐   | Item                                 | Done when                                                                                                               |
 | --- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | ☑  | The Greenhouse is hidden until found | No chart name, Odds row or Journal page; sailing in finds it with its title and the mist lifting ("Drowned Greenhouse") |
-| ☑  | The Odds page is Sporewood's own     | It lists only Sporewood's places, and no Rivals page shows there ("sheet in Sporewood")                                 |
+| ☑  | The Odds page is Sporewood's own     | It lists only Sporewood's places, and its Rivals page shows only its own rivals ("sheet in Sporewood")                  |
 | ☑  | Home always comes back               | The barge's menu returns after Escape and with every screen closed ("home in Sporewood")                                |
 | ☐   | Finding Burr's home feels worth it   | You approve the Greenhouse found at dusk, with his lamp and Burr at his door                                            |
 

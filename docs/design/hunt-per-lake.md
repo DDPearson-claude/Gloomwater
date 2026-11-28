@@ -126,6 +126,9 @@ height, night, k })`, where `height` is the water's height there plus the path's
 2. Add its notepad drawings to `PAD_ART` and, if its cutscene is new, its director to `HUNT_SCENES`.
 3. Add its relic to `wo.relics` and `RELIC_ART`.
 4. Build its own scenery pieces (the character on his island, her water's marker). Nothing else needs code.
+5. For Old Rivals there, add the lake to `wo.rivals` (its rivals' id, the spray of their wake, the tag on their
+   hook) and `Ca.rivals` (their words), and its names to `ELDER_NAMES`. Its book is `meta.rivalBooks[lake]`, and
+   `rivalKeptFromHer` keeps them from her water in her time.
 
 ## Sporewood's pieces
 

@@ -2570,6 +2570,148 @@ async function swCatchMark(session, speciesId) {
   return card;
 }
 
+// ---- Old Rivals in Sporewood (each lake's own, by Mossmere's rules: wo.rivals, rivalBook) ------------------------
+// Sporewood's rival names: one of its gardeners' titles and one of its own words (ELDER_NAMES), then the fish's part.
+const SW_RIVAL_NAME =
+  /^(Old|Granny|Gaffer|Mother|Brother|Sister|Squire|Sower|Auntie|Abbot) (Seed|Spore|Moss|Root|Thorn|Husk|Fern|Bloom|Loam|Bud|Briar|Sprig)[a-z]+$/;
+const SW_RIVALS_EMPTY = "Murk keeps a page here for the big ones that get away in the pools.";
+const MOSS_RIVALS_EMPTY = "Murk keeps a page here for the big ones that get away.";
+// The tags on the bent hooks at Murk's counter: Sporewood's seed tag and Mossmere's card (wo.rivals).
+const SW_TAG_PAPER = "#c4c690";
+const MOSS_TAG_PAPER = "#b39668";
+const LINE_CLUE = "It took the hook, but your line only lands fish up to Prize. Try Mothsilk line.";
+// A rival as the game keeps one (loseOldRival), for a save; with `landed` (an evening) as the landing keeps it.
+const rivalRecord = (id, name, speciesId, o = {}) => ({
+  id,
+  name,
+  needsPurchase: o.needs ?? [],
+  speciesId,
+  z: o.z ?? 3.1,
+  ancient: false,
+  place: o.place ?? null,
+  evening: o.evening ?? 9,
+  escapes: o.escapes ?? 1,
+  gap: o.gap ?? 0,
+  sightings: o.sightings ?? 0,
+  clue: o.clue ?? LINE_CLUE,
+  observation: o.observation ?? null,
+  ...(o.landed != null
+    ? { length: 61, weight: 4.25, landedEvening: o.landed, landedAt: "2026-11-20T18:00:00.000Z" }
+    : {}),
+});
+// Puts rivals in a save: Mossmere's where older saves keep them (meta.oldRivals), Sporewood's in meta.rivalBooks.
+const withRivals =
+  ({ mossmere = null, sporewood = null } = {}) =>
+  (save) => {
+    if (mossmere) save.meta.oldRivals = JSON.parse(JSON.stringify(mossmere));
+    if (sporewood) save.meta.rivalBooks = { sporewood: JSON.parse(JSON.stringify(sporewood)) };
+  };
+// An older save's Mossmere book (meta.oldRivals, from before Sporewood had rivals): one waiting, one landed; and its
+// Rivals page as the build before Sporewood's rivals showed it.
+const OLD_SAVE_RIVALS = {
+  active: rivalRecord("mere-2", "Parson Bellwhisker", "mossback_perch", {
+    place: "lily_maze",
+    needs: ["line:2"],
+    escapes: 2,
+    observation: "It took Mire Worms by day here.",
+    clue: "It took the hook, but your line only lands fish up to Trophy. Try Waxed Silk line.",
+  }),
+  landed: [rivalRecord("mere-1", "Widow Chainjaw", "reedjaw_pike", { place: "under_the_span", landed: 4 })],
+};
+const OLD_SAVE_PAGE = [
+  "OLD RIVALS",
+  "Still out there",
+  "Parson Bellwhisker",
+  "It got away from you twice, at the Lily Maze.",
+  "It took the hook, but your line only lands fish up to Trophy. Try Waxed Silk line.",
+  "It took Mire Worms by day here.",
+  "It will not bite again until you buy Waxed Silk from Murk.",
+  "Recovered hook",
+  "Widow Chainjaw",
+  "It got away from you once, under the Span.",
+  "Elder Reedjaw Pike \u00b7 9 lb 6 oz \u00b7 61 cm",
+  "You kept Widow Chainjaw\u2019s Bent Hook. You landed it on evening 4, on Nov 20, 2026.",
+];
+// The two lakes' books as the game holds them, and the lakes in meta.rivalBooks.
+const rivalBooksNow = (session) =>
+  session.eval(() => {
+    const m = window.__gw.state.meta;
+    return JSON.parse(
+      JSON.stringify({
+        mossmere: m.oldRivals ?? null,
+        sporewood: m.rivalBooks?.sporewood ?? null,
+        lakes: Object.keys(m.rivalBooks ?? {}),
+      }),
+    );
+  });
+// Sets the gap of each lake's waiting rival (rollRivalVisit: at 6 the next cast at its water brings it).
+const rivalGaps = (session, gaps) =>
+  session.eval((gaps) => {
+    const m = window.__gw.state.meta,
+      book = { mossmere: m.oldRivals, sporewood: m.rivalBooks?.sporewood };
+    for (const [lake, gap] of Object.entries(gaps)) if (book[lake]?.active) book[lake].active.gap = gap;
+  }, gaps);
+// From home: the Sheet's tabs and its Rivals page line by line as shown (innerText), then back to the barge.
+async function rivalsPage(session) {
+  await session.eval(() => window.__gw.ui.openJournal({ tab: "sheet" }));
+  await session.waitFor("the Sheet", 10_000, () => !!document.querySelector(".gw-kit-row"));
+  const tabs = await session.eval(() =>
+    [...document.querySelectorAll("[data-sheet-page]")].map((b) => b.dataset.sheetPage),
+  );
+  await session.eval(() => document.querySelector('[data-sheet-page="rivals"]')?.click());
+  await session.pause(700);
+  const lines = await session.eval(() =>
+    (document.querySelector(".gw-sh-sec--rivals:not([hidden])")?.innerText ?? "")
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean),
+  );
+  await backToJetty(session);
+  return { tabs, lines };
+}
+// Murk's counter: whether a bent hook hangs there, and the paper of its tag (the barge looks every 0.55 s).
+const counterHook = (session) =>
+  session.eval(async () => {
+    await new Promise((r) => setTimeout(r, 1500));
+    const hook = window.__gw.render.scene.getObjectByName("Recovered rival hook"),
+      tag = hook?.children.find((c) => c.material?.map?.image?.getContext),
+      img = tag?.material.map.image,
+      px = img ? [...img.getContext("2d").getImageData(30, 60, 1, 1).data].slice(0, 3) : null;
+    return {
+      shown: !!hook?.visible,
+      paper: px ? "#" + px.map((v) => v.toString(16).padStart(2, "0")).join("") : null,
+    };
+  });
+// On the water: casts the fitted bait at `at` from where the raft is and, once the float is down, returns the rival
+// the cast brings (debug.fishing(): rivalVisit, or rivalFight once its bite is chosen as the float lands; null for
+// none), the cast's place and the rivals' gaps; then reels in. `prep` runs just before the cast (the hour, say).
+async function castForRival(session, at, prep = null) {
+  await session.waitFor("the line in", 20_000, () => window.__gw.fishing.state === "idle");
+  await session.closeGuides(1500);
+  if (prep) await prep();
+  const cast = await session.eval((p) => window.__gw.debug.castAt(p.x, p.z, 0.6), at);
+  check(cast, `could not cast at ${JSON.stringify(at)}: ${JSON.stringify(await session.state())}`);
+  await session.waitFor("the float down", 20_000, () => window.__gw.fishing.state !== "casting");
+  const out = await session.eval(() => {
+    const g = window.__gw,
+      f = g.debug.fishing(),
+      m = g.state.meta;
+    return {
+      visit: f.rivalVisit ?? f.rivalFight,
+      place: f.place,
+      bob: f.bob,
+      state: f.state,
+      gaps: {
+        mossmere: m.oldRivals?.active?.gap ?? null,
+        sporewood: m.rivalBooks?.sporewood?.active?.gap ?? null,
+      },
+    };
+  });
+  await session.eval(() => window.__gw.fishing.cancel("home"));
+  await session.pause(500);
+  return out;
+}
+
 const SCENARIOS = [
   {
     name: "gear: on the water with the lead: no float, the line slants in, the Tip Bell on every rod, the depth word, the tip answers, a real press strikes and lands",
@@ -8911,21 +9053,17 @@ const SCENARIOS = [
     },
   },
   {
-    name: "sheet in Sporewood: no Rivals page, as Old Rivals come only from Mossmere's water; the Journal's hints for Sporewood's fish say where, when and on what they bite",
+    name: "sheet in Sporewood: a Rivals page of Sporewood's own, empty until one of its fish gets away (Old Rivals are each lake's own); the Journal's hints for Sporewood's fish say where, when and on what they bite",
     fixture: "sporewood-crossed",
     debug: true,
     async run(session) {
       await session.toHome();
-      await session.eval(() => window.__gw.ui.openJournal({ tab: "sheet" }));
-      await session.waitFor("the Sheet", 10_000, () => !!document.querySelector(".gw-kit-row"));
-      const tabs = await session.eval(() =>
-        [...document.querySelectorAll("[data-sheet-page]")].map((b) => b.dataset.sheetPage),
+      const sheet = await rivalsPage(session);
+      check(
+        sameJson(sheet.tabs, ["buffs", "tackle", "raft", "home", "odds", "rivals"]),
+        `the Sheet's tabs: ${sheet.tabs}`,
       );
-      check(sameJson(tabs, ["buffs", "tackle", "raft", "home", "odds"]), `the Sheet's tabs: ${tabs}`);
-      // innerText leaves out the pages that are not shown.
-      const page = await session.eval(() => document.querySelector(".gw-kit-page")?.innerText ?? "");
-      check(!/Old Rivals|big ones that get away/.test(page), `a Rivals page shows: ${page.slice(0, 300)}`);
-      await backToJetty(session);
+      check(sameJson(sheet.lines, ["OLD RIVALS", SW_RIVALS_EMPTY]), `the Rivals page: ${sheet.lines}`);
       // The hints of fish not yet caught (the measured bites are in the Sporewood audit's table).
       const WANT = {
         sleepspore_jelly: "It bites only in the Lullaby, by day and at dusk, and only on Amber Larvae.",
@@ -8954,7 +9092,394 @@ const SCENARIOS = [
         window.__gw.data.SPECIES.filter((sp) => /Gloomtide/.test(sp.hint || "")).map((sp) => sp.id),
       );
       check(gloom.length === 0, `hints that still say Gloomtide: ${gloom}`);
-      return `tabs ${tabs.join(", ")}; ${Object.keys(WANT).length} hints`;
+      return `tabs ${sheet.tabs.join(", ")}, "${SW_RIVALS_EMPTY}"; ${Object.keys(WANT).length} hints`;
+    },
+  },
+  // ---- Old Rivals in Sporewood (by Mossmere's rules, each lake's own) -------------------------------------
+  {
+    name: "Old Rivals in Sporewood: an elder lost there over the gear's limit becomes a rival in Sporewood's own book, named in its own style, with the Mothsilk named for the shelf and its own toast; the Sheet's Rivals page shows it in Sporewood's words, and Mossmere's book is untouched",
+    fixture: "sporewood-crossed",
+    debug: true,
+    timeoutMs: 600_000,
+    editSave: withSporeHunt({ lake: 5, fit: false }),
+    async run(session) {
+      await session.sail();
+      await listenForToasts(session);
+      await session.eval(() => {
+        const g = window.__gw,
+          at = g.debug.loop.at("lullaby");
+        g.player.teleport({ x: at.x, z: at.z + 6 }, 0);
+      });
+      await session.pause(1500);
+      // Four losses in five leave a rival (loseOldRival), so the hook is tried again until one does.
+      let lost = null;
+      for (let tries = 0; tries < 8 && !lost?.escape?.oldRivalId; tries++)
+        lost = await hookAndPlayOut(session, "capshell_crayfish", "lose", { z: 3.2 });
+      const e = lost?.escape;
+      check(e?.oldRivalId, `no rival after eight losses: ${JSON.stringify(lost)}`);
+      check(
+        e.oldRivalId === "pools-1" &&
+          SW_RIVAL_NAME.test(e.name) &&
+          e.zone === "sporewood" &&
+          e.place === "lullaby",
+        `the escape: ${JSON.stringify(e)}`,
+      );
+      const shop = "It will not bite again until you buy Mothsilk from Murk.";
+      check(e.overCap?.advice === `${LINE_CLUE} ${shop}`, `its advice: ${e.overCap?.advice}`);
+      const books = await rivalBooksNow(session);
+      const r = books.sporewood?.active;
+      check(
+        r?.id === "pools-1" &&
+          r.name === e.name &&
+          sameJson(r.needsPurchase, ["line:2"]) &&
+          r.place === "lullaby" &&
+          r.speciesId === "capshell_crayfish" &&
+          r.z === 3.2 &&
+          r.escapes === 1 &&
+          r.clue === LINE_CLUE &&
+          sameJson(books.sporewood.landed, []),
+        `Sporewood's book: ${JSON.stringify(books.sporewood)}`,
+      );
+      check(
+        books.mossmere === null && sameJson(books.lakes, ["sporewood"]),
+        `the books: ${JSON.stringify(books)}`,
+      );
+      const toasts = await toastsSeen(session);
+      const slipped = `${e.name} slipped off into the pools. A clue is in Journal → Sheet → Rivals.`;
+      check(toasts.includes(slipped), `the toasts: ${toasts.join(" | ")}`);
+      check(!toasts.some((t) => /slipped away/.test(t)), `Mossmere's toast: ${toasts.join(" | ")}`);
+      await session.goHomeAndTally();
+      const sheet = await rivalsPage(session);
+      const want = [
+        "OLD RIVALS",
+        "Still in the pools",
+        e.name,
+        "It slipped off your line once, at the Lullaby.",
+        LINE_CLUE,
+        shop,
+      ];
+      check(
+        sheet.tabs.includes("rivals") && sameJson(sheet.lines, want),
+        `the Rivals page: ${sheet.lines.join(" / ")}`,
+      );
+      check(
+        (await counterHook(session)).shown === false,
+        "a bent hook hangs at Murk's counter with nothing landed",
+      );
+      return `"${e.name}" (${e.oldRivalId}), "${slipped}"; the page: ${sheet.lines.slice(1).join(" / ")}`;
+    },
+  },
+  {
+    name: "Old Rivals in Sporewood, met again: once the Mothsilk is bought, its rival comes back where it was lost with the spores parting over its wake, takes the hook and is named in the toasts over its catch card; landed, its bent hook hangs on a seed tag at Murk's counter and on the Sheet, kept through two tows and a reload",
+    fixture: "sporewood-crossed",
+    debug: true,
+    timeoutMs: 900_000,
+    editSave: (save) => {
+      withSporeHunt({ lake: 5, fit: false })(save);
+      withRivals({
+        sporewood: {
+          active: rivalRecord("pools-1", "Gaffer Thornclaw", "capshell_crayfish", {
+            place: "lullaby",
+            needs: ["line:2"],
+          }),
+          landed: [],
+        },
+      })(save);
+    },
+    async run(session) {
+      const NAME = "Gaffer Thornclaw";
+      await session.toHome();
+      const waiting = await rivalsPage(session);
+      check(
+        waiting.lines.at(-1) === "It will not bite again until you buy Mothsilk from Murk.",
+        `before the Mothsilk: ${waiting.lines.join(" / ")}`,
+      );
+      // The Rootthread first: the shelf sells one step at a time, and only the Mothsilk opens its gate.
+      await buyAtHome(session, ["line:1"]);
+      check(
+        sameJson((await rivalBooksNow(session)).sporewood.active.needsPurchase, ["line:2"]),
+        "the Rootthread opened its gate",
+      );
+      await buyAtHome(session, ["line:2"]);
+      const open = (await rivalBooksNow(session)).sporewood.active;
+      check(
+        sameJson(open.needsPurchase, []) && open.gap === 0,
+        `after the Mothsilk: ${JSON.stringify(open)}`,
+      );
+      const told = await rivalsPage(session);
+      check(
+        told.lines.at(-1) === "You first hooked it on evening 9. Go back and fish at the Lullaby again.",
+        `after the Mothsilk: ${told.lines.join(" / ")}`,
+      );
+      await session.sail();
+      await listenForToasts(session);
+      const at = await session.eval(() => {
+        const g = window.__gw,
+          p = g.debug.loop.at("lullaby");
+        g.player.teleport({ x: p.x, z: p.z + 6 }, 0);
+        return { x: p.x, z: p.z };
+      });
+      await session.pause(1500);
+      // Away from its water it never comes, however long it has waited.
+      await rivalGaps(session, { sporewood: 5 });
+      const away = await castForRival(session, { x: at.x + 7, z: at.z + 16 });
+      check(
+        away.place !== "lullaby" && away.visit === null,
+        `away from the Lullaby: ${JSON.stringify(away)}`,
+      );
+      // At the Lullaby it comes, with its wake.
+      await rivalGaps(session, { sporewood: 5 });
+      const visit = await castForRival(session, at);
+      check(
+        visit.place === "lullaby" && visit.visit === "pools-1",
+        `at the Lullaby: ${JSON.stringify(visit)}`,
+      );
+      const wake = `The spores part over a heavy wake. ${NAME} is still here.`;
+      check(
+        (await toastsSeen(session)).includes(wake),
+        `the toasts: ${(await toastsSeen(session)).join(" | ")}`,
+      );
+      // It takes the hook (its own size), says so and is landed.
+      await rivalGaps(session, { sporewood: 5 });
+      const met = await hookAndPlayOut(session, "capshell_crayfish", "land", { z: 3.1 });
+      check(met.landed === "capshell_crayfish", `the fight: ${JSON.stringify(met)}`);
+      // On its catch card it is named by its toasts, as Mossmere's rivals are (the card itself names neither lake's).
+      const card = await session.eval(() =>
+        [...document.querySelectorAll(".gw-cc")].map((c) => c.textContent).join(" | "),
+      );
+      check(card.includes("Capshell Crayfish"), `its catch card: ${card.slice(0, 300)}`);
+      const toasts = await toastsSeen(session);
+      const back = `${NAME} is on the line again.`,
+        landed = `${NAME} landed. Its bent hook now hangs at Murk’s counter, on a seed tag.`;
+      check(toasts.includes(back) && toasts.includes(landed), `the toasts: ${toasts.join(" | ")}`);
+      await session.clickButton(/^\d?Keep\b/);
+      await session.pause(1500);
+      await session.closeGuides(4000);
+      const books = await rivalBooksNow(session);
+      check(
+        books.sporewood.active === null &&
+          books.sporewood.landed.length === 1 &&
+          books.sporewood.landed[0].id === "pools-1" &&
+          books.mossmere === null,
+        `the books: ${JSON.stringify(books)}`,
+      );
+      await session.goHomeAndTally();
+      const hook = await counterHook(session);
+      check(hook.shown && hook.paper === SW_TAG_PAPER, `Murk's counter: ${JSON.stringify(hook)}`);
+      const page = await rivalsPage(session);
+      const keptLine = new RegExp(
+        `^You kept ${NAME}’s Bent Hook, on a seed tag\\. You landed it on evening \\d+, on .+\\.$`,
+      );
+      const pageOk = (lines) =>
+        lines.length === 6 &&
+        sameJson(lines.slice(0, 4), [
+          "OLD RIVALS",
+          "Hook on a seed tag",
+          NAME,
+          "It slipped off your line once, at the Lullaby.",
+        ]) &&
+        /^(Elder|Ancient) Capshell Crayfish · .+ · [\d.]+ cm$/.test(lines[4]) &&
+        keptLine.test(lines[5]);
+      check(pageOk(page.lines), `the Rivals page: ${page.lines.join(" / ")}`);
+      // In Mossmere neither the page nor the counter shows it; back in Sporewood, and after a reload, both do.
+      await towKit(session, "mossmere");
+      const moss = await rivalsPage(session),
+        mossHook = await counterHook(session);
+      check(
+        sameJson(moss.lines, ["OLD RIVALS", MOSS_RIVALS_EMPTY]),
+        `Mossmere's page: ${moss.lines.join(" / ")}`,
+      );
+      check(!mossHook.shown, `Mossmere's counter: ${JSON.stringify(mossHook)}`);
+      await towKit(session, "sporewood");
+      check(pageOk((await rivalsPage(session)).lines), "the page after the tows");
+      await reloadToHome(session);
+      const reloaded = await rivalsPage(session),
+        reHook = await counterHook(session);
+      check(pageOk(reloaded.lines), `after a reload: ${reloaded.lines.join(" / ")}`);
+      check(
+        reHook.shown && reHook.paper === SW_TAG_PAPER,
+        `the counter after a reload: ${JSON.stringify(reHook)}`,
+      );
+      check(sameJson((await rivalBooksNow(session)).sporewood, books.sporewood), "the book after a reload");
+      return `"${wake}", "${back}", "${landed}"; ${page.lines.slice(1, 2).join("")} on the Sheet and the counter, kept`;
+    },
+  },
+  {
+    name: "Old Rivals by lake: with a rival due in each lake, only Sporewood's comes in Sporewood and only Mossmere's in Mossmere, and each lake's Sheet and Murk's counter show only its own",
+    fixture: "sporewood-crossed",
+    debug: true,
+    timeoutMs: 900_000,
+    editSave: (save) => {
+      withSporeHunt({ lake: 5, fit: false })(save);
+      withRivals({
+        mossmere: {
+          active: rivalRecord("mere-2", "Parson Bellwhisker", "mossback_perch"),
+          landed: [
+            rivalRecord("mere-1", "Widow Chainjaw", "reedjaw_pike", { place: "under_the_span", landed: 4 }),
+          ],
+        },
+        sporewood: {
+          active: rivalRecord("pools-2", "Granny Mossclaw", "capshell_crayfish"),
+          landed: [
+            rivalRecord("pools-1", "Abbot Seedcoil", "threadling_eel", { place: "gill_harp", landed: 8 }),
+          ],
+        },
+      })(save);
+    },
+    async run(session) {
+      const MOSS = /Parson Bellwhisker|Widow Chainjaw/,
+        SPORE = /Granny Mossclaw|Abbot Seedcoil/;
+      const lakeShows = async (lake, own, other, paper) => {
+        const page = (await rivalsPage(session)).lines.join(" / "),
+          hook = await counterHook(session);
+        check(own.test(page) && !other.test(page), `${lake}'s Rivals page: ${page}`);
+        check(hook.shown && hook.paper === paper, `${lake}'s counter: ${JSON.stringify(hook)}`);
+      };
+      // Each waiting rival is due: its gate is open and the next cast at its water brings it (both wait in open water).
+      const castBoth = async () => {
+        await rivalGaps(session, { mossmere: 5, sporewood: 5 });
+        await session.pause(1500);
+        const at = await session.eval(() => {
+          const p = window.__gw.player.position;
+          return { x: p.x, z: p.z - 8 };
+        });
+        return castForRival(session, at);
+      };
+      await session.toHome();
+      await lakeShows("Sporewood", SPORE, MOSS, SW_TAG_PAPER);
+      await session.sail();
+      await listenForToasts(session);
+      const here = await castBoth();
+      check(here.place === null && here.visit === "pools-2", `a cast in Sporewood: ${JSON.stringify(here)}`);
+      check(
+        here.gaps.mossmere === 5,
+        `Mossmere's rival was rolled in Sporewood: ${JSON.stringify(here.gaps)}`,
+      );
+      const swToasts = await toastsSeen(session);
+      check(
+        swToasts.includes("The spores part over a heavy wake. Granny Mossclaw is still here.") &&
+          !swToasts.some((t) => MOSS.test(t)),
+        `Sporewood's toasts: ${swToasts.join(" | ")}`,
+      );
+      await session.goHomeAndTally();
+      // The barge is towed to Mossmere on the chart, and the trip sets out there.
+      await session.sail({ water: "mossmere", timeoutMs: 300_000 });
+      await listenForToasts(session);
+      const there = await castBoth();
+      check(there.place === null && there.visit === "mere-2", `a cast in Mossmere: ${JSON.stringify(there)}`);
+      check(
+        there.gaps.sporewood === 5,
+        `Sporewood's rival was rolled in Mossmere: ${JSON.stringify(there.gaps)}`,
+      );
+      // (Its wake's word waits out the 20 s since Sporewood's, as the fishing clock carries over.)
+      const mmToasts = await toastsSeen(session);
+      check(!mmToasts.some((t) => SPORE.test(t)), `Mossmere's toasts: ${mmToasts.join(" | ")}`);
+      await session.goHomeAndTally();
+      await lakeShows("Mossmere", MOSS, SPORE, MOSS_TAG_PAPER);
+      return "pools-2 in Sporewood and mere-2 in Mossmere, each lake's page and tag its own";
+    },
+  },
+  {
+    name: "Old Rivals in Sporewood, her eddy in her time: a rival due never comes within 10 m of the evening's eddy from the seedfall's first sigh to the end of her time; it comes there before the seedfall and after her time, and further off in her time",
+    fixture: "sporewood-crossed",
+    debug: true,
+    timeoutMs: 900_000,
+    editSave: (save) => {
+      withSporeHunt({ lake: 5, fit: false })(save);
+      withRivals({
+        sporewood: { active: rivalRecord("pools-1", "Sister Fernclaw", "capshell_crayfish"), landed: [] },
+      })(save);
+    },
+    async run(session) {
+      await session.sail();
+      await listenForToasts(session);
+      // tau: seconds from the seedfall's first sigh (her time runs 0 to 180; null: by day, before the seedfall); off:
+      // how far from the eddy the float lands.
+      const CASES = [
+        { tau: null, off: 0, comes: true },
+        { tau: 30, off: 0, comes: false },
+        { tau: 165, off: 6, comes: false },
+        { tau: 60, off: 24, comes: true },
+        { tau: 190, off: 0, comes: true },
+      ];
+      const hour = (tau) =>
+        tau == null ? session.eval(() => window.__gw.debug.setPhase("calm")) : atSeedfall(session, tau);
+      const seen = [];
+      for (const c of CASES) {
+        await hour(c.tau);
+        const eddy = await swEddy(session);
+        // The float lands `off` metres from the eddy, towards the barge's water (open water), cast from 8 m further.
+        const at = await session.eval(
+          ([eddy, off]) => {
+            const g = window.__gw,
+              home = { x: 32, z: 25 },
+              d = Math.hypot(home.x - eddy.x, home.z - eddy.z) || 1,
+              ux = (home.x - eddy.x) / d,
+              uz = (home.z - eddy.z) / d,
+              to = { x: eddy.x + ux * off, z: eddy.z + uz * off };
+            g.player.teleport({ x: to.x + ux * 8, z: to.z + uz * 8 }, 0);
+            return to;
+          },
+          [eddy, c.off],
+        );
+        await session.pause(1200);
+        // Its gap is set and the hour put back just before the cast, so the clock has not moved on.
+        const r = await castForRival(session, at, async () => {
+          await rivalGaps(session, { sporewood: 5 });
+          await hour(c.tau);
+        });
+        const dist = Math.hypot(r.bob.x - eddy.x, r.bob.z - eddy.z);
+        seen.push(`${c.tau == null ? "by day" : `${c.tau} s`}, ${dist.toFixed(1)} m: ${r.visit ?? "none"}`);
+        check(r.place === null, `the float is in a place: ${JSON.stringify(r)}`);
+        check(
+          c.comes ? r.visit === "pools-1" : r.visit === null && r.gaps.sporewood === 5,
+          `${JSON.stringify(c)} at ${dist.toFixed(1)} m from the ${eddy.id} eddy: ${JSON.stringify(r)}`,
+        );
+      }
+      const toasts = await toastsSeen(session);
+      check(
+        toasts.filter((t) => t === "The spores part over a heavy wake. Sister Fernclaw is still here.")
+          .length >= 1,
+        `the toasts: ${toasts.join(" | ")}`,
+      );
+      return seen.join("; ");
+    },
+  },
+  {
+    name: "Old Rivals, an old save: a Mossmere rival kept in meta.oldRivals loads unchanged and never shows in Sporewood (not on its Sheet, not at Murk's counter); after a tow and a reload Mossmere's Rivals page shows it as before",
+    fixture: "sporewood-crossed",
+    debug: true,
+    timeoutMs: 600_000,
+    editSave: (save) => {
+      withSporeHunt({ lake: 5, fit: false })(save);
+      withRivals({ mossmere: OLD_SAVE_RIVALS })(save);
+    },
+    async run(session, { fixture }) {
+      await session.toHome();
+      const loaded = await rivalBooksNow(session);
+      check(
+        sameJson(loaded.mossmere, fixture.meta.oldRivals) &&
+          loaded.sporewood === null &&
+          !loaded.lakes.length,
+        `after loading: ${JSON.stringify(loaded)}`,
+      );
+      const sw = await rivalsPage(session),
+        swHook = await counterHook(session);
+      check(sameJson(sw.lines, ["OLD RIVALS", SW_RIVALS_EMPTY]), `Sporewood's page: ${sw.lines.join(" / ")}`);
+      check(!swHook.shown, `Sporewood's counter: ${JSON.stringify(swHook)}`);
+      await towKit(session, "mossmere");
+      const mm = await rivalsPage(session),
+        mmHook = await counterHook(session);
+      check(sameJson(mm.lines, OLD_SAVE_PAGE), `Mossmere's page: ${mm.lines.join(" / ")}`);
+      check(mmHook.shown && mmHook.paper === MOSS_TAG_PAPER, `Mossmere's counter: ${JSON.stringify(mmHook)}`);
+      await reloadToHome(session);
+      check(sameJson((await rivalsPage(session)).lines, OLD_SAVE_PAGE), "Mossmere's page after a reload");
+      const kept = await rivalBooksNow(session);
+      check(
+        sameJson(kept.mossmere, fixture.meta.oldRivals) && !kept.lakes.length,
+        `after a reload: ${JSON.stringify(kept)}`,
+      );
+      return `${OLD_SAVE_PAGE.length} lines, as before`;
     },
   },
   {

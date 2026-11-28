@@ -33465,19 +33465,47 @@ function H7(e, { lure: t = null, bait: n = null, notes: o = null, water: a = nul
     .sort((i, c) => c.share - i.share || c.bare - i.bare || (i.id < c.id ? -1 : 1));
 }
 var nee = ["small", "keeper", "prize", "trophy", "elder"]; // Compare this fish against the same cap function that decided the escape.
-// Old Rivals are individual Mossmere fish. The journal owns their identity across outings.
-function rivalGround(data, rival) {
+// Old Rivals are individual fish of a lake that has them (wo.rivals: Mossmere's and Sporewood's). The journal owns
+// their identity across outings. Each lake keeps its own book of them (rivalBook), so a rival never shows in another
+// lake: Mossmere's stays meta.oldRivals, where older saves have it, and another lake's is meta.rivalBooks[lake].
+function rivalLake(water) {
+  let rule = typeof water == "string" && wo.rivals ? wo.rivals[water] : null;
+  return rule && typeof rule == "object" && !Array.isArray(rule) ? rule : null;
+}
+// A lake's book of rivals ({ active, landed }), or null for a lake with none yet; `make` starts one.
+function rivalBook(meta, water, make = false) {
+  let rule = rivalLake(water);
+  if (!meta || typeof meta != "object" || !rule) return null;
+  if (rule.book === "oldRivals") return meta.oldRivals || (make ? (meta.oldRivals = { landed: [] }) : null);
+  let books =
+      meta.rivalBooks && typeof meta.rivalBooks == "object" && !Array.isArray(meta.rivalBooks)
+        ? meta.rivalBooks
+        : make
+          ? (meta.rivalBooks = {})
+          : null,
+    book = books?.[water];
+  return book && typeof book == "object" && !Array.isArray(book)
+    ? book
+    : books && make
+      ? (books[water] = { landed: [] })
+      : null;
+}
+// A lake's words for its rivals (Ca.rivals[water], Mossmere's where it has none), with {name} and the like filled in.
+function rivalSay(water, key, vars = {}) {
+  let text = Ca.rivals?.[water]?.[key] ?? Ca.rivals?.mossmere?.[key] ?? "";
+  return String(text).replace(/\{(\w+)\}/g, (all, k) => (Object.hasOwn(vars, k) ? String(vars[k]) : all));
+}
+function rivalGround(data, rival, water = "mossmere") {
   return (
     data.PLACE_V3_BY_ID?.[rival.place]?.name ||
     data.loopPlace?.(rival.place)?.name ||
-    data.ZONE_BY_ID?.mossmere?.arena?.places?.find((x) => x.id === rival.place)?.name ||
-    "the open water"
+    data.ZONE_BY_ID?.[water]?.arena?.places?.find((x) => x.id === rival.place)?.name ||
+    rivalSay(water, "ground")
   );
 }
-// Missing Murk purchases drawn from complete rigs that can hold this individual.
-function rivalPurchases(data, loop, run, fish, rig) {
-  const water = "mossmere",
-    lines = [],
+// Missing Murk purchases drawn from complete rigs that can hold this individual, from its own lake's shelf.
+function rivalPurchases(data, loop, run, fish, rig, water = "mossmere") {
+  const lines = [],
     hooks = [],
     plans = [];
   const present = (id, owned) => (owned ? null : id);
@@ -33494,7 +33522,7 @@ function rivalPurchases(data, loop, run, fish, rig) {
     if (item.water === water && (!item.found || owned))
       hooks.push({ key: present("lure:" + id, owned), lure: id, bait: null });
   }
-  for (const id of data.LOOP.tins[water]) {
+  for (const id of Sr(data.LOOP.tins[water])) {
     const count = (run?.zone === water ? run.bait : loop?.bait?.[water])?.[id] || 0;
     hooks.push({ key: present("tin:" + id, count > 0 || rig?.bait === id), lure: null, bait: id });
   }
@@ -33511,35 +33539,44 @@ function rivalPurchases(data, loop, run, fish, rig) {
   );
   return [...new Set(minimal.flat())];
 }
-function rivalGate(meta, data, run = null) {
-  const fish = meta?.oldRivals?.active;
+function rivalGate(meta, data, run = null, water = "mossmere") {
+  const fish = rivalBook(meta, water)?.active;
   if (!fish) return null;
   // Older saves did not record the failed rig. Honour usable equipment already owned.
-  if (!Array.isArray(fish.needsPurchase) && al(data, meta.loop) === "mossmere")
-    fish.needsPurchase = rivalPurchases(data, meta.loop, run, fish, null);
+  if (!Array.isArray(fish.needsPurchase) && al(data, meta.loop) === water)
+    fish.needsPurchase = rivalPurchases(data, meta.loop, run, fish, null, water);
   return fish.needsPurchase;
 }
-function rivalShoppingClue(data, keys) {
+// A line by its lake's own name, as Murk's shelf gives it (the home lake's from TACKLE, another lake's from its
+// ladder: Sporewood's Rootthread and Mothsilk).
+function rivalLineName(data, water, level) {
+  return water === il(data)
+    ? gF(data, "line", level)
+    : (data.TEXT_LOOP?.gearItems?.[jr(data, water, "line")[level]?.id] ?? gF(data, "line", level));
+}
+function rivalShoppingClue(data, keys, water = "mossmere") {
   const names = keys.map((key) => {
     const [slot, id] = key.split(":");
-    return slot === "line" ? gF(data, "line", Number(id)) : qu(data, id);
+    return slot === "line" ? rivalLineName(data, water, Number(id)) : qu(data, id);
   });
   return names.length > 1
     ? "It will not bite again until you buy one of these from Murk: " + names.join(", ") + "."
     : "It will not bite again until you buy " + names[0] + " from Murk.";
 }
 function loseOldRival(meta, data, run, loss, rematchId, rig = null, random = Math.random) {
+  const water = run?.zone,
+    rule = rivalLake(water);
   if (
     !meta ||
     run?.outing !== "trip" ||
-    run.zone !== "mossmere" ||
+    !rule ||
     loss.legendary ||
     loss.sizeClass !== "elder" ||
     !Number.isFinite(loss.z) ||
     loss.reason === "cut"
   )
     return null;
-  let book = meta.oldRivals,
+  let book = rivalBook(meta, water),
     fish = book?.active;
   if (fish) {
     if (fish.id !== rematchId || fish.speciesId !== loss.speciesId || fish.z !== loss.z) return null;
@@ -33549,17 +33586,17 @@ function loseOldRival(meta, data, run, loss, rematchId, rig = null, random = Mat
     if (loss.overCap?.advice) {
       fish.clue = loss.overCap.advice;
       delete fish.lastNote;
-    } else fish.lastNote = "Your gear can hold it now. Fish this water again.";
+    } else fish.lastNote = rivalSay(water, "gearNow");
     return fish;
   }
   if (!loss.overCap?.advice || rematchId || !["snapped", "thrown"].includes(loss.reason)) return null;
   const species = data.SPECIES_BY_ID?.[loss.speciesId];
   if (!species || species.rarity === "legendary") return null;
-  const needsPurchase = rivalPurchases(data, meta.loop, run, loss, rig);
+  const needsPurchase = rivalPurchases(data, meta.loop, run, loss, rig, water);
   if (!needsPurchase.length || random() >= 0.8) return null;
-  book = meta.oldRivals || (meta.oldRivals = { landed: [] });
-  const id = "mere-" + ((book.landed?.length || 0) + 1),
-    name = K3(data, species, id + ":" + loss.z, "mossmere") || "The Rod-Bender";
+  book = rivalBook(meta, water, true);
+  const id = rule.id + "-" + ((book.landed?.length || 0) + 1),
+    name = K3(data, species, id + ":" + loss.z, water) || rivalSay(water, "name");
   return (book.active = {
     id,
     name,
@@ -33577,12 +33614,12 @@ function loseOldRival(meta, data, run, loss, rematchId, rig = null, random = Mat
   });
 }
 function landOldRival(meta, run, catchFish) {
-  const book = meta?.oldRivals,
+  const book = rivalBook(meta, run?.zone),
     fish = book?.active;
   if (
     !fish ||
     run?.outing !== "trip" ||
-    run.zone !== "mossmere" ||
+    !rivalLake(run.zone) ||
     catchFish.oldRivalId !== fish.id ||
     catchFish.speciesId !== fish.speciesId ||
     catchFish.z !== fish.z
@@ -43124,10 +43161,32 @@ var Nf = [
     pre: ["Old", "Grey", "Widow", "Mother", "Father", "Parson", "Captain", "Granny", "Uncle", "Lady"],
     core: {
       mossmere: ["Nine", "Rust", "Bell", "Chain", "Moon", "Toll", "Gate", "Buoy"],
-      sporewood: ["Hush", "Spore", "Plum", "Lull", "Root", "Bloom", "Gill", "Cap"],
+      // Sporewood's are from its old gardens, spores and seeds (with its own titles below).
+      sporewood: [
+        "Seed",
+        "Spore",
+        "Moss",
+        "Root",
+        "Thorn",
+        "Husk",
+        "Fern",
+        "Bloom",
+        "Loam",
+        "Bud",
+        "Briar",
+        "Sprig",
+      ],
       glasswater: ["Glass", "Chime", "Ledger", "Prism", "Hymn", "Frost", "Quill", "Mirror"],
       paleabyss: ["Bone", "Wax", "Coin", "Shroud", "Candle", "Ash", "Fare", "Psalm"],
       any: ["Ember", "Tallow", "Ink", "Slate"],
+    },
+    // A lake whose names are all its own: its titles (`pre`, else the shared ones) and none of the `any` words.
+    // Sporewood's are the old gardens' folk (Old Rivals in Sporewood, and every elder fish named there).
+    lakes: {
+      sporewood: {
+        pre: ["Old", "Granny", "Gaffer", "Mother", "Brother", "Sister", "Squire", "Sower", "Auntie", "Abbot"],
+        own: !0,
+      },
     },
     suffix: {
       minnow: ["fin", "scale"],
@@ -50799,6 +50858,60 @@ wo.hunts.sporewood = {
   bounty: 3000,
   relic: "burrs_seed",
   opens: null,
+};
+// ---- Old Rivals, by lake (Mossmere's, and Sporewood's by its rules) ------------------------------------------------
+// A lake listed here has Old Rivals (loseOldRival): an elder fish lost over the gear's limit, that needs something from
+// Murk to be held, may stay out there, named, carrying the hook, and come back to be met again where it was lost.
+// `id` starts each rival's id; `book` "oldRivals" keeps Mossmere's book at meta.oldRivals, where older saves have it,
+// and any other lake's is meta.rivalBooks[lake] (rivalBook). They never visit her water in her time
+// (rivalKeptFromHer): Mossmere's at night, Sporewood's within the island's `rise` of the evening's eddy from the
+// seedfall's first sigh to the end of her time. `wake`: the spray where a rival's wake crosses the line; `tag`: the
+// card on its bent hook at Murk's counter.
+wo.rivals = {
+  mossmere: { id: "mere", book: "oldRivals" },
+  sporewood: {
+    id: "pools",
+    wake: { color: 0xd8c27a, color2: 0x9fb06a },
+    tag: { paper: "#c4c690", edge: "#66703f", ink: "#2f3421" },
+  },
+};
+// Their words. Mossmere's are as they always were; Sporewood's are its own. {name} is the rival's, {times} "once",
+// "twice" or "3 times", {where} its water ("at the Lullaby"), {evening} an evening and {date} the day it was landed.
+Ca.rivals = {
+  mossmere: {
+    name: "The Rod-Bender",
+    ground: "the open water",
+    gearNow: "Your gear can hold it now. Fish this water again.",
+    wake: "A heavy wake crosses your line. {name} is still here.",
+    back: "{name} is back on the line.",
+    slipped: "{name} slipped away. A clue is in Journal → Sheet → Rivals.",
+    again: "{name} slipped away again.",
+    landed: "{name} landed. Its bent hook now hangs at Murk’s counter.",
+    empty: "Murk keeps a page here for the big ones that get away.",
+    still: "Still out there",
+    kept: "Recovered hook",
+    got: "It got away from you {times}, {where}.",
+    keptLine: "You kept {name}’s Bent Hook. You landed it on evening {evening}, on {date}.",
+    watch: "Watch for a wake across your line, and a quick flash of silver.",
+    first: "You first hooked it on evening {evening}. Go back and cast again {where}.",
+  },
+  sporewood: {
+    name: "The Stalk-Bender",
+    ground: "In the open pools",
+    gearNow: "Your gear can hold it now. Fish this pool again.",
+    wake: "The spores part over a heavy wake. {name} is still here.",
+    back: "{name} is on the line again.",
+    slipped: "{name} slipped off into the pools. A clue is in Journal → Sheet → Rivals.",
+    again: "{name} slipped off into the pools again.",
+    landed: "{name} landed. Its bent hook now hangs at Murk’s counter, on a seed tag.",
+    empty: "Murk keeps a page here for the big ones that get away in the pools.",
+    still: "Still in the pools",
+    kept: "Hook on a seed tag",
+    got: "It slipped off your line {times}, {where}.",
+    keptLine: "You kept {name}’s Bent Hook, on a seed tag. You landed it on evening {evening}, on {date}.",
+    watch: "Watch for the spores to part across your line.",
+    first: "You first hooked it on evening {evening}. Go back and fish {where} again.",
+  },
 };
 // The seedfall's pods (seedfallPods), by lake: `pods` fall like snow from under the Mother Cap (`cap`: its middle, the
 // height of its gills and its reach) onto the Cup's water (`land`), `fall` metres a second, swaying `sway` metres.
@@ -102545,20 +102658,24 @@ function murkCounter(parent, mat, ctx) {
   tag.position.set(0.76, 0.185, 0.36);
   relic.add(tag);
   let displayedId = null;
+  // The last rival landed in the lake the barge is in (its own book, rivalBook), on that lake's tag (wo.rivals).
   function showKeepsake() {
-    const record = ctx.state?.meta?.oldRivals?.landed?.at(-1);
+    const meta = ctx.state?.meta,
+      water = meta?.loop ? al(ctx.data, meta.loop) : "mossmere",
+      record = rivalBook(meta, water)?.landed?.at(-1),
+      look = rivalLake(water)?.tag || {};
     relic.visible = !!record;
     if (!record || record.id === displayedId) return;
     displayedId = record.id;
     const pen = tagCanvas.getContext("2d");
     if (!pen) return;
-    pen.fillStyle = "#b39668";
+    pen.fillStyle = look.paper || "#b39668";
     pen.fillRect(0, 0, 384, 120);
-    pen.strokeStyle = "#71583a";
+    pen.strokeStyle = look.edge || "#71583a";
     pen.lineWidth = 4;
     pen.strokeRect(6, 6, 372, 108);
     pen.textAlign = "center";
-    pen.fillStyle = "#392c28";
+    pen.fillStyle = look.ink || "#392c28";
     pen.font = "bold 31px Georgia,serif";
     pen.fillText(record.name, 192, 51, 350);
     pen.font = "23px Georgia,serif";
@@ -117961,7 +118078,9 @@ function CF(e) {
       oa(H.clams) < oa(je.price)
     )
       return { ok: !1, msg: "", clams: oa(H.clams) };
-    const rivalKeys = al(n(), H) === "mossmere" ? rivalGate(o(), n()) : null;
+    // A purchase from the lake's own shelf opens its own rival's gate (rivalBook).
+    const rivalWater = al(n(), H),
+      rivalKeys = rivalLake(rivalWater) ? rivalGate(o(), n(), null, rivalWater) : null;
     if (((H.clams = oa(H.clams) - oa(je.price)), je.slot === "hold")) H.holdSlots = je.level;
     else if (!PH(n(), H, je))
       if (je.slot === "place") H.maps.places.includes(je.placeId) || H.maps.places.push(je.placeId);
@@ -117991,8 +118110,9 @@ function CF(e) {
             !f()?.lostTackle?.[H.fit[je.slot]] &&
             (H.fit[je.slot] = null);
     if (rivalKeys?.includes(Ee)) {
-      o().oldRivals.active.needsPurchase = [];
-      o().oldRivals.active.gap = 0;
+      const rival = rivalBook(o(), rivalWater).active;
+      rival.needsPurchase = [];
+      rival.gap = 0;
     }
     je.consumable !== !0 && !Ne.includes(Ee) && Ne.push(Ee);
     try {
@@ -119399,9 +119519,13 @@ function Ule(e) {
 function K3(e, t, n, o = null) {
   let a = e.ELDER_NAMES;
   if (!a || !t) return null;
-  let s = Ule(`${t.id}:${n}`),
-    r = a.pre[s % a.pre.length],
-    l = [...(a.core?.[o || t.zone] || []), ...(a.core?.any || [])],
+  // A lake with names of its own (ELDER_NAMES.lakes: Sporewood's) has its own titles and no shared words.
+  let lake = o || t.zone,
+    own = a.lakes?.[lake],
+    pre = own?.pre?.length ? own.pre : a.pre,
+    s = Ule(`${t.id}:${n}`),
+    r = pre[s % pre.length],
+    l = [...(a.core?.[lake] || []), ...(own?.own ? [] : a.core?.any || [])],
     i = l.length ? l[(s >>> 7) % l.length] : "Ink",
     c = a.suffix?.[t.model?.shape] || ["fin", "tail"];
   return `${r} ${i}${c[(s >>> 15) % c.length]}`;
@@ -122566,7 +122690,7 @@ function Kle(e) {
     const recovered = ce.oldRivalId && landOldRival(wn, o(), ce);
     if (recovered)
       e.bus.emit("toast", {
-        text: recovered.name + " landed. Its bent hook now hangs at Murk’s counter.",
+        text: rivalSay(o()?.zone, "landed", { name: recovered.name }),
         kind: "good",
       });
     let Gl = { records: Un, fish: ce, isNew: ya, isRecord: Ea, sizeClass: so };
@@ -141057,38 +141181,61 @@ function Y0e(e) {
       T("setCharge", 0),
       Q && Ee();
   }
+  // The Old Rival of the lake this trip is on (its own book: rivalBook), or null. Another lake's never shows here.
+  function lakeRival() {
+    return rivalBook(e.state?.meta, Yt())?.active || null;
+  }
+  // Old Rivals never visit her water in her time (mossmere-hunt.md A2, "Old Rivals guard"). Mossmere's: at night, at
+  // the Bell Pool or within the theft's reach of her centre. Sporewood's (a hunt whose water is the evening's eddy):
+  // from the seedfall's first sigh to the end of her time, within the island's `rise` of the eddy.
+  function rivalKeptFromHer(cast) {
+    const hunt = huntOf(Yt());
+    if (hunt?.find?.eddy) {
+      const run = h(),
+        time = huntEvening(run)?.time,
+        clock = time ? huntClock(run, time) : null,
+        eddy = clock != null ? herWaterTonight(run) : null;
+      return (
+        !!eddy &&
+        clock >= time.at &&
+        clock <= time.at + time.herTime &&
+        Math.hypot(c.bob.x - eddy.x, c.bob.z - eddy.z) <= hunt.find.rise
+      );
+    }
+    return (
+      j() === "gloomtide" &&
+      !!hunt &&
+      ((cast.place?.id || null) === hunt.find.place ||
+        Math.hypot(c.bob.x - hunt.find.x, c.bob.z - hunt.find.z) <= hunt.find.theft)
+    );
+  }
   function prepareRivalVisit() {
     i.rivalVisit = null;
     i.rivalFight = null;
-    const fish = e.state?.meta?.oldRivals?.active,
+    const fish = lakeRival(),
       run = h(),
       cast = i.cast;
     if (
       !fish ||
       !xe() ||
-      Yt() !== "mossmere" ||
+      !rivalLake(Yt()) ||
       !cast ||
       cast.mist ||
       i.tutorial ||
       run?.arrival?.cap ||
       run?.evening <= 1 ||
-      // Old Rivals never visit her water at night (mossmere-hunt.md A2, "Old Rivals guard").
-      (j() === "gloomtide" &&
-        !!huntOf(Yt()) &&
-        ((cast.place?.id || null) === huntOf(Yt()).find.place ||
-          Math.hypot(c.bob.x - huntOf(Yt()).find.x, c.bob.z - huntOf(Yt()).find.z) <=
-            huntOf(Yt()).find.theft)) ||
+      rivalKeptFromHer(cast) ||
       e.state?.meta?.loop?.tutorial?.done === false ||
       i.forceSpecies ||
       i.forceFind ||
       (cast.place?.id || null) !== fish.place ||
       (!i.castBait && !k()) ||
-      i.castBait === t().LOOP?.legendBait?.mossmere?.id
+      i.castBait === t().LOOP?.legendBait?.[Yt()]?.id
     )
       return;
     const odds = Ce(Bt(A().rarityBonus, 0), i.castBait);
     if (!odds?.entries?.some((entry) => entry.sp?.id === fish.speciesId && entry.p > 0)) return;
-    const waiting = rivalGate(e.state.meta, t(), run)?.length > 0;
+    const waiting = rivalGate(e.state.meta, t(), run, Yt())?.length > 0;
     if (!waiting && rollRivalVisit(fish, lt)) i.rivalVisit = fish.id;
     // A wake crosses the cast from the side. Casts and ordinary bites keep running.
     if (
@@ -141111,7 +141258,7 @@ function Y0e(e) {
       fish.sightings = (fish.sightings || 0) + 1;
       if (fish.sightings === 1 || fish.sightings % 4 === 0)
         g("toast", {
-          text: "A heavy wake crosses your line. " + fish.name + " is still here.",
+          text: rivalSay(Yt(), "wake", { name: fish.name }),
           kind: "info",
         });
     }
@@ -141148,7 +141295,7 @@ function Y0e(e) {
       if (i.rivalShade) i.rivalShade.visible = false;
       return;
     }
-    if (!xe() || Yt() !== "mossmere" || r === "reeling" || r === "landing") {
+    if (!xe() || !rivalLake(Yt()) || r === "reeling" || r === "landing") {
       i.rivalWake = null;
       return;
     }
@@ -141173,10 +141320,12 @@ function Y0e(e) {
         x = wake.x + wake.sx * d,
         z = wake.z + wake.sz * d;
       e.water?.addRipple?.(x, z, (0.28 + Math.sin((wake.step * Math.PI) / 7) * 0.48) * scale);
+      // The spray where it crosses: pale foam on the mere, the spores parting in Sporewood (wo.rivals).
+      const spray = rivalLake(Yt())?.wake;
       if (wake.step === 3)
         o.burst(x, 0.09, z, {
-          color: 0xdde1c5,
-          color2: 0xb6c2bb,
+          color: spray?.color ?? 0xdde1c5,
+          color2: spray?.color2 ?? 0xb6c2bb,
           count: 2,
           spread: 0.08,
           up: 0.2,
@@ -141190,26 +141339,26 @@ function Y0e(e) {
   }
   function ordinaryComeback() {
     const saved = N()?.comeback?.(i.cast?.waterKey),
-      fish = e.state?.meta?.oldRivals?.active;
-    return fish && Yt() === "mossmere" && saved?.speciesId === fish.speciesId && Number(saved.z) === fish.z
+      fish = lakeRival();
+    return fish && rivalLake(Yt()) && saved?.speciesId === fish.speciesId && Number(saved.z) === fish.z
       ? null
       : saved;
   }
   function chooseRivalBite(ordinary) {
-    const fish = e.state?.meta?.oldRivals?.active;
+    const fish = lakeRival();
     if (
       !fish ||
       i.find ||
       i.legendCast ||
       !ordinary ||
       i.tutorial ||
-      Yt() !== "mossmere" ||
+      !rivalLake(Yt()) ||
       (i.cast?.place?.id || null) !== fish.place
     )
       return ordinary;
     const returned = i.comeback?.speciesId === fish.speciesId && Number(i.comeback.z) === fish.z;
     if (
-      rivalGate(e.state.meta, t(), h())?.length ||
+      rivalGate(e.state.meta, t(), h(), Yt())?.length ||
       i.rivalVisit !== fish.id ||
       (!returned && (i.comeback || i.prerollTook))
     )
@@ -142969,10 +143118,10 @@ function Y0e(e) {
       hardTake ? hardTakeImpact() : pn(R),
       at("reeling");
     let Ji = Ot();
-    const hookedRival = i.rivalFight && e.state?.meta?.oldRivals?.active;
+    const hookedRival = i.rivalFight && lakeRival();
     if (!hardTake) {
       g("fishing:strike", ue({ grade: R, sizeClass: Ji }));
-      if (hookedRival) g("toast", { text: hookedRival.name + " is back on the line.", kind: "info" });
+      if (hookedRival) g("toast", { text: rivalSay(Yt(), "back", { name: hookedRival.name }), kind: "info" });
     }
     // The Turnback Hook set itself: the strike area says so (after the strike word, a hard take included).
     setItself && g("fishing:setItself", ue({ speciesId: Q.id, sizeClass: Ji }));
@@ -143594,7 +143743,7 @@ function Y0e(e) {
           }
         : {}),
     };
-    if (loss.sizeClass === "elder" && Yt() === "mossmere" && (loss.overCap || i.rivalFight)) {
+    if (loss.sizeClass === "elder" && rivalLake(Yt()) && (loss.overCap || i.rivalFight)) {
       const gear = t().TEXT_LOOP?.gearItems || {},
         items = [k(), i.castBait]
           .filter(Boolean)
@@ -143615,7 +143764,7 @@ function Y0e(e) {
       !taken &&
       !i.tutorial &&
       !i.find &&
-      Yt() === "mossmere" &&
+      rivalLake(Yt()) &&
       e.state?.meta?.loop?.tutorial?.done !== false
         ? loseOldRival(e.state?.meta, t(), h(), loss, i.rivalFight, i.overCap?.rig, lt)
         : null;
@@ -143624,7 +143773,7 @@ function Y0e(e) {
       loss.name = rival.name;
       loss.oldRivalId = rival.id;
       if (rival.needsPurchase?.length && loss.overCap)
-        loss.overCap.advice += " " + rivalShoppingClue(t(), rival.needsPurchase);
+        loss.overCap.advice += " " + rivalShoppingClue(t(), rival.needsPurchase, Yt());
     }
     // Once Murk has the part that would have kept it, an ordinary fish lost on a default part says why, once a
     // night for each kind of loss. Words only: the odds behind the loss are unchanged. (Not for a theft: no part
@@ -143652,10 +143801,7 @@ function Y0e(e) {
     g("fish:escaped", loss);
     if (rival) {
       g("toast", {
-        text:
-          rival.escapes === 1
-            ? rival.name + " slipped away. A clue is in Journal → Sheet → Rivals."
-            : rival.name + " slipped away again.",
+        text: rivalSay(Yt(), rival.escapes === 1 ? "slipped" : "again", { name: rival.name }),
         kind: "info",
       });
       p(() => e.game?.save?.());
@@ -144742,7 +144888,7 @@ function Y0e(e) {
         hook: i.castHook ?? null,
         leader: i.castLeader ?? null,
       });
-    const rival = e.state?.meta?.oldRivals?.active;
+    const rival = lakeRival();
     if (
       !R.species &&
       rival &&
@@ -147192,7 +147338,7 @@ function Y0e(e) {
     let yn = Ce(Bt(A().rarityBonus, 0), null, null);
     i.lastOdds = yn;
     let bn = yn ? N7(yn, lt(), lt(), Bt(I.strike, 0.1), Re()) : null;
-    const target = e.state?.meta?.oldRivals?.active;
+    const target = lakeRival();
     if (!bn && target && i.rivalVisit === target.id)
       bn = yn?.entries?.find((row) => row.sp?.id === target.speciesId && row.p > 0);
     if (!bn) return;
@@ -148134,6 +148280,9 @@ function Y0e(e) {
             species: i.species?.id || null,
             bob: { x: Math.round(c.bob.x * 100) / 100, z: Math.round(c.bob.z * 100) / 100 },
             thiefAt: i.thiefAt ? { ...i.thiefAt } : null,
+            // The Old Rival this cast brings (its id), and the one on the hook, or null.
+            rivalVisit: i.rivalVisit ?? null,
+            rivalFight: i.rivalFight ?? null,
             weight: i.weight,
             depth: i.depth,
             wait: i.waitDur,
@@ -182177,8 +182326,10 @@ function upe() {
     },
   };
 } // A read-only overview of the same equipment and effects used by the odds sheet.
-function fillRivalJournal(section, meta, data) {
-  const book = meta?.oldRivals,
+// The Sheet's Rivals page for a lake: its own book (rivalBook) in its own words (Ca.rivals).
+function fillRivalJournal(section, meta, data, water = "mossmere") {
+  const book = rivalBook(meta, water),
+    say = (key, vars) => rivalSay(water, key, vars),
     append = (parent, tag, text, cls) => {
       const node = document.createElement(tag);
       if (cls) node.className = cls;
@@ -182187,18 +182338,18 @@ function fillRivalJournal(section, meta, data) {
       return node;
     };
   if (!book?.active && !book?.landed?.length) {
-    append(section, "p", "Murk keeps a page here for the big ones that get away.");
+    append(section, "p", say("empty"));
     return;
   }
   function entry(fish, landed) {
     const row = document.createElement("article");
     row.className = "gw-rival-entry";
     section.appendChild(row);
-    append(row, "small", landed ? "Recovered hook" : "Still out there");
+    append(row, "small", landed ? say("kept") : say("still"));
     append(row, "h4", fish.name);
-    const where = rivalGround(data, fish),
+    const where = rivalGround(data, fish, water),
       escapes = fish.escapes === 1 ? "once" : fish.escapes === 2 ? "twice" : fish.escapes + " times";
-    append(row, "p", "It got away from you " + escapes + ", " + (bb(where) || where) + ".");
+    append(row, "p", say("got", { times: escapes, where: bb(where) || where }));
     if (landed) {
       const species = data.SPECIES_BY_ID?.[fish.speciesId];
       if (species) {
@@ -182225,31 +182376,23 @@ function fillRivalJournal(section, meta, data) {
       append(
         row,
         "p",
-        "You kept " +
-          fish.name +
-          "’s Bent Hook. You landed it on evening " +
-          fish.landedEvening +
-          ", on " +
-          date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) +
-          ".",
+        say("keptLine", {
+          name: fish.name,
+          evening: fish.landedEvening,
+          date: date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }),
+        }),
       );
     } else {
       append(row, "p", fish.clue);
       if (fish.escapes > 1 && fish.observation) append(row, "p", fish.observation);
       if (fish.lastNote) append(row, "p", fish.lastNote);
-      const needed = rivalGate(meta, data);
-      if (needed?.length) append(row, "p", rivalShoppingClue(data, needed));
+      const needed = rivalGate(meta, data, null, water);
+      if (needed?.length) append(row, "p", rivalShoppingClue(data, needed, water));
       else
         append(
           row,
           "p",
-          fish.sightings
-            ? "Watch for a wake across your line, and a quick flash of silver."
-            : "You first hooked it on evening " +
-                fish.evening +
-                ". Go back and cast again " +
-                (bb(where) || where) +
-                ".",
+          fish.sightings ? say("watch") : say("first", { evening: fish.evening, where: bb(where) || where }),
         );
     }
   }
@@ -183073,12 +183216,12 @@ function VV(e) {
       }
     const rivals = _("rivals", "Old Rivals");
     let readRivals = false;
-    // Old Rivals come only from Mossmere's water (loseOldRival), so another lake has no Rivals page.
+    // A lake with Old Rivals (wo.rivals: Mossmere and Sporewood) has a Rivals page, of its own rivals only.
     const sheetRun = t.state?.run,
       sheetLake =
         (sheetRun?.outing === "trip" && sheetRun.zone) || t.state?.meta?.loop?.barge?.water || "mossmere";
     const pages = { buffs: lt, tackle: Te, raft: ee, home: pe, odds: Ze };
-    if (sheetLake === "mossmere") pages.rivals = rivals;
+    if (rivalLake(sheetLake)) pages.rivals = rivals;
     else rivals.hidden = true;
     const labels = {
       buffs: "Overview",
@@ -183096,7 +183239,7 @@ function VV(e) {
     nav.setAttribute("aria-label", "Sheet pages");
     const selectPage = (id) => {
       if (id === "rivals" && !readRivals) {
-        fillRivalJournal(rivals, t.state?.meta ?? e.meta?.(), n());
+        fillRivalJournal(rivals, t.state?.meta ?? e.meta?.(), n(), sheetLake);
         readRivals = true;
       }
       P.sheetPage = id;
