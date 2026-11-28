@@ -508,6 +508,27 @@ at dusk, the chandeliers and the Scrivener's desk at night, the Sleeper beneath 
 - **Image tools:** Qwen Image 2.1's connector refused every call (its size setting); the designer makes concept pictures
   in Gemini from prompts when needed.
 
+## Characters speak like the guide, and three intro films, 28 November 2026
+
+- **Every character line reads like the tutorial guide** (the designer: "I don't like the short sharp snappiness, it
+  feels horrible to read"): friendly, plain, complete sentences that flow, for Murk, Hob, Burr and the Scrivener in all
+  three lakes. The voice guide's rule that Murk is "dry, clipped" is replaced. Murk's first words: "Good, you're awake,
+  little Wick. Bring me the fish you catch and I'll buy them, and you can spend the clams on better gear here. Keep an
+  eye on the mere, too: something down there steals bait and snaps lines, and nobody has ever seen what it is."
+- **Mossmere's intro film, new:** the kingdom's lantern falls; Murk's barge drifts out of the dark into Mossmere's mist
+  and he lights his shop lamp; at night a float is dragged under and its line snaps; the Wick lights. Its words: "A
+  kingdom hung a great lantern over its waters." / "It fell, and the kingdom with it." / "Its last candles fish to stay
+  lit." / "Every water keeps one fish no one has ever landed." / "You are one of the candles." (No chart of the waters:
+  the designer asked why it was there, and it would spoil the lakes to come.)
+- **Sporewood's intro film** (first arrival): the barge towed through a mossy neck into the giant mushroom forest; the
+  Mother Cap sighs and its seed pods fall; far off a mossy islet glides across the water and is gone. "Beneath the
+  royal gardens, the fungi kept growing." / "A seed-keeper planted his best seeds on a mossy islet." / "By morning, the
+  islet had gone. It is seen still, never twice in the same place."
+- **Glasswater's intro film** (first arrival): great doors open on the flooded library, the rose window's beams and six
+  chandeliers; an old ledger open on the Scrivener's desk; a pale light moving deep below the stacks. "Here the kingdom
+  shelved its light, like books." / "One lamp in the ledger never went out." / "On the darkest nights, it still moves
+  below." Both new-lake films are built once their lakes' new looks are merged.
+
 ## Still open
 
 - H14: the designer's unfinished playtest note, "The camera angle when unlocking the ...". The Bell Pool reveal reuses the existing mist-lift camera until this is answered.

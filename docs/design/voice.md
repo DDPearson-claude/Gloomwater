@@ -5,7 +5,7 @@
 - **The voice is the ten-step guide.** A friendly narrator tells you what to press and what will happen, in short, plain sentences. Everything else is left out.
 - **Measured:** about 10 words a sentence, never more than 25. Nine words in ten have one syllable. No semicolons, dashes or symbols.
 - **Eight rules** follow. Every line in the game should pass all eight.
-- **Characters keep a little personality.** Murk is dry and brief. Hob is warm and forgetful, but his clue is always plain. **Mystery** comes from what is left out and from real animal detail, never from fancy words. Her water gets plain text with no landmarks.
+- **Characters speak like the guide.** The designer's ruling (28 November 2026): every character line reads like the guide boxes, in friendly, plain, complete sentences that flow, never short, sharp fragments. Murk is kind and helpful, a shopkeeper who explains. Hob, Burr and the Scrivener keep their warmth and their habits, but in the same full sentences, and a clue is always plain. **Mystery** comes from what is left out and from real animal detail, never from fancy words. Her water gets plain text with no landmarks.
 - **Mossmere has about 470 strings (2,900 words)** a player can read. Most are close already. Three groups are furthest away: fish lore and hints, the Odds sheet, and the title and new-game screens, which still talk about the old survival game.
 - **The copy pass:** seven small reviews. Wrong facts come first, then the first hour, and the title screens come last. The four decisions at the end are approved.
 
@@ -45,8 +45,8 @@ All text is in the narrator's voice unless a character says it. A character may 
 | Kind of text | How it sits in the voice |
 |---|---|
 | Guide, tips, labels | Narrator. Labels use sentence case ("Got it", "Skip the guide"), one to three words |
-| Murk | Dry, clipped shopkeeper. Fragments are fine. One or two sentences, ending on a pointer: "Small ones make good bait. Press and hold “Let go”." |
-| Hob (new) | Warm, forgetful old angler. First person, past tense. He may trail off once in a line, but never on the clue. For example: "I had something on once. Huge, it was. Out in the deep water, I think. Never saw it." |
+| Murk | A kind shopkeeper who speaks like the guide: full, friendly sentences that flow, never fragments or clipped orders. One to three sentences, ending on what to do next: "Here are your clams for the catch. You can spend them on new gear here whenever you like." |
+| Hob, Burr, the Scrivener | Each keeps a warm character of their own (Hob forgetful, Burr slow and kind, the Scrivener precise), but speaks in full, friendly sentences like the guide, never fragments. The clue is always plain. For example: "I had something big on my line once, out in the deep water, I think, but I never saw what it was." |
 | Fish lore | Narrator, one or two sentences about the real animal: its look, its habit, its size. One small touch of the drowned kingdom is fine, and so is a dry joke ("It looks like a chub. Nobody has checked.") |
 | Hints and clues | Narrator, in whole sentences: where, when, on what. No "Sign:" shorthand. Never more than the clue knows |
 | Places | One sentence about what you can see. **Her water gets no landmark** and no "you can see her" |
