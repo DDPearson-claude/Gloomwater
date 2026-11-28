@@ -585,3 +585,56 @@ on from evening 17's save), with no game errors. It landed her on evening 20.
   best, under her cap of 0.5. Projected from the run: a keen player lands her about evening 20.
 - **The full suite after the words pass:** every scenario in `tools/scenarios.mjs`, 174 of 174, with `--jobs 3` and
   `GW_SLOW=4`, in 7,393 s; the smoke test passes. The checklist's ticks in `sporewood-100.md` rest on these.
+
+## Sporewood's third visitor, Root Keel III and a count of the words, built 28 November 2026
+
+Part of the parity work the designer said yes to (Sporewood against Mossmere). Gaps filled: a third visitor (Mossmere
+has three, Sporewood had two) and a third keel step (Mossmere has three, Sporewood had two); and the words counted.
+
+- **A third visitor, Glasswater's Glassgill Perch.** A perch you can nearly see through, it hides in the sunken glass of
+  Burr's glasshouses: of Glasswater's fish it suits Sporewood best, and it is a first look at the glass lake, as the
+  Nightbloom Carp is Mossmere's first look at Sporewood. Passed over: the Prism Minnow (a shoal of open water), the
+  Mirror Pike (a big hunter of open water), the Glassblown Puffer (its beak would make a sixth crusher in the hunt's
+  line-up), the Chime Jelly (Sporewood has its jelly), the Shardspine Eel (and its two eels), the Blind Scrivener (and
+  its angler) and the Glass Sovereign (Glasswater's legend).
+  - **A place rule, as the brook's guests come:** the Drowned Greenhouse, once found, takes it into its own mix by day
+    only (`wo.places.drowned_greenhouse.guests`), so no notebook brings it. By the game's own roll there by day: 25.4%
+    of the bites on Amber Larvae (its best), 1.0% on Spore Cake, 2.2% on Cut Strip, and every take on the Spore Moth
+    (nothing else takes it there by day). None at dusk or at night (the piranha's hours), nowhere else, never in
+    Mossmere.
+  - **Its record stays Glasswater's** (zone `glasswater`), as the Candlefin Koi's stays Mossmere's: it is off
+    Sporewood's list, catch seal, orders and "every fish named", and shows in Sporewood's guests row once caught. Common
+    in its own record, it sells at Sporewood's prices: 12 clams at an ordinary size.
+  - **Its words:** its lore (its old line had its heart beat slower while you watch) "It is a perch you can nearly see
+    through, bones and all. Its gill covers are as clear as glass, so its red gills show."; its Journal hint "It bites
+    only in the Drowned Greenhouse, by day. Amber Larvae suits it best." and, once caught, "Only in the Drowned
+    Greenhouse, by day."; Murk at its first sale, "A Glasswater perch, in the old glass. They hide there by day."
+  - **Its look:** an ink drawing as glass in the Journal and on its card (spine, ribs, swim bladder, red gill arches),
+    and a see-through 3D model and field-guide portrait with its spine, ribs and red gills. Tags: "still" on the Drift
+    Float, "wary" of both leaders, a "quick" nibbler on the Burl Hook.
+  - Gaps filled: a place may take a guest of another lake (`guests`: its lights and its weight against an own fish);
+    such a guest shows in the guests row once caught, and has the lake's Journal hint when its own record has none.
+- **Root Keel III.** Each raft part's steps, by its prices, names and drawing: Mossmere's oars 2, keel 3, lantern 2;
+  Sporewood's oars 2, keel 2 (now 3), lantern 2. Neither lake's lantern has a hidden step: its prices, names, glass
+  and frame all stop at II. Mossmere's Keel III is priced (6,000 on the shelf), named and drawn but never sold: its
+  shelf opens with a fourth water, which no build has.
+  - **On Murk's shelf** once Root Keel II is owned, at 15,600: 2.6 times Mossmere's Keel III, as Sporewood's earnings
+    run about 2.6 times Mossmere's for a keen player (about 75 of a keen player's evenings, as Keel III would be in
+    Mossmere).
+  - **Its effect is Keel III's:** both lakes' keels read one table, bigger fish by 0.1 a step, 0.3 at III.
+  - **Its look**, in root, iron and brass as Root Keel I and II: the third step's brass bow rails and ring, which the
+    drawing had already, and now two knees of root that curl up at the stern corners, strapped in iron and capped in
+    brass, in the fishing camera's view.
+- **The words, counted** (the table is in `sporewood-100.md`, "Words"): 216 strings and 2,365 words in Sporewood
+  against 239 and 2,814 in Mossmere, 0.84 of its words. Under three quarters: places and finds (0.46; the finds,
+  which another job is adding) and hints and guides (0.55; Mossmere's first-play guide, which only the first lake
+  shows). No lines were written for them.
+- **Earnings**, by the seeded probe of the Greenhouse's build (60 evenings a kit and plan), before and after. A keen
+  player on the template study's spots: starter 205 and 188 (a second run 182 and 182), middle 473 and 511, top 1,512
+  and 1,413. All evening at the Greenhouse: starter 134 and 159 (a second run 154 and 136), middle 382 and 381, top
+  963 and 938. On Amber Larvae there by day: starter 103 and 113, middle 295 and 308. The keen spots never see the
+  perch, so their change is the probe's own noise (the same page gave 205 and 182). Nothing was set to hold them.
+- **Mossmere is unchanged:** its raft look, guest bite (the Sounding Lead, the leaders, Hob's Lamp) and nine "lake kits"
+  checks, with Sporewood's seven guest, Greenhouse and new fish checks, pass before and after with the same results
+  (20 of 20). Three new: the perch only by its rule, the perch caught and in the guests row, and Root Keel III sold,
+  fitted, drawn and pulling as Keel III.

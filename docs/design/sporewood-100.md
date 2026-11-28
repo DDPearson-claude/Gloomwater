@@ -31,6 +31,7 @@ nothing beforehand, playing a timed session.
 | ☑  | The rig parts arrive one a tally  | The Burl Hook, the Brass Trace and the Mossthread Snood come by their beats, at 150 and 230 ("tackle arrival in Sporewood")                           |
 | ☑  | Each part does what its line says | The leaders shift bites and Grip by their tags; the Burl Hook sets self-setters and costs nibblers ("Sporewood's leaders", "Burl Hook")               |
 | ☑  | Practice orders post and fill     | Its board posts only its own parts' orders, filled only the stated way ("practice orders in Sporewood")                                               |
+| ☑  | The raft has Mossmere's steps     | Oars 2, keel 3 and lantern 2 in both lakes: Root Keel III is sold at 15,600, fitted, drawn and pulls as Keel III ("Root Keel III")                    |
 | ☑  | The rig picture is Sporewood's    | Its Depth part offers the Cork and Drift Floats, the leaders and the hook draw, and every tray reaches its end ("rig picture in Sporewood")           |
 | ☐   | The Mothsilk is a fair saving-up  | You accept the evening a keen player can buy it (the script: see decisions.md), or change what it costs or what it takes to land her                  |
 | ☐   | The rig is clear to testers       | After one look, testers can say what each part does and which one broke                                                                               |
@@ -53,6 +54,7 @@ nothing beforehand, playing a timed session.
 | ☑  | The lake's list has 12              | The three that came back each bite in a niche of their own and their hints are true ("Sporewood's list of 12")                       |
 | ☑  | The local kinds keep to their homes | Each takes 1 in 4 of its base fish's bites in its one home and changes no count ("local kinds in Sporewood")                         |
 | ☑  | The two visitors come as planned    | The Silver Dollar only in the seedfall, the Candlefin Koi only with its notebook ("Seedfall Silver Dollar", "visitor from Mossmere") |
+| ☑  | A third visitor, as in Mossmere     | Glasswater's Glassgill Perch only in the found Greenhouse by day; once caught, in the guests row ("Glassgill Perch")                 |
 | ☑  | The piranha keeps to the Greenhouse | It bites there at dusk and at night only, and is a suspect with its mark ("Razorpane Piranha")                                       |
 | ☑  | Every hint is true                  | Each Sporewood fish's Journal hint says where, when and on what it bites ("sheet in Sporewood", the words pass)                      |
 | ☐   | Earnings feel right                 | You accept the earnings the script measured, evening by evening (decisions.md)                                                       |
@@ -77,3 +79,34 @@ nothing beforehand, playing a timed session.
 | ☐   | Burr looks like the lake's keeper    | You approve Burr at his door, by day and by lamp light                                                                  |
 | ☐   | Her meadow reads as an islet         | Testers who see her rise say "an island" or "a meadow" before they say "a fish"                                         |
 | ☐   | It runs on the handheld              | On the device, the Greenhouse and the set-out spot hold their frame rate on the setting "auto" picks                    |
+
+## Words
+
+Every string a player can see in each lake, by kind, counted by a script from the built game's own tables (its text
+tables, fish records and places) on 28 November 2026, after the Glassgill Perch's lines were added. A string seen in
+both lakes (the notepad's page names, "Got it", the Candlefin Koi's lore) is left out of both. Left out too: the
+drawings' alt texts, gear words (names, shelf lines, the parts' good and cost lines), and the menus and first-play
+tips both lakes share. Every line of the ending counts there, whoever says it; the tale counts as Murk's.
+
+| Kind                            | Mossmere strings | Mossmere words | Sporewood strings | Sporewood words | Sporewood's share of the words |
+| ------------------------------- | ---------------: | -------------: | ----------------: | --------------: | -----------------------------: |
+| Murk's lines                    |               24 |            290 |                31 |             408 |                           1.41 |
+| The character's (Hob's, Burr's) |               11 |            129 |                11 |             142 |                           1.10 |
+| The hunt                        |               40 |            400 |                37 |             345 |                           0.86 |
+| The notepad                     |               43 |            338 |                47 |             346 |                           1.02 |
+| Fish lore and catch lines       |               25 |            505 |                27 |             457 |                           0.90 |
+| Places and finds                |               50 |            288 |                25 |             132 |                       **0.46** |
+| Hints and guides                |               33 |            694 |                27 |             384 |                       **0.55** |
+| The ending                      |               13 |            170 |                11 |             151 |                           0.89 |
+| All                             |              239 |          2,814 |               216 |           2,365 |                           0.84 |
+
+Under three quarters of Mossmere's count (by words; by strings only Places and finds is):
+
+- **Places and finds.** The whole gap is the finds: Mossmere's 17 finds have 40 strings and 234 words, Sporewood's 6
+  have 13 and 63. The places themselves are even (10 strings and 54 words against 12 and 69). Sporewood's finds are
+  being added by another job.
+- **Hints and guides.** The whole gap is the first-play guide (15 boxes, 405 words), which a new game shows on the
+  first lake only; Sporewood has one card of its own for a new lake. The Journal's hints alone are 18 strings and 289
+  words in Mossmere, 26 and 375 in Sporewood.
+
+No new lines were written for these: the designer will decide.

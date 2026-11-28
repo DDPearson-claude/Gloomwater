@@ -9602,6 +9602,354 @@ const SCENARIOS = [
     },
   },
 
+  // ---- Sporewood's third visitor and Root Keel III (parity with Mossmere) ----------------------------------------
+  {
+    name: "Glassgill Perch: Sporewood's third visitor, Glasswater's, bites only in the Drowned Greenhouse once it is found, by day, best on Amber Larvae, a little on Spore Cake, and every moth take there; never at dusk or at night, elsewhere in Sporewood or in Mossmere; its record stays Glasswater's",
+    fixture: "sporewood-crossed",
+    debug: true,
+    timeoutMs: 600_000,
+    editSave(save) {
+      const loop = save.meta.loop;
+      loop.lures = [...new Set([...loop.lures, "spore_moth", "ember_minnow"])];
+      loop.bait.sporewood = { ...loop.bait.sporewood, spore_cake: 20, amber_larvae: 20, cut_strip: 20 };
+    },
+    async run(session, { page, browser }) {
+      await session.sail(SLOW_SAIL);
+      const r = await session.eval((id) => {
+        const g = window.__gw,
+          D = g.data,
+          d = g.debug,
+          loop = g.progression.loop,
+          GH = "drowned_greenhouse",
+          share = (light, place, rig) => {
+            d.setPhase(light);
+            if (rig.bait) loop.fit("lure", null), loop.fit("bait", rig.bait);
+            else loop.fit("lure", rig.lure);
+            if (!place) g.player.teleport({ x: 20, z: 30 }, 0);
+            const roll = d.fishPoolRoll(1, { place, bait: rig.bait ?? null });
+            return roll.mist ? "mist" : +(roll.shares?.[id] ?? 0).toFixed(4);
+          },
+          larvae = { lure: null, bait: "amber_larvae" },
+          cake = { lure: null, bait: "spore_cake" },
+          cut = { lure: null, bait: "cut_strip" },
+          moth = { lure: "spore_moth" };
+        // Unfound, its water is lost in the mist.
+        const out = { unfound: share("calm", GH, larvae) };
+        // Found, as sailing in finds it (the chart, the lift and the revealed list).
+        const s = loop.state();
+        for (const list of [s.maps.places, s.places.revealed]) list.includes(GH) || list.push(GH);
+        loop.markLifted(GH);
+        Object.assign(out, {
+          dayLarvae: share("calm", GH, larvae),
+          dayCake: share("calm", GH, cake),
+          dayCut: share("calm", GH, cut),
+          dayMoth: share("calm", GH, moth),
+          duskLarvae: share("dusk", GH, larvae),
+          nightLarvae: share("gloomtide", GH, larvae),
+          duskMoth: share("dusk", GH, moth),
+          lullaby: share("calm", "lullaby", larvae),
+          harp: share("calm", "gill_harp", larvae),
+          open: share("calm", null, larvae),
+          rule: D.LOOP.places[GH].guests?.[id] ?? null,
+          guests: D.LOOP.guests.sporewood.slice(),
+          record: (({ zone, guestOf, visitor, rarity }) => ({
+            zone,
+            guestOf: guestOf ?? null,
+            visitor: visitor ?? null,
+            rarity,
+          }))(D.SPECIES_BY_ID[id]),
+          list: loop.listCount("sporewood"),
+          price: loop.priceOf({ speciesId: id, z: 0 }),
+        });
+        loop.fit("lure", null), loop.fit("bait", "spore_cake");
+        return out;
+      }, PERCH);
+      check(r.unfound === "mist", `in the unfound Greenhouse: ${JSON.stringify(r)}`);
+      check(
+        r.dayLarvae >= 0.15 && r.dayLarvae <= 0.35 && r.dayCake > 0 && r.dayCake < 0.03 && r.dayMoth === 1,
+        `its niche by day: ${JSON.stringify(r)}`,
+      );
+      check(r.dayCut > 0 && r.dayCut < r.dayLarvae, `on Cut Strip: ${JSON.stringify(r)}`);
+      check(
+        [r.duskLarvae, r.nightLarvae, r.duskMoth, r.lullaby, r.harp, r.open].every((x) => x === 0),
+        `it bites out of its niche: ${JSON.stringify(r)}`,
+      );
+      check(
+        sameJson(r.rule, { lights: ["day"], weight: 0.7 }) && r.guests.includes(PERCH),
+        `its rule: ${JSON.stringify(r)}`,
+      );
+      check(sameJson(r.record, PERCH_RECORD), `its own record: ${JSON.stringify(r.record)}`);
+      check(r.list.need === 12 && r.price > 0, `the lake's list or its price: ${JSON.stringify(r)}`);
+      // The game's own roll by day in the Greenhouse on Amber Larvae, cast after cast, until it bites.
+      const casts = await session.eval((id) => {
+        const g = window.__gw,
+          d = g.debug;
+        g.progression.loop.fit("bait", "amber_larvae");
+        d.setPhase("calm");
+        d.fishSeed(31);
+        for (let n = 1; n <= 200; n++)
+          if (d.fishPoolRoll(1, { place: "drowned_greenhouse", bait: "amber_larvae" })?.counts?.[id])
+            return n;
+        return null;
+      }, PERCH);
+      check(casts != null, "the Glassgill Perch never bit in 200 casts in the Greenhouse on Amber Larvae");
+      // Mossmere: no place there has a guest of this kind, and no Glassgill Perch bites by day on worms anywhere.
+      const moss = await GameSession.open(browser, {
+        page,
+        save: JSON.stringify(readFixture("legend-sold")),
+        debug: true,
+        viewport: VIEWPORT,
+      });
+      let m;
+      try {
+        await moss.boot();
+        await moss.sail();
+        m = await moss.eval((id) => {
+          const g = window.__gw,
+            d = g.debug,
+            L = g.data.LOOP,
+            out = {
+              guests: Object.keys(L.places).filter(
+                (p) => L.places[p].water === "mossmere" && L.places[p].guests,
+              ),
+            };
+          d.setPhase("calm");
+          for (const place of [null, "lily_maze", "under_the_span", "veilback_brook"]) {
+            if (!place) g.player.teleport({ x: 20, z: 30 }, 0);
+            const roll = d.fishPoolRoll(0, { place, bait: "mireworm" });
+            out[place || "open"] = roll?.mist ? "mist" : (roll?.shares?.[id] ?? 0);
+          }
+          return out;
+        }, PERCH);
+        check(
+          !m.guests.length &&
+            ["open", "lily_maze", "under_the_span", "veilback_brook"].every(
+              (k) => m[k] === 0 || m[k] === "mist",
+            ),
+          `a Glassgill Perch in Mossmere: ${JSON.stringify(m)}`,
+        );
+      } finally {
+        await moss.close();
+      }
+      return `by day in the Greenhouse ${(100 * r.dayLarvae).toFixed(1)}% on Amber Larvae, ${(100 * r.dayCake).toFixed(1)}% on Spore Cake, ${(100 * r.dayCut).toFixed(1)}% on Cut Strip, every Spore Moth take; first bite on cast ${casts}; sells for ${r.price} at z 0; none at dusk, at night, elsewhere or in Mossmere`;
+    },
+  },
+  {
+    name: "Glassgill Perch: caught, it sells, stays off the lake's list and the catch seal, shows in Sporewood's guests row with no book, its Journal entry says where and when it comes, its card draws it as glass, the field guide has its entry and portrait, and Murk has a line at its first sale",
+    fixture: "sporewood-crossed",
+    debug: true,
+    timeoutMs: 600_000,
+    editSave(save) {
+      const loop = save.meta.loop;
+      for (const list of [loop.maps.places, loop.lifted, loop.places.revealed])
+        list.includes("drowned_greenhouse") || list.push("drowned_greenhouse");
+    },
+    async run(session) {
+      await session.toHome();
+      const before = await session.eval(() => ({
+        list: window.__gw.progression.loop.listCount("sporewood"),
+        seals: JSON.stringify(window.__gw.progression.loop.seals()),
+      }));
+      await session.sail(SLOW_SAIL);
+      await session.eval(() => {
+        const g = window.__gw;
+        g.player.teleport({ x: 52, z: -25 }, 0);
+        g.debug.setPhase("calm");
+      });
+      // Its price on Sporewood's water, as the catch card and the tally pay it.
+      const price = await session.eval(
+        (id) => window.__gw.progression.loop.priceOf({ speciesId: id, z: 0 }),
+        PERCH,
+      );
+      // Its catch card: its name and its ink drawing, drawn from its record's glass skin (spine, ribs, gills).
+      await session.eval((id) => window.__gw.debug.instantCatch(id, { z: 0 }), PERCH);
+      await session.waitFor("its catch card", 30_000, () => !!document.querySelector(".gw-cc-keep"));
+      await session.pause(1200);
+      const card = await session.eval((id) => {
+        const modal = document.querySelector(".gw-modal.gw-in");
+        return {
+          text: modal?.textContent.replace(/\s+/g, " ") ?? "",
+          art: [...(modal?.querySelectorAll("canvas.gw-fish-ink") ?? [])].some((c) => c.width > 0),
+          skin: window.__gw.data.SPECIES_BY_ID[id].model?.skin ?? null,
+        };
+      }, PERCH);
+      check(
+        card.text.includes("Glassgill Perch") && card.art && card.skin === "glass",
+        `its card: ${JSON.stringify(card).slice(0, 300)}`,
+      );
+      await session.clickButton(/^\d?Keep\b/);
+      await session.pause(600);
+      await session.closeGuides(4000);
+      const tally = await session.goHomeAndTally();
+      const after = await session.eval(() => ({
+        list: window.__gw.progression.loop.listCount("sporewood"),
+        seals: JSON.stringify(window.__gw.progression.loop.seals()),
+        said: window.__gw.progression.loop.state().said?.["at:sporewood:perch"] ?? null,
+        line: window.__gw.data.TEXT_LOOP.murk.at.sporewood.perch,
+      }));
+      check(
+        tally.lastTrip?.total === price && price > 1,
+        `its price: ${price}, the tally ${tally.lastTrip?.total}`,
+      );
+      check(
+        sameJson(after.list, before.list) && after.seals === before.seals,
+        `the list or seal moved: ${JSON.stringify({ before, after })}`,
+      );
+      check(
+        after.said === true && after.line === MURK_PERCH,
+        `Murk's line at its first sale: ${JSON.stringify(after)}`,
+      );
+      await session.closeGuides(4000);
+      await backToJetty(session);
+      await session.eval(() => window.__gw.ui.openJournal({ zone: "sporewood" }));
+      await session.pause(900);
+      const row = await session.eval(() =>
+        [...(document.querySelector("[data-loop=guests]")?.querySelectorAll(".gw-cat-card") ?? [])].map(
+          (c) =>
+            `${c.querySelector(".gw-cat-name")?.textContent.trim()}:${!!c.querySelector(".gw-cat-note")}`,
+        ),
+      );
+      check(sameJson(row, ["Glassgill Perch:false"]), `the guests row: ${JSON.stringify(row)}`);
+      const listed = await session.eval(() =>
+        [...document.querySelectorAll(".gw-cat-list .gw-cat-card")].map(
+          (c) => c.querySelector(".gw-cat-name")?.textContent ?? "",
+        ),
+      );
+      check(!listed.some((n) => n.includes("Glassgill")), `on the lake's list: ${listed}`);
+      await session.eval(() => window.__gw.ui.closeAll());
+      await session.eval((id) => window.__gw.ui.openJournal({ zone: "sporewood", sel: id }), PERCH);
+      await session.waitFor("its page", 10_000, () => !!document.querySelector(".gw-jr-where"));
+      const where = await visibleText(session, ".gw-jr-where");
+      const lore = await visibleText(session, ".gw-modal.gw-in .gw-lore");
+      check(where.startsWith(PERCH_WHERE) && lore === PERCH_LORE, `its Journal page: "${where}" "${lore}"`);
+      await backToJetty(session);
+      // The field guide (the page the Journal opens): its entry, with its lore and portrait, and its 3D model.
+      const guide = await session.eval(
+        ([id, lore]) => {
+          const html = JSON.parse(document.getElementById("gw-spore-guide-template").textContent);
+          const at = html.indexOf(`{"id": "${id}"`),
+            entry = at < 0 ? "" : html.slice(at, html.indexOf("}", at) + 1);
+          return {
+            entry: entry.slice(0, 160),
+            lore: entry.includes(`"lore": "${lore}"`),
+            portrait: /"portrait": "data:image\/webp;base64,[A-Za-z0-9+/=]{2000,}"/.test(entry),
+            model: html.includes(`${id}:{form:'perch'`),
+          };
+        },
+        [PERCH, PERCH_LORE],
+      );
+      check(guide.lore && guide.portrait && guide.model, `its field guide entry: ${JSON.stringify(guide)}`);
+      return `sold for ${price} at z 0, as the tally paid; list ${after.list.have}/${after.list.need} as before; guests row ${row}; "${where}"; card, Murk, field guide`;
+    },
+  },
+  {
+    name: "Root Keel III: in Sporewood, once Root Keel II is owned, Murk's Raft shelf offers Root Keel III at 15,600; bought, it is fitted, the raft draws more on its keel at once and after a reload, and its pull on bigger fish is Keel III's in Mossmere, whose own shelf is as before",
+    fixture: "sporewood-crossed",
+    debug: true,
+    timeoutMs: 600_000,
+    async run(session, { page, browser }) {
+      await session.toHome();
+      const look = (want) =>
+        session.eval(async (want) => {
+          const g = window.__gw;
+          let l = null;
+          for (let t = 0; t < 30; t++) {
+            l = g.actors.raftGear.debug();
+            if (l.keel === want) break;
+            await new Promise((done) => setTimeout(done, 100));
+          }
+          return l;
+        }, want);
+      const keelShelf = () =>
+        session.eval(() =>
+          window.__gw.progression.loop
+            .shelf()
+            .tabs.flatMap((t) => t.items || [])
+            .filter((i) => i.slot === "keel")
+            .map((i) => ({ id: i.id, name: i.name, price: i.price, bought: i.bought })),
+        );
+      const keelBuff = (s) =>
+        s.eval(() => {
+          const b = window.__gw.progression.loop
+            .sheet({})
+            .buffs?.find((x) => x.source?.kind === "raft" && x.source?.id === "keel");
+          return b ? { level: b.source.level, value: b.effect?.value ?? null } : null;
+        });
+      const shelf0 = await keelShelf();
+      await buyAtHome(session, ["keel:1", "keel:2"]);
+      // Murk's shelf shows what was bought until the next visit, as in Mossmere: come back to see the next step.
+      await reloadToHome(session);
+      const two = await look(2);
+      const shelf2 = await keelShelf();
+      check(
+        sameJson(shelf2, [{ id: "keel:3", name: "Root Keel III", price: ROOT_KEEL_III, bought: false }]),
+        `the shelf after Root Keel II: ${JSON.stringify({ shelf0, shelf2 })}`,
+      );
+      const buff2 = await keelBuff(session);
+      const bought = await session.eval((price) => {
+        const loop = window.__gw.progression.loop;
+        window.__gw.debug.loop.giveClams(price);
+        const before = loop.state().clams;
+        const ok = loop.buy("keel:3")?.ok === true;
+        return { ok, paid: before - loop.state().clams, keel: loop.state().raft.keel };
+      }, ROOT_KEEL_III);
+      check(
+        bought.ok && bought.paid === ROOT_KEEL_III && bought.keel === 3,
+        `buying it: ${JSON.stringify(bought)}`,
+      );
+      const three = await look(3);
+      check(three.keel === 3 && three.parts > two.parts, `the raft draws ${JSON.stringify({ two, three })}`);
+      const shelf3 = await keelShelf();
+      check(
+        sameJson(shelf3, [{ id: "keel:3", name: "Root Keel III", price: ROOT_KEEL_III, bought: true }]),
+        `the shelf once bought: ${JSON.stringify(shelf3)}`,
+      );
+      const buff3 = await keelBuff(session);
+      await reloadToHome(session);
+      const kept = await look(3);
+      check(
+        kept.keel === 3 && kept.parts === three.parts,
+        `after a reload the raft draws ${JSON.stringify(kept)}`,
+      );
+      // Mossmere with Keel III (written into the save, as its fourth-tier shelf never offers it): the same pull.
+      const save = readFixture("legend-sold");
+      save.meta.loop.raft = { ...(save.meta.loop.raft || {}), keel: 3 };
+      const moss = await GameSession.open(browser, {
+        page,
+        save: JSON.stringify(save),
+        debug: true,
+        viewport: VIEWPORT,
+      });
+      let mb, mshelf;
+      try {
+        await moss.boot();
+        await moss.toHome();
+        mb = await keelBuff(moss);
+        mshelf = await moss.eval(() =>
+          window.__gw.progression.loop
+            .shelf()
+            .tabs.flatMap((t) => t.items || [])
+            .filter((i) => i.slot === "keel")
+            .map((i) => ({ id: i.id, name: i.name, price: i.price, bought: i.bought })),
+        );
+      } finally {
+        await moss.close();
+      }
+      check(
+        buff3?.level === 3 &&
+          mb?.level === 3 &&
+          near(buff3.value, mb.value, 1e-9) &&
+          buff3.value > buff2.value,
+        `the keel's pull: Sporewood ${JSON.stringify({ buff2, buff3 })}, Mossmere ${JSON.stringify(mb)}`,
+      );
+      check(
+        sameJson(mshelf, [{ id: "keel:3", name: "Keel III", price: 6000, bought: true }]) ||
+          !mshelf.some((i) => i.id === "keel:3" && !i.bought),
+        `Mossmere's keel shelf: ${JSON.stringify(mshelf)}`,
+      );
+      return `shelf ${JSON.stringify(shelf0)} -> Root Keel III at ${ROOT_KEEL_III}; keel parts ${two.parts} -> ${three.parts} tris, kept after a reload; pull ${buff2.value} -> ${buff3.value}, Mossmere's Keel III ${mb.value}; Mossmere's shelf ${JSON.stringify(mshelf)}`;
+    },
+  },
   {
     name: "Sporewood's new fish: old saves load unchanged: the lake lists, the Journal, the finds and the kit are as they were, and no new fish is in them",
     fixture: "sporewood-crossed",
@@ -14287,6 +14635,15 @@ const DOLLAR_WHERE = "Only at the seedfall, along the spore drift and at its edd
 // The Pond-Keeper's Notebook's lines, and the Candlefin Koi's own record as Mossmere has always had it.
 const KOI_NOTEBOOK_LINES = ["Candlefin Koi bite among the lily rafts by day and at dusk."];
 const KOI_MOSSMERE_RECORD = { zone: "mossmere", guestOf: null, depth: [0, 1] };
+// Sporewood's third visitor, Glasswater's Glassgill Perch at the Drowned Greenhouse: its own record (Glasswater's,
+// as the Koi's stays Mossmere's), its Journal lines, Murk's line at its first sale; and Root Keel III's shelf price.
+const PERCH = "glassgill_perch";
+const PERCH_RECORD = { zone: "glasswater", guestOf: null, visitor: null, rarity: "common" };
+const PERCH_WHERE = "Only in the Drowned Greenhouse, by day.";
+const PERCH_LORE =
+  "It is a perch you can nearly see through, bones and all. Its gill covers are as clear as glass, so its red gills show.";
+const MURK_PERCH = "A Glasswater perch, in the old glass. They hide there by day.";
+const ROOT_KEEL_III = 15600;
 
 // ---- the runner -----------------------------------------------------------------------------------------
 

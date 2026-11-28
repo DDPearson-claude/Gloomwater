@@ -49555,9 +49555,15 @@ function ute(
     m = [],
     g = null,
     p = 0,
-    w = d?.only === !0 ? new Set([...(d.own || []), ...Object.keys(d.draws || {})]) : null;
+    // A place's guests (wo.places[id].guests: Sporewood's Glassgill Perch at the Drowned Greenhouse) are fish of
+    // another lake that join its own mix, each only in its `lights`, at its `weight` of an own fish's draw.
+    guests = d?.only === !0 && d.guests ? d.guests : null,
+    w =
+      d?.only === !0
+        ? new Set([...(d.own || []), ...Object.keys(d.draws || {}), ...Object.keys(guests || {})])
+        : null;
   if (w)
-    for (let v of d.own || []) {
+    for (let v of [...(d.own || []), ...Object.keys(guests || {})]) {
       let b = (Array.isArray(e) ? e : []).find((L) => L?.id === v);
       b && !u.includes(b) && u.push(b);
     }
@@ -49569,7 +49575,10 @@ function ute(
     }
     if (!ek(v).includes(i)) continue;
     let b;
-    if (w && (d.own || []).includes(v.id)) b = (l.rare ?? 6) * r.kept.weight * r.kept.live;
+    if (guests?.[v.id]) {
+      if (!Sr(guests[v.id].lights).includes(i)) continue;
+      b = (l.rare ?? 6) * r.kept.weight * r.kept.live * ka(guests[v.id].weight, 1);
+    } else if (w && (d.own || []).includes(v.id)) b = (l.rare ?? 6) * r.kept.weight * r.kept.live;
     else if (v.place) {
       if (!d || v.place !== d.id) continue;
       b = (l.rare ?? 6) * r.kept.weight * r.kept.live;
@@ -49998,7 +50007,10 @@ wo.leftOut = { sporewood: [] };
       },
       raft: {
         oars: { prices: [100, 500], with: [2, 2] },
-        keel: { prices: [200, 900], with: [2, 2] },
+        // Root Keel III (parity with Mossmere's three keel steps): Keel III's effect (the keel's favour, by level),
+        // at 2.6 times Mossmere's Keel III (3,000, so 6,000 on the shelf), as Sporewood's earnings run about 2.6
+        // times Mossmere's for a keen player: 15,600 on the shelf. Sold here, once Root Keel II is owned.
+        keel: { prices: [200, 900, 7800], with: [2, 2, 2] },
         lantern: { prices: [200, 800], with: [2, 2] },
       },
     },
@@ -50069,7 +50081,7 @@ Object.assign(Ca.gearItems, {
 Ca.gearNamesAt = {
   sporewood: {
     oars: ["Capleaf Oars I", "Capleaf Oars II"],
-    keel: ["Root Keel I", "Root Keel II"],
+    keel: ["Root Keel I", "Root Keel II", "Root Keel III"],
     lantern: ["Glowcap Lantern I", "Glowcap Lantern II"],
   },
 };
@@ -51309,6 +51321,54 @@ Object.assign(Ca.murk.at.sporewood, {
 });
 // Which of Murk's lines (above) each guest's first sale brings.
 wo.guestSold = { sporewood: { seedfall_silver_dollar: "dollar", candlefin_koi: "koi" } };
+// ---- Sporewood's third visitor: Glasswater's Glassgill Perch at the Drowned Greenhouse (parity with Mossmere) --------
+// Mossmere has three guests and Sporewood had two, so a third comes as Mossmere's brook guests come: a place's own
+// water brings it, as Veilback Brook brings Glasswater's Rosefleck Trout and Rainglass Darter. Of Glasswater's fish it
+// suits Sporewood best: a perch you can nearly see through, it hides in the sunken glass of Burr's old glasshouses, a
+// first look at the glass lake to come, as the Nightbloom Carp is Mossmere's first look at Sporewood. (Passed over:
+// the Prism Minnow, a shoal of open water, and the Mirror Pike, a big hunter of open water; the Glassblown Puffer's
+// beak would make it a sixth crusher in the hunt's line-up.) It bites in the glasshouses' aisle by day only (the
+// Razorpane Piranha has the dusk and the night there), best on Amber Larvae, as a guest of the place's own mix
+// (wo.places[id].guests, read where the pool is made). Its record stays Glasswater's own (zone "glasswater"), as the
+// Candlefin Koi's stays Mossmere's: it is off Sporewood's list, catch seal, orders and "every fish named", sells at
+// Sporewood's prices, and shows in Sporewood's guests row once caught, with no book (no notebook brings it).
+wo.places.drowned_greenhouse.guests = { glassgill_perch: { lights: ["day"], weight: 0.7 } };
+wo.guests.sporewood.push("glassgill_perch");
+// Its hook-table row in Sporewood's bait order: an eater of larvae, small insects and worms (as real glassfish are)
+// takes Amber Larvae best, a moth on the top and the Gate-Guard's Button well, and Spore Cake, Cut Strip and the
+// Ember Minnow a little; never a seed, a jig, a big fly, the puffers' twirl or a bare hook.
+bs.sporewood.hook.guests.glassgill_perch = {
+  bare: 0,
+  spore_cake: 1,
+  amber_larvae: 3,
+  cut_strip: 1,
+  spore_moth: 2,
+  ember_minnow: 1,
+  root_jig: 0,
+  sporelamp_fly: 0,
+  seedpod_twirl: 0,
+  guard_button: 2,
+  capseed: 0,
+};
+// It keeps to the still water among the glass ("still" on the Drift Float), it is shy of a heavy leader ("wary"), and
+// it nibbles as perch do ("quick" on the Burl Hook).
+Object.assign(bs.sporewood.drift, { glassgill_perch: "still" });
+Object.assign(bs.sporewood.hookSet, { glassgill_perch: "quick" });
+Object.assign(bs.sporewood.leader, { glassgill_perch: { brass_trace: "wary", mossthread_snood: "wary" } });
+// Its lore on its own record (the old line had its heart slow down while you watch), and its look in the Journal's
+// and the catch card's ink drawing: a glass skin, its bones showing, and red gills behind clear covers (`skin`).
+Pf.glassgill_perch &&
+  Object.assign(Pf.glassgill_perch, {
+    lore: "It is a perch you can nearly see through, bones and all. Its gill covers are as clear as glass, so its red gills show.",
+    model: { ...Pf.glassgill_perch.model, skin: "glass", gills: "red" },
+  });
+// Its hint on Sporewood's Journal page, and its line there once caught (its own record keeps Glasswater's hours).
+Ca.log.hints.sporewood.glassgill_perch =
+  "It bites only in the Drowned Greenhouse, by day. Amber Larvae suits it best.";
+Ca.placeGuest = { where: { glassgill_perch: "Only in the Drowned Greenhouse, by day." } };
+// Murk, the first time one is sold in Sporewood (said once, at the tally).
+Ca.murk.at.sporewood.perch = "A Glasswater perch, in the old glass. They hide there by day.";
+wo.guestSold.sporewood.glassgill_perch = "perch";
 Ca.tackle.screen = { rod: "Rod", line: "Line", reel: "Reel", done: "Done", hold: "Adds {n} Grip." };
 var Jr = ds.size;
 function ak(e, t = null) {
@@ -93927,6 +93987,21 @@ Object.assign(merePortraits, {
     speed: 5.6,
   },
 });
+// Sporewood's third visitor, Glasswater's Glassgill Perch: a perch you can nearly see through ("glassgill"): a pale
+// glass coat, its spine and ribs showing as the Netcloud Fry's do, and red gills behind clear covers.
+Object.assign(merePortraits, {
+  glassgill_perch: {
+    form: "perch",
+    w: 0.098,
+    h: 0.138,
+    coat: ["7f93a6", "b9cad6", "e9f0f2", "a3b5c2", "dbe6ec", "4f5f6c"],
+    dorsal: [0.18, 0.35, 0.112],
+    tail: [0.13, 0.06],
+    eye: 0.03,
+    mark: "glassgill",
+    speed: 5.2,
+  },
+});
 
 function buildMerePortrait(id) {
   const spec = merePortraits[id],
@@ -94309,7 +94384,9 @@ function buildMerePortrait(id) {
       );
     // Small overlapping scale edges disappear into the smooth skin of the face.
     const scaled =
-      !["netglass", "cinder", "silt", "festival", "lanterncap", "mirror", "sporebelly"].includes(mark) &&
+      !["netglass", "glassgill", "cinder", "silt", "festival", "lanterncap", "mirror", "sporebelly"].includes(
+        mark,
+      ) &&
       !serpent &&
       form !== "shovel" &&
       mark !== "bloom";
@@ -95113,6 +95190,26 @@ function buildMerePortrait(id) {
           limb(detail, [p, q], 0.0042, 0.0003, side, cream, 3, 4);
         }
     }
+    if (mark === "glassgill") {
+      // The Glassgill Perch: its red gills show through the clear gill cover: a pink flush, and four arches curved
+      // as the cover's edge is, each thick in the middle and fine at its ends.
+      flankPatch(0.316, -0.08, s, 0.026, 0.5, color("c98c86"), "oval", mix(color("c98c86"), side, 0.7));
+      for (let j = 0; j < 4; j++) {
+        const z0 = 0.297 + 0.012 * j,
+          at = (k) => flank(z0 + 0.04 * k * k, k - 0.08, s, 0.0026);
+        for (const end of [-0.5, 0.42])
+          limb(
+            detail,
+            [0, 0.35, 0.7, 1].map((u) => at(end * u)),
+            0.0052,
+            0.0014,
+            color(j % 2 ? "a32c2c" : "c2403a"),
+            color("d26a5e"),
+            10,
+            5,
+          );
+      }
+    }
     if (mark === "plumgill")
       flankPatch(0.312, -0.08, s, 0.028, 0.46, color("6b3a50"), "oval", mix(side, color("6b3a50"), 0.55));
     if (mark === "hushcap") {
@@ -95152,8 +95249,9 @@ function buildMerePortrait(id) {
     }
   }
   function sporeFinish() {
-    if (mark === "netglass") {
-      const bone = color("d1ba91");
+    // The Netcloud Fry's spine and ribs, seen through its clear body; the Glassgill Perch's are paler.
+    if (mark === "netglass" || mark === "glassgill") {
+      const bone = color(mark === "glassgill" ? "dfe4de" : "d1ba91");
       limb(
         detail,
         [vec(0, 0.006, -0.307), vec(0, 0.012, -0.12), vec(0, 0.018, 0.11), vec(0, 0.01, 0.31)],
@@ -96025,8 +96123,8 @@ function buildMerePortrait(id) {
     opts: {
       vertexBody: true,
       merePortrait: true,
-      translucent: mark === "netglass",
-      opacity: mark === "netglass" ? 0.44 : 1,
+      translucent: mark === "netglass" || mark === "glassgill",
+      opacity: mark === "netglass" ? 0.44 : mark === "glassgill" ? 0.5 : 1,
       glowScale: 0,
       glowCol:
         ["cinder", "strings", "lanterncap", "festival", "meadow"].includes(mark) || spec.lamps
@@ -99227,6 +99325,20 @@ function wickwrightGear({ oars = 0, keel = 0, lantern = 0, water = null } = {}) 
       );
     }
     add(Wn(new aa(0.082, 0.014, 5, 18), { p: [0, js + 0.185, 1.41] }), brass);
+    // Root Keel III (parity with Mossmere's Keel III, whose brass shows on the hull's corners): the root rails end in
+    // two knees of root that curl up at the stern corners, in the fishing camera's view, each bound with an iron
+    // strap and capped in brass, as the rails are strapped at Root Keel II.
+    for (const s of [-1, 1]) {
+      const knee = [
+        [s * 0.9, js + 0.02, -0.98],
+        [s * 0.99, js + 0.12, -1.1],
+        [s * 0.98, js + 0.27, -1.15],
+        [s * 0.9, js + 0.34, -1.1],
+      ];
+      rod(knee, 0.034, 0x6d6255);
+      add(Wn(new Xn(0.04, 0.04, 0.035, 8), { p: [s * 0.985, js + 0.15, -1.12], r: [0.5, 0, s * 0.3] }), iron);
+      add(Co(0.04, 0.034, 0.04, [s * 0.9, js + 0.35, -1.1], 8, 5), brass);
+    }
   }
   if (keel > 0 && !spore) parts.push(...mossmereKeel(keel));
   if (lantern > 0) {
@@ -117037,13 +117149,14 @@ function Ole(e, t, n) {
         note: Ile(t, r),
       }))
       // A guest from another lake that keeps its home record there (Sporewood's Candlefin Koi, often caught at
-      // home) shows here once its notebook is found.
+      // home) shows here once its notebook is found; one that no notebook brings (Sporewood's Glassgill Perch, at
+      // the Drowned Greenhouse) once it is caught.
       .filter((r) =>
         !Ln(r.sp)
           ? !1
           : r.sp.guestOf === n
             ? Ln(o[r.sp.id]) || (r.note && Zl(a, r.note))
-            : r.sp.zone !== n && !!r.note && Zl(a, r.note),
+            : r.sp.zone !== n && (r.note ? Zl(a, r.note) : Ln(o[r.sp.id])),
       )
   );
 }
@@ -159831,7 +159944,20 @@ function nue(e, t, n) {
                 pect: { x: 0.56, len: 0.18 },
                 eye: { x: 0.7, y: -0.1, r: 0.06 },
               }
-            : null;
+            : e === "perch" && n.skin === "glass"
+              ? // Glasswater's Glassgill Perch (Sporewood's third visitor): a perch drawn as glass, its spine, ribs
+                // and swim bladder showing as the Netcloud Fry's do, with red gills behind clear covers (`gills`).
+                {
+                  ...t,
+                  plan: "glass",
+                  glass: !0,
+                  noPattern: !0,
+                  noLateral: !0,
+                  inner: !0,
+                  after: !0,
+                  gills: n.gills,
+                }
+              : null;
 }
 function oue(e, t, n, o) {
   let a = e.createLinearGradient(-0.66, 0, -0.68 - n.tailLen, 0);
@@ -160092,6 +160218,28 @@ function sue(e, t, n, o, a, s, r) {
               d = Ir(t, c, 1) * 0.58;
             e.beginPath(), e.arc(c, d, 0.034, 0, 7), e.fill(), e.stroke();
           }),
+          e.restore()),
+        // Glasswater's Glassgill Perch: four red gill arches behind a clear gill cover, whose edge shows pale.
+        t.gills === "red" &&
+          (e.save(),
+          (e.lineCap = "round"),
+          Array.from({ length: 4 }, (l, i) => {
+            let c = 0.49 + i * 0.03,
+              d = Ir(t, c, -1) * 0.62,
+              f = Ir(t, c, 1) * 0.62;
+            (e.strokeStyle = i % 2 ? "rgba(168,44,46,.95)" : "rgba(204,72,64,.95)"),
+              (e.lineWidth = 3.2 * o),
+              e.beginPath(),
+              e.moveTo(c + 0.012, d),
+              e.quadraticCurveTo(c - 0.035, (d + f) / 2, c + 0.012, f),
+              e.stroke();
+          }),
+          (e.strokeStyle = "rgba(236,242,248,.8)"),
+          (e.lineWidth = 1.6 * o),
+          e.beginPath(),
+          e.moveTo(0.64, Ir(t, 0.64, -1) * 0.78),
+          e.quadraticCurveTo(0.56, 0, 0.64, Ir(t, 0.64, 1) * 0.78),
+          e.stroke(),
           e.restore()));
 }
 function rue(e, t, n, o, a, s) {
@@ -183605,8 +183753,9 @@ function YV(e) {
       // A local kind (wo.localKinds) says its one home first. A home kept to one light already says when.
       local = d().LOOP?.localKinds?.kinds?.[K.id],
       where = local ? d().TEXT_LOOP?.localKinds?.kinds?.[K.id]?.where : null,
-      // The seedfall's guest (wo.seedfallGuest) says when it comes in place of its hours.
-      seedfall = d().TEXT_LOOP?.seedfallGuest?.where?.[K.id];
+      // The seedfall's guest (wo.seedfallGuest) says when it comes in place of its hours, and so does a place's
+      // guest (wo.places[id].guests: Sporewood's Glassgill Perch), whose own record keeps its own lake's hours.
+      seedfall = d().TEXT_LOOP?.seedfallGuest?.where?.[K.id] || d().TEXT_LOOP?.placeGuest?.where?.[K.id];
     where && (lines = local.light ? [where] : [where, ...lines]);
     seedfall && (lines = [seedfall]);
     lines.push(words.feeds?.[speciesFeedsAt(K.id, K.guestOf || K.zone)] || words.feeds?.any || "");
@@ -183617,6 +183766,9 @@ function YV(e) {
   // guest in another lake keeps a hint for each lake (TEXT_LOOP.log.hints).
   function rt(K, we = !1, lake = null) {
     if (K.hint && !we) return (lake && d().TEXT_LOOP?.log?.hints?.[lake]?.[K.id]) || K.hint;
+    // A guest of another lake with no hint of its own (Sporewood's Glassgill Perch) has the lake's hint.
+    let guestHint = lake && K.zone !== lake ? d().TEXT_LOOP?.log?.hints?.[lake]?.[K.id] : null;
+    if (guestHint && !we) return guestHint;
     if (B() && typeof d().loopHours == "function") return journalBitesLine(K);
     let te = [];
     huntWaterOf(K.id)
