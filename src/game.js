@@ -31394,6 +31394,8 @@ function N5(e, t, { names: n = {}, likes: o = null, classWord: a = null } = {}) 
     u = [];
   if (
     (s.slot === "rod" && ba(s.castMax) > 0 && l.cast && u.push(Lh(l.cast, { m: f(s.castMax) })),
+    // A found rod that gives more time to strike says so (Sporewood's Bean-Row Cane; Mossmere's pole has none).
+    s.slot === "rod" && ba(s.hookWindow) > 1 && l.strike && u.push(l.strike),
     s.slot === "reel" && ba(s.playMult) > 0 && l.play && u.push(Lh(l.play, { x: f(s.playMult) })),
     s.slot === "line" &&
       ba(s.waitMult) > 0 &&
@@ -31470,6 +31472,14 @@ function ad(e, t) {
   }
   return o;
 }
+// The tackle find a lake's snags favour more after each miss: the lake's own (wo.finds.tackle.guaranteeAt, Sporewood's
+// Pond-Keeper's Notebook), else Mossmere's `guarantee` (the Veil Angler's Notebook), whose item is of its own lake.
+function findGuarantee(finds, water) {
+  let at = finds?.tackle?.guaranteeAt?.[water];
+  if (mr(at)) return at;
+  let g = finds?.tackle?.guarantee;
+  return mr(g) ? g : null;
+}
 function a1(e, t, n, { exclude: o = [] } = {}) {
   let a = m0(t),
     s = ug(t, n),
@@ -31478,7 +31488,7 @@ function a1(e, t, n, { exclude: o = [] } = {}) {
   let l = mr(e?.loop) ? e.loop : mr(e) && mr(e.finds) ? e : {},
     i = new Set(_f(o)),
     c = mr(a.tackle) ? a.tackle : {},
-    f = mr(c.guarantee) ? c.guarantee : {},
+    f = findGuarantee(a, n) || {},
     u = Math.max(0, Math.floor(ba(l.finds?.tackleMiss?.[n], 0))),
     h = {};
   const available = s.filter((item) => item.kind === "tackle" && !Zl(l, item.id) && !i.has(item.id));
@@ -31531,7 +31541,7 @@ function m7(e, t, n, o) {
     s = xu(t, o);
   if (!a || !mr(e) || !s) return null;
   D2(e);
-  let r = mr(a.tackle?.guarantee) ? a.tackle.guarantee : null,
+  let r = findGuarantee(a, n),
     l = r?.item ? xu(t, r.item) : null;
   if (l && l.water === n && !Zl(e, l.id)) {
     let h = Math.max(0, Math.ceil(a.tackle.bonusCap / Math.max(1e-6, ba(r.step, 0.05)) - 1e-9));
@@ -31615,7 +31625,7 @@ function v7(e, t, n = null) {
         (a?.kind === "look" && a.slot && !e.finds.worn[a.slot] && (e.finds.worn[a.slot] = a.id),
         a?.kind === "tackle")
       ) {
-        m0(n)?.tackle?.guarantee?.item === a.id && delete e.finds.tackleMiss[a.water],
+        findGuarantee(m0(n), a.water)?.item === a.id && delete e.finds.tackleMiss[a.water],
           a.slot === "lure" &&
             (Array.isArray(e.lures) || (e.lures = []), e.lures.includes(a.id) || e.lures.push(a.id));
         let s = n?.LOOP?.lostTackle?.[a.id]?.reveals;
@@ -51482,6 +51492,167 @@ Ca.placeGuest = { where: { glassgill_perch: "Only in the Drowned Greenhouse, by 
 // Murk, the first time one is sold in Sporewood (said once, at the tally).
 Ca.murk.at.sporewood.perch = "A Glasswater perch, in the old glass. They hide there by day.";
 wo.guestSold.sporewood.glassgill_perch = "perch";
+// ---- Sporewood's finds, as many as Mossmere's (17), by Mossmere's mix -------------------------------------------
+// Beside its five treasures and the Pond-Keeper's Notebook: three raft parts, three looks and five tackle finds,
+// each Mossmere's counterpart in the old gardens' things. As Mossmere's, each can be snagged anywhere on its own
+// lake (`water`) from the second evening, never on a legend's cast, by the same roll (a1) with the same weights,
+// so a treasure is as common as in Mossmere. Parts work in their own lake only (xS reads the lake); looks are
+// drawn wherever the barge is; found tackle travels, as Mossmere's does.
+// - Parts, on the barge as Mossmere's are: the Seed-Shop Bell (one more order on the board, as the Rust
+//   Buoy-Bell; it rings when you come home), the Glasshouse Pane (one more good bite on open water, as the Gate
+//   Lamp-Glass) and the Cap Log (Spore Cake each evening, as the Moat Bollard's worms).
+// - Looks: a rosette on the rod (as the tassel), a whirligig on the raft (as the vane), cap baskets on the barge
+//   (as the window boxes).
+// - Tackle: a rod, a reel, a line, a lure (Sporewood's sixth, as the Gate-Guard's Button is Mossmere's) and a
+//   second notebook, each with its own effect and reachable only by the find.
+wo.finds.items.push(
+  {
+    id: "shop_bell",
+    water: "sporewood",
+    kind: "part",
+    effect: "order",
+    slot: "cabin_bell",
+    pose: "both",
+    size: 0.24,
+  },
+  {
+    id: "glasshouse_pane",
+    water: "sporewood",
+    kind: "part",
+    effect: "bite",
+    slot: "cabin_roof",
+    pose: "both",
+    size: 0.4,
+  },
+  {
+    id: "cap_log",
+    water: "sporewood",
+    kind: "part",
+    effect: "bait",
+    slot: "stern_log",
+    pose: "alongside",
+    size: 0.6,
+    bait: "spore_cake",
+  },
+  {
+    id: "show_rosette",
+    water: "sporewood",
+    kind: "look",
+    slot: "wick_rod_rosette",
+    wearer: "wick",
+    pose: "pinch",
+    size: 0.16,
+  },
+  {
+    id: "husk_whirligig",
+    water: "sporewood",
+    kind: "look",
+    slot: "raft_side_stake",
+    wearer: "raft",
+    pose: "both",
+    size: 0.42,
+  },
+  {
+    id: "cap_baskets",
+    water: "sporewood",
+    kind: "look",
+    slot: "barge_eaves",
+    wearer: "barge",
+    pose: "both",
+    size: 0.4,
+  },
+  { id: "bean_cane", water: "sporewood", kind: "tackle", slot: "rod", pose: "alongside", size: 3 },
+  { id: "drill_wheel", water: "sporewood", kind: "tackle", slot: "reel", pose: "both", size: 0.26 },
+  { id: "graft_twine", water: "sporewood", kind: "tackle", slot: "line", pose: "both", size: 0.14 },
+  { id: "plant_tag", water: "sporewood", kind: "tackle", slot: "lure", pose: "pinch", size: 0.07 },
+  { id: "night_notebook", water: "sporewood", kind: "tackle", slot: "notebook", pose: "both", size: 0.2 },
+);
+// Their effects, by Mossmere's (the Lamplighter's Pole, the Belfry Winch, Ferrywife's Thread): the cane casts far
+// and gives more time to strike, at the starter rod's Grip; the wheel ends fights sooner and the twine brings bites
+// sooner, each at the first shelf step's Grip (Sporewood's 3, as Mossmere's found reel and line have its 2).
+Object.assign(wo.lostTackle, {
+  bean_cane: { slot: "rod", castMax: 24, hookWindow: 1.2, hold: 0 },
+  drill_wheel: { slot: "reel", playMult: 0.7, hold: 3 },
+  graft_twine: { slot: "line", waitMult: 0.75, hold: 3, cap: "trophy" },
+  plant_tag: { slot: "lure" },
+  night_notebook: { slot: "notebook", boost: { cindertail_catfish: 1.5, downcast_catfish: 1.5 } },
+});
+// The lake's own tackle find its snags favour more after each miss, as Mossmere's favour the Veil Angler's Notebook
+// (wo.finds.tackle.guarantee): here the Pond-Keeper's Notebook, which brings Sporewood's visitor.
+wo.finds.tackle.guaranteeAt = { sporewood: { item: "pond_notebook", step: 0.05, cap: 0.4 } };
+// The Copper Plant Tag, a found lure, as the Gate-Guard's Button: free, never on the shelf, and it travels. Shy fish
+// take it best: in each lake a fish that takes the button and some other lure takes the tag at 3 if its leaders call
+// it "wary" or "delicate", else at 1; a giant, a legend or a fish that takes no other lure never does. Its column
+// goes in both lakes' tables, as the button's is in Sporewood's.
+wo.lures.plant_tag = { water: "sporewood", price: 0, found: !0 };
+Ca.gearItems.plant_tag = "Copper Plant Tag";
+TS.push("plant_tag");
+VQ.push("plant_tag");
+function plantTagGrade(water, speciesId, row) {
+  let button = row?.guard_button;
+  if (button === null || button === void 0) return button ?? null;
+  if (!(button > 0)) return 0;
+  let lures = Sr(qQ[water] || W5).filter((id) => id !== "guard_button" && id !== "plant_tag");
+  if (!lures.some((id) => Number(row[id]) > 0)) return 0;
+  let tags = Object.values(bs[water]?.leader?.[speciesId] || {}).flat();
+  return tags.includes("wary") || tags.includes("delicate") ? 3 : 1;
+}
+for (let water of ["mossmere", "sporewood"])
+  for (let rows of [bs[water].hook.table, bs[water].hook.guests])
+    for (let [speciesId, row] of Object.entries(rows || {}))
+      row && typeof row == "object" && (row.plant_tag = plantTagGrade(water, speciesId, row));
+Object.assign(Ca.finds.items, {
+  shop_bell: { name: "Seed-Shop Bell", line: "It rang each time someone came in for seeds." },
+  glasshouse_pane: {
+    name: "Glasshouse Pane",
+    line: "It roofed a glasshouse once. The light still comes through.",
+  },
+  cap_log: { name: "Cap Log", line: "Caps still grow on it. The gardeners baked them into cake." },
+  show_rosette: { name: "Garden-Show Rosette", line: "It won first prize for the biggest marrow." },
+  husk_whirligig: { name: "Husk Whirligig", line: "It spun over the seed beds to keep the birds off." },
+  cap_baskets: {
+    name: "Hanging Cap Baskets",
+    line: "Small caps still grow in the moss. They glow after dark.",
+  },
+  bean_cane: {
+    name: "Bean-Row Cane",
+    does: "It casts far, and gives you more time to strike.",
+    line: "It held up the beans for fifty summers.",
+  },
+  drill_wheel: {
+    name: "Seed-Drill Wheel",
+    does: "Fights end sooner on it.",
+    line: "It turned in a seed drill, one seed at a time.",
+  },
+  graft_twine: {
+    name: "Grafting Twine",
+    does: "Fish find your bait sooner on it.",
+    line: "Gardeners tied their grafts with it. It never rots.",
+  },
+  plant_tag: {
+    name: "Copper Plant Tag",
+    does: "Shy fish take it best, but never a giant.",
+    line: "It named a rose once. Someone drilled a hole in it.",
+  },
+  night_notebook: {
+    name: "The Night Gardener's Notebook",
+    does: "It has notes on catfish.",
+    line: "Its owner tended the beds by lamp light, and fished after.",
+  },
+});
+// The rod's second effect, said under its cast in the Journal and on the tackle screen (a rod whose hookWindow is
+// over 1; the Lamplighter's Pole's is 1, so it shows no such line).
+Ca.lost.log.strike = "It gives you more time to strike.";
+// Murk at Sporewood's first tally with each kind of find (said once each, in Sporewood): the lake's own lines for
+// Mossmere's firstTreasure, firstPart, firstJackpot and firstTackle, which a player has most likely heard already.
+// (Keys of `at` are lower case: sayOnce reads "at:<lake>:<key>".)
+Object.assign(Ca.murk.at.sporewood, {
+  treasure: "The gardens sank with all their things. I buy them.",
+  part: "Old garden stuff. I'll fit it to your barge by morning.",
+  jackpot: "A whole store of seeds. It's worth a fortune now.",
+  tackle: "The gardeners fished too. They dropped things.",
+});
+// ---- end of Sporewood's finds -------------------------------------------------------------------------------------
 Ca.tackle.screen = { rod: "Rod", line: "Line", reel: "Reel", done: "Done", hold: "Adds {n} Grip." };
 var Jr = ds.size;
 function ak(e, t = null) {
@@ -52324,6 +52495,8 @@ if (Su) {
         { id: "spore_moth", like: "feather_fly", depth: "surface" },
         { id: "ember_minnow", like: "glimmer_spoon", depth: "mid" },
         { id: "root_jig", like: "bone_jig", depth: "bottom" },
+        // Sporewood's found lure (a find, never on the shelf), made as the Gate-Guard's Button is.
+        { id: "plant_tag", like: "guard_button", depth: "mid" },
       ];
     for (let { id: g, like: p, depth: w } of d) {
       if (b0.some((L) => L.id === g)) continue;
@@ -52427,6 +52600,7 @@ if (Su) {
         ember_minnow: "glimmer_spoon",
         root_jig: "bone_jig",
         seedpod_twirl: "bent_spoon",
+        plant_tag: "guard_button",
       };
     for (let [g, p] of Object.entries(m)) {
       let w = Wi.items[p] || {},
@@ -100547,6 +100721,24 @@ function wickTackleModel(id) {
       tip: [0.12, 0xf2a444],
       heart: [0.59, 0xffbb63],
     },
+    // Found in Sporewood: the Bean-Row Cane, a long pale garden cane with its knuckles, bound with green twine at
+    // the grip, the whippings and the guides, and a green tip.
+    bean_cane: {
+      len: 2.2,
+      butt: 0.026,
+      sweep: 0.03,
+      sides: 5,
+      blank: 0xcdbd8a,
+      sheen: 0.12,
+      knots: [0.62, 1.18, 1.72].map((y) => [y, 0x9c8a55, 0.005, 0.03]),
+      grip: [-0.12, 0.17, 0x6f8a4e, 0.01],
+      cap: [0x9c8a55, 0.008],
+      seat: [0x5d7442, 0.006],
+      bands: [],
+      guides: [[0.5, 1.02, 1.5, 1.92], 0x5d7442, 0.9],
+      whip: [0x6f8a4e, 0.032],
+      tip: [0.1, 0x8fae5c],
+    },
     glassreed_rod: {
       len: 2.05,
       butt: 0.026,
@@ -100685,6 +100877,8 @@ function wickTackleModel(id) {
     capwheel: [0.092, 0xa7768a, 0x523b58, 0xe8c9b2, 7],
     burlwheel: [0.109, 0x8c543e, 0x493934, 0xffb34e, 6],
     belfry_winch: [0.104, 0xcaa562, 0x4d6463, 0xf1d297, 5],
+    // Sporewood's found Seed-Drill Wheel: iron spokes, a weathered wooden face and brass seed cups round its rim.
+    drill_wheel: [0.104, 0x8a7458, 0x3f4744, 0xd9b45a, 6],
     whisper_drag: [0.084, 0x889caa, 0x405059, 0xc1d4d7, 5],
     tidewheel: [0.109, 0x678f92, 0x3c4c57, 0xd2bc7d, 7],
   };
@@ -100738,6 +100932,11 @@ function wickTackleModel(id) {
       );
     }
   if (id === "belfry_winch") hoop(0.057, r * 0.64, 0.006, light);
+  if (id === "drill_wheel")
+    for (let j = 0; j < 10; j++) {
+      const a = (j * Math.PI) / 5;
+      add(Co(0.012, 0.014, 0.014, point(0.05, r * 0.97, a), 7, 5), light);
+    }
   disc(0.054, r * 0.23, 0.024, light);
   const end = point(0.073, r * 0.73, -0.73);
   tube([[0.061, 0, 0], end], 0.009, light);
@@ -103943,7 +104142,8 @@ function mossmereSalvage(id) {
     ell(0.033 * k, 0.027 * k, 0.033 * k, [x, y + 0.067 * k, z], light);
   }
   // `coverColor`: another notebook's cover (Sporewood's Pond-Keeper's Notebook), drawn as the Veil Angler's.
-  function book(lily, coverColor = null) {
+  // emblem false leaves the Veil Angler's fish off the cover (the Night Gardener's Notebook has its own moon)
+  function book(lily, coverColor = null, emblem = true) {
     const cover = coverColor ?? (lily ? 0x466b5c : 0x66434a),
       binding = lily ? 0x344d45 : 0x3e353d;
     for (const x of [-0.095, 0.095]) box(0.031, 0.69, 0.94, [x, 0, 0], cover);
@@ -103999,34 +104199,36 @@ function mossmereSalvage(id) {
         0xa3aa75,
       );
     } else {
-      face(
-        [
-          [-0.31, -0.02],
-          [-0.24, 0.06],
-          [-0.11, 0.12],
-          [0.04, 0.115],
-          [0.19, 0.056],
-          [0.3, 0.108],
-          [0.28, -0.035],
-          [0.17, 0.012],
-          [0.02, -0.068],
-          [-0.16, -0.069],
-        ],
-        0.114,
-        0.011,
-        0xb29b78,
-      );
-      ell(0.011, 0.019, 0.019, [0.137, 0.048, -0.209], ink);
-      line(
-        [
-          [0.133, 0.076, -0.133],
-          [0.134, 0.039, -0.098],
-          [0.133, -0.002, -0.135],
-        ],
-        0.006,
-        ink,
-      );
-      for (const z of [-0.044, 0.03, 0.09])
+      emblem &&
+        face(
+          [
+            [-0.31, -0.02],
+            [-0.24, 0.06],
+            [-0.11, 0.12],
+            [0.04, 0.115],
+            [0.19, 0.056],
+            [0.3, 0.108],
+            [0.28, -0.035],
+            [0.17, 0.012],
+            [0.02, -0.068],
+            [-0.16, -0.069],
+          ],
+          0.114,
+          0.011,
+          0xb29b78,
+        );
+      emblem && ell(0.011, 0.019, 0.019, [0.137, 0.048, -0.209], ink);
+      emblem &&
+        line(
+          [
+            [0.133, 0.076, -0.133],
+            [0.134, 0.039, -0.098],
+            [0.133, -0.002, -0.135],
+          ],
+          0.006,
+          ink,
+        );
+      for (const z of emblem ? [-0.044, 0.03, 0.09] : [])
         line(
           [
             [0.132, 0.067, z],
@@ -104625,6 +104827,342 @@ function mossmereSalvage(id) {
     case "pond_notebook":
       book(false, 0x35596a);
       break;
+    // ---- Sporewood's raft parts, looks and tackle finds, in the old gardens' plum, moss, straw and spore-gold ----
+    // A piece marked userData.salvageGlow is a glowing cap: on the barge it goes in the glow mesh, lit after dark.
+    case "shop_bell": {
+      // A small brass shop bell hung from a curled iron spring on a back plate, with a plum pull-cord.
+      lathe(
+        [
+          [0.02, 0.17],
+          [0.07, 0.16],
+          [0.1, 0.11],
+          [0.112, 0.01],
+          [0.13, -0.08],
+          [0.172, -0.135],
+          [0.168, -0.152],
+          [0.124, -0.125],
+          [0.097, -0.03],
+          [0.086, 0.08],
+          [0.06, 0.13],
+          [0.02, 0.14],
+        ],
+        (x, y, z) => (y < -0.11 ? light : Math.sin(x * 30 + z * 22) > 0.7 ? 0x7e8c64 : brass),
+      );
+      ring(0.094, 0.009, [0, -0.02, 0], light, upright);
+      ell(0.03, 0.036, 0.03, [0, -0.17, 0], dark);
+      line(
+        [
+          [0, -0.2, 0],
+          [0.01, -0.27, 0.02],
+          [0, -0.33, 0.01],
+        ],
+        0.008,
+        0x7a4f74,
+      );
+      ell(0.016, 0.026, 0.016, [0, -0.345, 0.01], 0xd9b45a);
+      line(
+        [
+          [0, 0.17, 0],
+          [0, 0.26, 0],
+          [0, 0.3, -0.06],
+          [0, 0.3, -0.2],
+          [0, 0.33, -0.27],
+          [0, 0.38, -0.25],
+          [0, 0.37, -0.2],
+          [0, 0.33, -0.21],
+        ],
+        0.011,
+        iron,
+      );
+      box(0.12, 0.16, 0.025, [0, 0.31, -0.29], wood);
+      for (const y of [0.26, 0.36]) ell(0.012, 0.012, 0.01, [0.03, y, -0.275], light);
+      break;
+    }
+    case "glasshouse_pane": {
+      // A gabled glasshouse light: four panes of old green glass in iron bars and a verdigris frame, one cracked.
+      const panes = [
+        [
+          [-0.42, -0.3],
+          [-0.02, -0.3],
+          [-0.02, 0.08],
+          [-0.42, 0.08],
+        ],
+        [
+          [0.02, -0.3],
+          [0.42, -0.3],
+          [0.42, 0.08],
+          [0.02, 0.08],
+        ],
+        [
+          [-0.42, 0.12],
+          [-0.02, 0.12],
+          [-0.02, 0.36],
+          [-0.42, 0.16],
+        ],
+        [
+          [0.02, 0.12],
+          [0.42, 0.12],
+          [0.42, 0.16],
+          [0.02, 0.36],
+        ],
+      ];
+      panes.forEach((pts, i) => {
+        face(pts, -0.016, 0.03, [0x6d9d7c, 0x8cb58a, 0x5f8f74, 0xa4c697][i]);
+        parts[parts.length - 1].userData.salvageGlass = true;
+        line(
+          [...pts, pts[0]].map(([z, y]) => [0.016, y, z]),
+          0.011,
+          iron,
+          5,
+        );
+      });
+      line(
+        [
+          [0.018, -0.2, 0.18],
+          [0.02, -0.12, 0.25],
+          [0.018, -0.05, 0.22],
+        ],
+        0.004,
+        0xe5f0d2,
+        4,
+      );
+      line(
+        [
+          [0.02, -0.33, -0.46],
+          [0.02, 0.15, -0.46],
+          [0.02, 0.4, 0],
+          [0.02, 0.15, 0.46],
+          [0.02, -0.33, 0.46],
+          [0.02, -0.33, -0.46],
+        ],
+        0.026,
+        verd,
+        6,
+      );
+      break;
+    }
+    case "cap_log": {
+      // A short mossy log lying along its length, cut ends pale, with spore caps growing along its top.
+      const bark = 0x5b4636;
+      peg(0.13, 0.14, 0.86, [0, 0, 0], bark, upright, 10);
+      for (const z of [-0.431, 0.431]) {
+        peg(0.122, 0.128, 0.006, [0, 0, z], 0xb89c72, upright, 12);
+        ring(0.075, 0.006, [0, 0, z * 1.004], 0x8f7553, [0, 0, 0], 14);
+      }
+      for (const [x, z, w] of [
+        [0.05, -0.22, 0.12],
+        [-0.04, 0.12, 0.16],
+        [0.07, 0.3, 0.09],
+      ])
+        ell(w * 0.7, 0.035, w, [x, 0.115, z], 0x5f7a45);
+      for (const [z, k, c, glow] of [
+        [-0.28, 1, 0xd59a52, !1],
+        [-0.16, 0.7, 0xe8d3a8, !1],
+        [0.02, 1.15, 0xd59a52, !1],
+        [0.18, 0.75, 0x8fd6c2, !0],
+        [0.32, 0.9, 0xd8b06a, !1],
+      ]) {
+        peg(0.012 * k, 0.016 * k, 0.07 * k, [0.01, 0.13 + 0.035 * k, z], 0xe9dcc0);
+        ell(0.05 * k, 0.026 * k, 0.05 * k, [0.01, 0.17 + 0.06 * k, z], c);
+        glow && (parts[parts.length - 1].userData.salvageGlow = true);
+      }
+      break;
+    }
+    case "show_rosette": {
+      // A garden-show rosette, plum and spore-gold pleats round a gold button, its two tails hanging along +Z.
+      for (let i = 0; i < 14; i++) {
+        const a = (i * 2 * pi) / 14;
+        ell(
+          0.012,
+          0.05,
+          0.032,
+          [0, -0.008 + 0.085 * Math.cos(a), -0.12 + 0.085 * Math.sin(a)],
+          i % 2 ? 0x7a4f74 : 0x95628c,
+          [a, 0, 0],
+        );
+      }
+      for (let i = 0; i < 10; i++) {
+        const a = (i * 2 * pi) / 10 + 0.3;
+        ell(0.014, 0.034, 0.022, [0.008, -0.008 + 0.05 * Math.cos(a), -0.12 + 0.05 * Math.sin(a)], 0xd9b45a, [
+          a,
+          0,
+          0,
+        ]);
+      }
+      ell(0.022, 0.036, 0.036, [0.016, -0.008, -0.12], light);
+      ring(0.03, 0.004, [0.026, -0.008, -0.12], brass);
+      for (const [y, c] of [
+        [-0.03, 0x7a4f74],
+        [0.03, 0xd9b45a],
+      ])
+        face(
+          [
+            [-0.06, y - 0.02],
+            [-0.06, y + 0.02],
+            [0.24, y + 0.035 + y * 0.6],
+            [0.21, y + y * 0.6],
+            [0.24, y - 0.035 + y * 0.6],
+          ],
+          -0.006,
+          0.006,
+          c,
+        );
+      break;
+    }
+    case "husk_whirligig": {
+      // A garden whirligig: six seed husks, tipped plum and brown, pitched round a plum bead on a short axle, facing
+      // +X. On the raft it spins about X on its stake.
+      for (let i = 0; i < 6; i++) {
+        const a = pi / 6 + (i * pi) / 3,
+          c = Math.cos(a),
+          s = Math.sin(a);
+        ell(0.014, 0.15, 0.058, [0, 0.13 * c, 0.13 * s], i % 2 ? 0xc9a86a : 0xe2c58a, [a, 0.45, 0]);
+        ell(0.016, 0.035, 0.034, [0.006, 0.24 * c, 0.24 * s], i % 2 ? 0x7a4f74 : 0xa57c46, [a, 0.45, 0]);
+      }
+      ell(0.034, 0.04, 0.04, [0.014, 0, 0], 0x7a4f74);
+      ell(0.014, 0.014, 0.014, [0.046, 0, 0], 0xd9b45a);
+      peg(0.009, 0.009, 0.1, [-0.045, 0, 0], iron, [0, 0, pi / 2], 6);
+      break;
+    }
+    case "cap_baskets": {
+      // Two moss baskets hung on chains from a short bar, with spore caps growing in them (one glows teal).
+      box(0.03, 0.03, 0.44, [0, 0.3, 0], wood);
+      for (const z of [-0.12, 0.12]) {
+        lathe(
+          [
+            [0, -0.08],
+            [0.04, -0.078],
+            [0.075, -0.05],
+            [0.092, -0.01],
+            [0.096, 0.02],
+            [0.088, 0.02],
+            [0.08, -0.008],
+            [0, -0.008],
+          ],
+          (x, y) => (y > 0.012 ? 0x8a7650 : Math.sin(x * 60 + y * 90) > 0.3 ? 0x7d6a45 : 0x6a5838),
+          [0, 0, z],
+          null,
+          14,
+        );
+        ell(0.085, 0.022, 0.085, [0, 0.02, z], 0x5f7a45);
+        for (const a of [0, (2 * pi) / 3, (4 * pi) / 3])
+          line(
+            [
+              [0.09 * Math.cos(a), 0.02, z + 0.09 * Math.sin(a)],
+              [0, 0.29, z],
+            ],
+            0.0035,
+            iron,
+            4,
+          );
+        for (const [dx, dz, k, c, glow] of [
+          [-0.03, -0.03, 1, 0xd59a52, !1],
+          [0.035, 0.01, 0.75, z < 0 ? 0x8fd6c2 : 0xe8d3a8, z < 0],
+          [-0.01, 0.04, 0.6, 0xd8b06a, !1],
+        ]) {
+          peg(0.007 * k, 0.009 * k, 0.04 * k, [dx, 0.04 + 0.02 * k, z + dz], 0xe9dcc0);
+          ell(0.03 * k, 0.016 * k, 0.03 * k, [dx, 0.06 + 0.035 * k, z + dz], c);
+          glow && (parts[parts.length - 1].userData.salvageGlow = true);
+        }
+      }
+      break;
+    }
+    case "bean_cane": {
+      const g = wickTackleModel(id).shaft;
+      g.translate(0, -0.95, 0);
+      g.rotateX(pi / 2);
+      parts.push(g);
+      break;
+    }
+    case "drill_wheel": {
+      const g = wickTackleModel(id);
+      parts.push(g.housing, g.wheel);
+      break;
+    }
+    case "graft_twine": {
+      // A ball of green grafting twine wound three ways, with its loose end and a wooden peg through it.
+      const twine = 0x8fa064;
+      ell(0.19, 0.19, 0.19, [0, 0, 0], 0x7d8f58);
+      for (const [rx, ry] of [
+        [0, 0],
+        [pi / 2, 0.5],
+        [0.9, pi / 2],
+      ])
+        ring(0.19, 0.012, [0, 0, 0], twine, [rx, ry, 0], 24);
+      for (const t of [-0.08, 0.08]) ring(0.172, 0.01, [t, 0, 0], 0xa5b578, [0, pi / 2, 0], 22);
+      line(
+        [
+          [0.12, -0.12, 0.1],
+          [0.16, -0.2, 0.2],
+          [0.1, -0.24, 0.3],
+          [0.06, -0.2, 0.36],
+        ],
+        0.011,
+        twine,
+      );
+      peg(0.014, 0.014, 0.5, [0, 0, -0.04], wood, upright, 7);
+      break;
+    }
+    case "plant_tag": {
+      // A pointed copper plant label, gone green at the edges, a hole drilled near its end and a wire through it.
+      face(
+        [
+          [-0.3, -0.12],
+          [0.2, -0.12],
+          [0.33, 0],
+          [0.2, 0.12],
+          [-0.3, 0.12],
+        ],
+        -0.006,
+        0.012,
+        0xb4704a,
+      );
+      line(
+        [
+          [0.008, -0.13, -0.31],
+          [0.008, -0.13, 0.2],
+          [0.008, 0, 0.34],
+          [0.008, 0.13, 0.2],
+          [0.008, 0.13, -0.31],
+          [0.008, -0.13, -0.31],
+        ],
+        0.008,
+        0x5e9a88,
+        4,
+      );
+      for (const [y, w] of [
+        [0.04, 0.3],
+        [-0.04, 0.22],
+      ])
+        box(0.004, 0.012, w, [0.008, y, 0.02 - (0.3 - w) / 2], 0x6a3f2a);
+      ring(0.028, 0.006, [0.006, 0, -0.24], 0x3f2a22);
+      line(
+        [
+          [0, 0, -0.24],
+          [0, 0.05, -0.32],
+          [0, 0.02, -0.4],
+          [0, -0.03, -0.37],
+        ],
+        0.006,
+        tin,
+      );
+      break;
+    }
+    case "night_notebook": {
+      // A night-blue notebook with a gold crescent moon on its cover.
+      book(false, 0x2f3a55, false);
+      const moon = [];
+      for (let k = 0; k <= 12; k++) {
+        const t = 0.75 + (k / 12) * (2 * pi - 1.5);
+        moon.push([0.16 * Math.cos(t), 0.04 + 0.16 * Math.sin(t)]);
+      }
+      for (let k = 12; k >= 0; k--) {
+        const t = 1.08 + (k / 12) * (2 * pi - 2.16);
+        moon.push([0.06 + 0.12 * Math.cos(t), 0.04 + 0.12 * Math.sin(t)]);
+      }
+      face(moon, 0.12, 0.008, 0xd9b45a);
+      break;
+    }
     default:
       return null;
   }
@@ -104859,10 +105397,25 @@ function k3(e, { p: t = [0, 0, 0], r: n = null, len: o = null } = {}) {
   }
   return Wn(a, { p: t, r: n });
 }
+// Sporewood's finds drawn on the barge (sporewoodHomeFinds): its three parts, its cap baskets and its six tackle finds.
+var SPOREWOOD_HOME_FINDS = Object.freeze([
+  "shop_bell",
+  "glasshouse_pane",
+  "cap_log",
+  "cap_baskets",
+  "bean_cane",
+  "drill_wheel",
+  "graft_twine",
+  "plant_tag",
+  "night_notebook",
+  "pond_notebook",
+]);
 function uH(e) {
   let t = ["buoy_bell", "gate_glass", "moat_bollard", "lily_boxes"].map((o) => (ic(e, o) ? 1 : 0)).join(""),
-    n = are.map((o) => (ic(e, o) ? 1 : 0)).join("");
-  return n.includes("1") ? `${t}:${n}` : t;
+    n = are.map((o) => (ic(e, o) ? 1 : 0)).join(""),
+    spore = SPOREWOOD_HOME_FINDS.map((o) => (ic(e, o) ? 1 : 0)).join(""),
+    key = n.includes("1") ? `${t}:${n}` : t;
+  return spore.includes("1") ? `${key}:s${spore}` : key;
 }
 function fH(e, t, n) {
   if (!n || !Array.isArray(n.timber) || !Array.isArray(n.glow)) return n;
@@ -104906,7 +105459,7 @@ function fH(e, t, n) {
     for (let s of (Array.isArray(t?.windows) ? t.windows : []).filter((r) => r[0] > 0 && r[2] > -2)) {
       n.timber.push(k3("lily_boxes", { p: [s[0] + 0.1, s[1] - 0.32, s[2]], len: 0.52 }));
     }
-  return rre(e, t, n), n;
+  return rre(e, t, n), sporewoodHomeFinds(e, t, n), n;
 }
 function rre(e, t, n) {
   let s = (i, c, d = 0.09) =>
@@ -104971,6 +105524,94 @@ function rre(e, t, n) {
     );
   return n;
 }
+// A find's model for the barge (v3), scaled so its length along Z is `len` and placed at `p` turned by `r`, split in
+// two: its glass and glowing caps (userData.salvageGlass, salvageGlow) for the glow mesh, lit as `part` (the glow
+// shader's gwPart: 0 a window, 2 a lantern, dark by day) and brightened `gain` times as the windows are, and the
+// rest for the timber mesh.
+function homeFindPieces(id, { p = [0, 0, 0], r = null, len = null, part = ire, gain = lH[1] } = {}) {
+  let pieces = v3(id),
+    lit = [],
+    rest = [];
+  for (let g of pieces) (g.userData?.salvageGlass || g.userData?.salvageGlow ? lit : rest).push(g);
+  let whole = mo(pieces.map((g) => g.clone()));
+  whole.computeBoundingBox();
+  let k = len ? len / Math.max(0.01, whole.boundingBox.max.z - whole.boundingBox.min.z) : 1;
+  whole.dispose();
+  let timber = rest.length ? Wn(mo(rest), { p, r, s: k }) : null,
+    glow = lit.length ? Wn(mo(lit), { p, r, s: k }) : null;
+  if (glow) {
+    glow.setAttribute("gwPart", new Kn(new Float32Array(glow.attributes.position.count).fill(part), 1));
+    let tint = glow.attributes.color;
+    for (let i = 0; i < tint.array.length; i++) tint.array[i] *= gain;
+  }
+  return { timber, glow };
+}
+// Sporewood's finds on the barge, each where Mossmere's counterpart has no piece (fH and rre draw Mossmere's): the
+// Seed-Shop Bell over the cabin's back door, the Glasshouse Pane as a roof light on the cabin's right slope, the Cap
+// Log on the stern's left corner across from the Moat Bollard, the Hanging Cap Baskets under the left eaves between
+// the windows, its rod, reel, line and lure on the back wall right of the door (Mossmere's hang left of it), and its
+// two notebooks on the chart table. The caps glow after dark; the pane lights as the windows do.
+function sporewoodHomeFinds(e, t, n) {
+  if (!n || !Array.isArray(n.timber) || !Array.isArray(n.glow)) return n;
+  let deck = 0.42,
+    back = (Qf?.cabin?.z1 ?? 2.25) + 0.06,
+    half = Qf?.cabin?.w ?? 1.3,
+    put = (id, at) => {
+      let made = homeFindPieces(id, at);
+      made.timber && n.timber.push(made.timber), made.glow && n.glow.push(made.glow);
+    },
+    peg = (x, y, z, d = 0.09) =>
+      n.timber.push(Kf(0.008, 0.008, d, 4, [x, y, z + d / 2], xs(Oy), [Math.PI / 2, 0, 0]));
+  if (ic(e, "shop_bell")) {
+    let x = (Yc?.door?.x ?? -0.3) + 0.08,
+      y = deck + (Yc?.door?.h ?? 1.48) + 0.2;
+    // its spring's back plate against the wall, the bell out over the doorway
+    put("shop_bell", { p: [x, y, back + 0.1], len: 0.26 });
+  }
+  if (ic(e, "glasshouse_pane"))
+    put("glasshouse_pane", { p: [0.66, (Qf?.cabin?.top ?? 2.18) + 0.36, 0.3], r: [0, 0, 0.62], len: 0.7 });
+  if (ic(e, "cap_log")) put("cap_log", { p: [-0.92, deck + 0.1, 5.3], len: 0.62, part: 2, gain: 1.6 });
+  if (ic(e, "cap_baskets"))
+    for (let z of [-1.7, 0.05])
+      put("cap_baskets", { p: [-(half + 0.2), deck + 1.42, z], len: 0.46, part: 2, gain: 1.6 });
+  let rackX = 0.24;
+  if (ic(e, "bean_cane")) {
+    peg(rackX - 0.06, 0.8, back - 0.06, 0.08);
+    peg(rackX - 0.06, 1.62, back - 0.06, 0.08);
+    put("bean_cane", { p: [rackX - 0.06, 1.28, back + 0.04], r: [-Math.PI / 2, 0, 0], len: 1.62 });
+  }
+  ic(e, "drill_wheel") &&
+    (peg(rackX + 0.16, deck + 1.18, back - 0.06),
+    put("drill_wheel", { p: [rackX + 0.16, deck + 1.18, back + 0.04], r: [0, -Math.PI / 2, 0], len: 0.2 })),
+    ic(e, "graft_twine") &&
+      (peg(rackX + 0.16, deck + 0.82, back - 0.06),
+      put("graft_twine", { p: [rackX + 0.16, deck + 0.82, back + 0.05], len: 0.13 })),
+    ic(e, "plant_tag") &&
+      (peg(rackX + 0.16, deck + 1.58, back - 0.06, 0.05),
+      // its face to the room and its point down, hung by its wire from the peg
+      put("plant_tag", {
+        p: [rackX + 0.16, deck + 1.5, back + 0.02],
+        r: [Math.PI / 2, 0, Math.PI / 2],
+        len: 0.15,
+      }));
+  let top = t?.chart?.top;
+  if (top) {
+    let y = top.y + 0.012;
+    ic(e, "pond_notebook") &&
+      put("pond_notebook", {
+        p: [top.x + 0.06, y + 0.021, top.z - 0.1],
+        r: [0, 0.4, Math.PI / 2],
+        len: 0.18,
+      }),
+      ic(e, "night_notebook") &&
+        put("night_notebook", {
+          p: [top.x + 0.08, y + (ic(e, "pond_notebook") ? 0.064 : 0.021), top.z - 0.08],
+          r: [0, 0.15, Math.PI / 2],
+          len: 0.17,
+        });
+  }
+  return n;
+}
 function hH(e, { raft: t = null, wick: n = null } = {}) {
   if (e?.data?.LOOP_ENABLED !== !0) return null;
   let o = sa({ color: 16777215, vertexColors: !0, rim: 0.3, rimPower: 0.7, gloss: 0.3, shine: 20 }),
@@ -105007,6 +105648,40 @@ function hH(e, { raft: t = null, wick: n = null } = {}) {
       ) {
         let h = i("rod_tassel", 0.16);
         h.rotation.set(Math.PI / 2, 0, 0), h.position.set(0, -0.06, 0), n.stowed.add(h), (a.tasselStowed = h);
+      }
+    }
+    // Sporewood's looks (wo.finds.items, wearer raft and wick): the Husk Whirligig on its stake at the middle of the
+    // raft's free side (the corners hold the vane, the brazier, the lantern and the creel), turning in the wind as
+    // the vane does, and the Garden-Show Rosette pinned on the rod, its tails hanging as the tassel's strands do.
+    if (ic(d, "husk_whirligig") && !a.whirligig && l) {
+      let u = new fo();
+      (u.name = "find:whirligigStake"), u.position.set(-0.86, 0.24, 0.05);
+      let h = new An(zn(new Xn(0.016, 0.022, 0.86, 5).translate(0, 0.43, 0), xs(0x9a7a50, 1.5)), o);
+      u.add(h);
+      let m = i("husk_whirligig", 0.4);
+      (m.name = "find:whirligig"),
+        m.position.set(0.03, 0.86, 0),
+        u.add(m),
+        l.add(u),
+        (a.whirligig = { post: u, head: m });
+    }
+    // The rosette is pinned on the blank above Wick's head, its face turned back to the camera and its tails hanging
+    // (turned in its own face first), so it shows from behind the raft; lower down, the head hides it.
+    let rosette = () => {
+      let u = i("show_rosette", 0.15);
+      return (
+        u.geometry.rotateX(Math.PI / 2),
+        u.rotation.set(Math.PI / 2, Math.PI / 2, 0),
+        u.position.set(0.016, 0.75, 0),
+        u
+      );
+    };
+    if (ic(d, "show_rosette") && !a.rosette && n?.rod) {
+      let u = rosette();
+      (u.name = "find:rosette"), n.rod.add(u);
+      if (((a.rosette = u), n.stowed)) {
+        let h = rosette();
+        n.stowed.add(h), (a.rosetteStowed = h);
       }
     }
     // Hob's Lamp (wo.relics.hobs_lamp, mount "raft_bow"): once it is yours it stands lit at the front of the
@@ -105080,6 +105755,16 @@ function hH(e, { raft: t = null, wick: n = null } = {}) {
       !ic(d, "rod_tassel") &&
         a.tassel &&
         (f(a.tassel), f(a.tasselStowed), (a.tassel = null), (a.tasselStowed = null));
+    !ic(d, "husk_whirligig") &&
+      a.whirligig &&
+      (a.whirligig.post.traverse?.((u) => {
+        u.isMesh && u.geometry?.dispose?.();
+      }),
+      a.whirligig.post.removeFromParent?.(),
+      (a.whirligig = null)),
+      !ic(d, "show_rosette") &&
+        a.rosette &&
+        (f(a.rosette), f(a.rosetteStowed), (a.rosette = null), (a.rosetteStowed = null));
   }
   return {
     sync: c,
@@ -105092,12 +105777,24 @@ function hH(e, { raft: t = null, wick: n = null } = {}) {
       }
       a.vane && (a.vane.vane.rotation.y = Math.sin(s * 0.21) * 0.9 + Math.sin(s * 0.07) * 0.6),
         a.tassel && (a.tassel.rotation.z = Math.sin(s * 2.1) * 0.12),
+        // the whirligig spins with the wind's gusts, never backwards; the rosette's tails stir as the tassel does
+        a.whirligig &&
+          ((a.whirligig.head.rotation.x +=
+            Math.min(0.1, Math.max(0, Number(d) || 0)) * (2.4 + 1.6 * Math.sin(s * 0.23))),
+          (a.whirligig.post.rotation.y = Math.sin(s * 0.19 + 2) * 1.1 + Math.sin(s * 0.06) * 0.7)),
+        a.rosette && (a.rosette.rotation.z = Math.sin(s * 1.7 + 1) * 0.08),
         a.lamp && a.lamp.update(Math.min(0.1, Math.max(0, Number(d) || 0)), !0);
       a.meadow?.update?.(Math.min(0.1, Math.max(0, Number(d) || 0)), {
         night: e.state?.run?.phase === "gloomtide" ? 1 : e.state?.run?.phase === "dusk" ? 0.5 : 0,
       });
     },
-    debug: () => ({ vane: !!a.vane, tassel: !!a.tassel, lamp: !!a.lamp }),
+    debug: () => ({
+      vane: !!a.vane,
+      tassel: !!a.tassel,
+      lamp: !!a.lamp,
+      whirligig: !!a.whirligig,
+      rosette: !!a.rosette,
+    }),
   };
 }
 var Jd = {
@@ -115670,8 +116367,9 @@ function hF(
       move: null,
     });
   }
+  // The lake's part that adds a good bite (Mossmere's Gate Lamp-Glass, Sporewood's Glasshouse Pane).
   for (let re of On)
-    re.id === "gate_glass" &&
+    xu(t, re.id)?.effect === "bite" &&
       Tt.push({
         key: re.key,
         source: { kind: "find", id: re.id },
@@ -115686,12 +116384,19 @@ function hF(
         effect: { kind: "orders", value: Gy(t, c) },
         move: null,
       }),
-    cn.owned || On.some((re) => re.id === "moat_bollard"))
+    cn.owned || On.some((re) => xu(t, re.id)?.effect === "bait"))
   ) {
-    let re = W2(c, t, d, cn.values.n);
+    // The bait bed, with the lake's bait part (Mossmere's Moat Bollard, Sporewood's Cap Log) when there is one.
+    let re = W2(c, t, d, cn.values.n),
+      bedPart = On.find((part) => xu(t, part.id)?.effect === "bait")?.id ?? "moat_bollard";
     Tt.push({
-      key: cn.owned ? cn.key : "find:moat_bollard",
-      source: { kind: "home", id: "baitBed", level: cn.level },
+      key: cn.owned ? cn.key : `find:${bedPart}`,
+      source: {
+        kind: "home",
+        id: "baitBed",
+        level: cn.level,
+        ...(bedPart !== "moat_bollard" ? { find: bedPart } : {}),
+      },
       effect: { kind: "bed", value: re.floor, baitId: cn.values.baitId || re.baitId },
       move: null,
     });
@@ -121064,7 +121769,14 @@ function FF(e) {
           onSale: !cn.has(Sn),
           equipped: Gt.lure === Sn,
           giants: !!Pt.species,
-          ...(_t.found === !0 ? { found: !0, likes: Fd(Sn, n()).length } : {}),
+          // A found lure counts the fish of the lake it is fished in (Fd reads Mossmere's table with no lake).
+          ...(_t.found === !0
+            ? {
+                found: !0,
+                likes: Fd(Sn, n(), (k && typeof k.zone == "string" ? k.zone : Wt.barge?.water) || null)
+                  .length,
+              }
+            : {}),
         };
         $ && (ht.compare = Je({ ...Be, item: Sn })), ge.push(ht);
       }
@@ -164414,6 +165126,229 @@ function Xz(e, t, { detail: n = !1 } = {}) {
         a(0.46, 0.5, 0.08, 0.14), e.moveTo(0.06, 0.4), e.lineTo(0.94, 0.4);
       }
       return { aspect: 1.6 };
+    // ---- Sporewood's raft parts, looks and tackle finds (wo.finds.items) ----
+    // The Seed-Shop Bell: a small shop bell on a curled spring bracket.
+    case "shop_bell":
+      return (
+        a(0.06, 0.08, 0.56, 0.06),
+        a(0.56, 0.14, 0.04, 0.08),
+        e.moveTo(0.5, 0.3),
+        e.quadraticCurveTo(0.58, 0.18, 0.66, 0.3),
+        e.quadraticCurveTo(0.7, 0.62, 0.82, 0.78),
+        e.lineTo(0.34, 0.78),
+        e.quadraticCurveTo(0.46, 0.62, 0.5, 0.3),
+        e.closePath(),
+        o(0.58, 0.86, 0.05, 0.05),
+        n &&
+          (e.moveTo(0.06, 0.08),
+          e.quadraticCurveTo(0.0, 0.22, 0.12, 0.26),
+          e.quadraticCurveTo(0.2, 0.22, 0.14, 0.16),
+          e.moveTo(0.4, 0.7),
+          e.lineTo(0.76, 0.7)),
+        { aspect: 1 }
+      );
+    // The Glasshouse Pane: a gabled glasshouse light in its iron bars, one pane cracked.
+    case "glasshouse_pane":
+      return (
+        e.moveTo(0.06, 0.92),
+        e.lineTo(0.06, 0.36),
+        e.lineTo(0.5, 0.06),
+        e.lineTo(0.94, 0.36),
+        e.lineTo(0.94, 0.92),
+        e.closePath(),
+        n &&
+          (e.moveTo(0.5, 0.06),
+          e.lineTo(0.5, 0.92),
+          e.moveTo(0.28, 0.21),
+          e.lineTo(0.28, 0.92),
+          e.moveTo(0.72, 0.21),
+          e.lineTo(0.72, 0.92),
+          e.moveTo(0.06, 0.6),
+          e.lineTo(0.94, 0.6),
+          e.moveTo(0.58, 0.68),
+          e.lineTo(0.64, 0.78),
+          e.lineTo(0.62, 0.86)),
+        { aspect: 1.15 }
+      );
+    // The Cap Log: a short log with caps growing along its top.
+    case "cap_log":
+      e.moveTo(0.1, 0.54),
+        e.lineTo(0.9, 0.54),
+        e.quadraticCurveTo(0.99, 0.71, 0.9, 0.88),
+        e.lineTo(0.1, 0.88),
+        e.quadraticCurveTo(0.01, 0.71, 0.1, 0.54),
+        e.closePath();
+      for (let [s, r] of [
+        [0.28, 0.11],
+        [0.5, 0.07],
+        [0.7, 0.1],
+      ])
+        e.moveTo(s - r, 0.42),
+          e.quadraticCurveTo(s, 0.42 - r * 2.2, s + r, 0.42),
+          e.closePath(),
+          a(s - 0.02, 0.42, 0.04, 0.12);
+      return (
+        n &&
+          (o(0.9, 0.71, 0.03, 0.09),
+          e.moveTo(0.18, 0.66),
+          e.lineTo(0.42, 0.68),
+          e.moveTo(0.5, 0.78),
+          e.lineTo(0.8, 0.76)),
+        { aspect: 2.2 }
+      );
+    // The Garden-Show Rosette: a pleated rosette with two ribbon tails.
+    case "show_rosette":
+      for (let s = 0; s <= 24; s++) {
+        let r = (s / 24) * Math.PI * 2,
+          l = s % 2 ? 0.27 : 0.33;
+        s ? e.lineTo(0.5 + Math.cos(r) * l, 0.36 + Math.sin(r) * l) : e.moveTo(0.5 + l, 0.36);
+      }
+      return (
+        e.closePath(),
+        e.moveTo(0.4, 0.68),
+        e.lineTo(0.3, 0.98),
+        e.lineTo(0.37, 0.93),
+        e.lineTo(0.43, 0.99),
+        e.lineTo(0.48, 0.69),
+        e.closePath(),
+        e.moveTo(0.52, 0.69),
+        e.lineTo(0.58, 0.99),
+        e.lineTo(0.63, 0.93),
+        e.lineTo(0.7, 0.98),
+        e.lineTo(0.6, 0.68),
+        e.closePath(),
+        n && (o(0.5, 0.36, 0.15, 0.15), o(0.5, 0.36, 0.06, 0.06)),
+        { aspect: 0.72 }
+      );
+    // The Husk Whirligig: four seed husks round a hub, on a stake.
+    case "husk_whirligig":
+      for (let s = 0; s < 4; s++) {
+        let r = Math.PI / 4 + (s * Math.PI) / 2,
+          l = Math.cos(r),
+          i = Math.sin(r),
+          c = [0.5 + l * 0.04, 0.34 + i * 0.04],
+          d = [0.5 + l * 0.32, 0.34 + i * 0.32];
+        e.moveTo(c[0], c[1]),
+          e.quadraticCurveTo(0.5 + l * 0.2 - i * 0.17, 0.34 + i * 0.2 + l * 0.17, d[0], d[1]),
+          e.quadraticCurveTo(0.5 + l * 0.2 + i * 0.05, 0.34 + i * 0.2 - l * 0.05, c[0], c[1]),
+          e.closePath();
+      }
+      return (
+        a(0.48, 0.42, 0.04, 0.56),
+        n && (o(0.5, 0.34, 0.04, 0.04), e.moveTo(0.4, 0.97), e.lineTo(0.6, 0.97)),
+        { aspect: 0.78 }
+      );
+    // The Hanging Cap Baskets: two moss baskets on chains, with caps.
+    case "cap_baskets":
+      for (let s of [0.26, 0.74])
+        e.moveTo(s - 0.2, 0.52),
+          e.lineTo(s + 0.2, 0.52),
+          e.quadraticCurveTo(s + 0.18, 0.88, s, 0.9),
+          e.quadraticCurveTo(s - 0.18, 0.88, s - 0.2, 0.52),
+          e.closePath(),
+          e.moveTo(s - 0.14, 0.52),
+          e.quadraticCurveTo(s - 0.07, 0.34, s, 0.52),
+          e.closePath(),
+          e.moveTo(s + 0.02, 0.52),
+          e.quadraticCurveTo(s + 0.09, 0.4, s + 0.15, 0.52),
+          e.closePath(),
+          o(s, 0.08, 0.035, 0.035);
+      if (n)
+        for (let s of [0.26, 0.74])
+          e.moveTo(s, 0.11),
+            e.lineTo(s - 0.18, 0.52),
+            e.moveTo(s, 0.11),
+            e.lineTo(s + 0.18, 0.52),
+            e.moveTo(s - 0.17, 0.66),
+            e.lineTo(s + 0.17, 0.66);
+      return { aspect: 1.6 };
+    // The Bean-Row Cane: a long garden cane with its knuckles, bound with green twine at the butt.
+    case "bean_cane":
+      if (
+        (e.moveTo(0.02, 0.41),
+        e.lineTo(0.97, 0.47),
+        e.lineTo(0.97, 0.53),
+        e.lineTo(0.02, 0.59),
+        e.closePath(),
+        n)
+      ) {
+        for (let s of [0.24, 0.44, 0.64, 0.82]) e.moveTo(s, 0.43), e.lineTo(s, 0.57);
+        for (let s of [0.06, 0.09, 0.12]) e.moveTo(s, 0.41), e.lineTo(s + 0.02, 0.59);
+      }
+      return { aspect: 6 };
+    // The Seed-Drill Wheel: a spoked iron wheel ringed with seed cups, and its crank.
+    case "drill_wheel":
+      if (
+        (o(0.44, 0.52, 0.42, 0.42),
+        o(0.44, 0.52, 0.33, 0.33),
+        o(0.44, 0.52, 0.08, 0.08),
+        o(0.92, 0.14, 0.055, 0.055),
+        n)
+      ) {
+        for (let s = 0; s < 6; s++) {
+          let r = (s * Math.PI) / 3;
+          e.moveTo(0.44 + Math.cos(r) * 0.08, 0.52 + Math.sin(r) * 0.08),
+            e.lineTo(0.44 + Math.cos(r) * 0.33, 0.52 + Math.sin(r) * 0.33);
+        }
+        e.moveTo(0.5, 0.46), e.lineTo(0.88, 0.17);
+      }
+      return { aspect: 1.15 };
+    // Grafting Twine: a ball of green twine with its loose end.
+    case "graft_twine":
+      return (
+        o(0.42, 0.54, 0.36, 0.36),
+        e.moveTo(0.74, 0.7),
+        e.quadraticCurveTo(0.9, 0.78, 0.96, 0.94),
+        e.lineTo(0.92, 0.95),
+        e.quadraticCurveTo(0.86, 0.82, 0.72, 0.76),
+        e.closePath(),
+        n &&
+          (e.moveTo(0.1, 0.44),
+          e.quadraticCurveTo(0.42, 0.3, 0.76, 0.46),
+          e.moveTo(0.08, 0.6),
+          e.quadraticCurveTo(0.42, 0.74, 0.76, 0.58),
+          e.moveTo(0.3, 0.2),
+          e.quadraticCurveTo(0.2, 0.54, 0.34, 0.88),
+          e.moveTo(0.54, 0.2),
+          e.quadraticCurveTo(0.66, 0.54, 0.5, 0.88)),
+        { aspect: 1.2 }
+      );
+    // The Copper Plant Tag: a pointed garden label with a hole drilled in it.
+    case "plant_tag":
+      return (
+        e.moveTo(0.1, 0.22),
+        e.lineTo(0.7, 0.22),
+        e.lineTo(0.92, 0.5),
+        e.lineTo(0.7, 0.78),
+        e.lineTo(0.1, 0.78),
+        e.closePath(),
+        o(0.22, 0.5, 0.06, 0.07),
+        n &&
+          (e.moveTo(0.34, 0.42),
+          e.lineTo(0.64, 0.42),
+          e.moveTo(0.34, 0.58),
+          e.lineTo(0.56, 0.58),
+          e.moveTo(0.18, 0.5),
+          e.quadraticCurveTo(0.02, 0.36, 0.04, 0.2)),
+        { aspect: 1.6 }
+      );
+    // The Night Gardener's Notebook: a notebook with a crescent moon on its cover.
+    case "night_notebook":
+      return (
+        a(0.16, 0.06, 0.66, 0.8),
+        e.moveTo(0.6, 0.86),
+        e.lineTo(0.64, 1),
+        e.lineTo(0.7, 0.92),
+        e.lineTo(0.74, 0.86),
+        e.closePath(),
+        n &&
+          (e.moveTo(0.56, 0.26),
+          e.quadraticCurveTo(0.3, 0.46, 0.56, 0.66),
+          e.quadraticCurveTo(0.42, 0.46, 0.56, 0.26),
+          e.moveTo(0.22, 0.06),
+          e.lineTo(0.22, 0.86)),
+        { aspect: 0.95 }
+      );
     default:
       return o(0.5, 0.5, 0.4, 0.4), { aspect: 1 };
   }
@@ -164556,6 +165491,8 @@ function EU(e, t) {
     glyph: (o.kind === "part" && o.tick && Oue[o.effect]) || null,
   });
   return {
+    // the lake whose finds these are, for the row's own lake (its found lure counts that lake's fish)
+    water: typeof e.water == "string" ? e.water : null,
     heading: e.heading?.snags || kb(t).finds?.snags || "Snags",
     rate: e.heading?.rate || "",
     rows: ["treasure", "part", "look", "tackle"]
@@ -164609,7 +165546,7 @@ function Fue(e, t, n, { phone: o = !1 } = {}) {
   let a = e.h,
     s = e.D(),
     r = a("section", "gw-cat-group gw-cat-finds");
-  r.dataset.finds = "mossmere";
+  r.dataset.finds = n.water || "mossmere";
   let l = a(
     "div",
     "gw-cat-gh",
@@ -164674,7 +165611,10 @@ function Fue(e, t, n, { phone: o = !1 } = {}) {
         (p.textContent = d.name), f.appendChild(p);
         let w = a("p");
         (w.textContent = TU(s, d.id)), f.appendChild(w);
-        let y = N5(s, d.id, { likes: d.id === "guard_button" ? Fd(d.id, s).length : null });
+        // A found lure says how many of this lake's fish take it (the Gate-Guard's Button, the Copper Plant Tag).
+        let y = N5(s, d.id, {
+          likes: s?.LOOP?.lostTackle?.[d.id]?.slot === "lure" ? Fd(d.id, s, n.water ?? null).length : null,
+        });
         for (let v of y.length ? y : [SU(s, d.id)].filter(Boolean)) {
           let b = a("p", "gw-fd-does");
           (b.textContent = v), f.appendChild(b);
@@ -164748,8 +165688,15 @@ function zU(e) {
       i = null;
     }),
     c("home:enter", (h) => {
-      h.from !== "trip" ||
-        !(Number(s()?.finds?.()?.got?.buoy_bell) >= 1) ||
+      if (h.from !== "trip") return;
+      let got = s()?.finds?.()?.got || {};
+      // In Sporewood its own Seed-Shop Bell rings, a small shop bell; elsewhere, and without it, the Rust Buoy-Bell.
+      if (t.state?.meta?.loop?.barge?.water === "sporewood" && Number(got.shop_bell) >= 1) {
+        r("merchant_bell", { volume: 0.4, pitch: 1.5 }),
+          setTimeout(() => r("merchant_bell", { volume: 0.3, pitch: 1.9 }), 700);
+        return;
+      }
+      !(Number(got.buoy_bell) >= 1) ||
         (r("merchant_bell", { volume: 0.5, pitch: 0.62 }),
         setTimeout(() => r("merchant_bell", { volume: 0.35, pitch: 1.25 }), 1100));
     }),
@@ -176858,19 +177805,22 @@ function Xhe({
     ? "legendFirst"
     : f.some((u) => u.giant) && !i.firstGiant
       ? "firstGiant"
-      : f.some((u) => u.jackpot) && !i.firstJackpot
-        ? "firstJackpot"
+      : f.some((u) => u.jackpot) && (c("jackpot") || !i.firstJackpot)
+        ? c("jackpot") || "firstJackpot"
         : soldFirst && i.firstSale
           ? `firstSold:${soldFirst}`
           : i.firstSale
             ? d ||
               ri(sold).map(c).find(Boolean) ||
-              (f.some((u) => u.find && u.kind === "tackle") && !i.firstTackle
-                ? "firstTackle"
-                : f.some((u) => u.find && (u.kind === "part" || u.kind === "look")) && !i.firstPart
-                  ? "firstPart"
-                  : f.some((u) => u.find && u.kind === "treasure") && !i.firstTreasure
-                    ? "firstTreasure"
+              // A lake with its own first-find lines (Murk's `at`: Sporewood's) says them once in that lake;
+              // Mossmere has none, so it says its own as before.
+              (f.some((u) => u.find && u.kind === "tackle") && (c("tackle") || !i.firstTackle)
+                ? c("tackle") || "firstTackle"
+                : f.some((u) => u.find && (u.kind === "part" || u.kind === "look")) &&
+                    (c("part") || !i.firstPart)
+                  ? c("part") || "firstPart"
+                  : f.some((u) => u.find && u.kind === "treasure") && (c("treasure") || !i.firstTreasure)
+                    ? c("treasure") || "firstTreasure"
                     : f.some(
                           (u) => u.giant || u.legend || u.sizeClass === "trophy" || u.sizeClass === "elder",
                         ) && !i.firstTrophy
@@ -181716,7 +182666,7 @@ function GV(e, t, { names: n = {}, phone: o = !1 } = {}) {
           As(t?.BALANCE?.favour?.tackle?.lure?.[Y], As(Ye.favour)) &&
           le.push(s.bigger[Ye.family]),
           Ui(ee.giants).length && le.push(s0(s.giants, { k: As(ee.share, 1.5) })),
-          ee.found && le.push(...e4(t, Y, { likes: Fd(Y, t).length }));
+          ee.found && le.push(...e4(t, Y, { likes: Fd(Y, t, r.water ?? null).length }));
       }
       return Te?.compare && le.push(p(Te.compare)), le.filter(Boolean);
     },
@@ -181936,7 +182886,7 @@ function GV(e, t, { names: n = {}, phone: o = !1 } = {}) {
                             ? ((ie.glyph = "worm"),
                               (ie.name = le.level
                                 ? a.homeNames?.baitBed?.[le.level - 1] || ""
-                                : u("moat_bollard")),
+                                : u(le.find || "moat_bollard")),
                               (ie.effect = [a.shelf?.baitBed || ""]),
                               (ie.tin = Y.value))
                             : Y.kind === "oars"

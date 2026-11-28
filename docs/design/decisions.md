@@ -698,3 +698,42 @@ Mossmere's code is now per lake (`wo.rivals`, `Ca.rivals`, `rivalBook`), and Spo
   16 before, and the same 16 after (the Sporewood Sheet's check now asks for its own Rivals page). The five new
   scenarios ("Old Rivals in Sporewood", "met again", "by lake", "her eddy in her time", "an old save") pass. Mossmere's
   Rivals page is the same picture before and after. The built game is 3,503 bytes bigger (7,739,198).
+
+## Sporewood's finds, as many as Mossmere's, built 28 November 2026
+
+The designer's parity ruling: a snag in Sporewood can bring up 17 finds, as in Mossmere, by Mossmere's mix and roll.
+Sporewood had six: five treasures and the Pond-Keeper's Notebook.
+
+- **Eleven new finds**, each Mossmere's counterpart in the old gardens' things:
+  - Raft parts, drawn on the barge as Mossmere's are, each working in Sporewood only: the **Seed-Shop Bell** over the
+    cabin's back door (one more order on the board, as the Rust Buoy-Bell, and it rings when you come home there),
+    the **Glasshouse Pane**, a roof light of green glass on the cabin (one more good bite on open water, as the Gate
+    Lamp-Glass), and the **Cap Log** on the stern (ten Spore Cake each evening, as the Moat Bollard's worms).
+  - Looks: the **Garden-Show Rosette** pinned on the rod above Wick's head, facing back, so it shows from behind the
+    raft (Mossmere's tassel, at the grip, is hidden from there), the **Husk Whirligig** on a stake at the middle of
+    the raft's free side, which spins and turns into the wind, and the **Hanging Cap Baskets** under the barge's
+    left eaves, whose caps glow after dark.
+  - Tackle, each with its own effect and reachable only by the find: the **Bean-Row Cane** (casts 24 m, a strike
+    window 1.2 times as long), the **Seed-Drill Wheel** (fights 0.7 times as long), **Grafting Twine** (bites 25%
+    sooner, lands up to trophy), the **Copper Plant Tag**, Sporewood's sixth lure (shy fish take it best and giants
+    never), and **The Night Gardener's Notebook** (both catfish bite 1.5 times as often).
+- **The roll is Mossmere's.** With the same mix the same weights give the same shares: with nothing found a treasure
+  is 1 snag in 5, as in Mossmere, where before the Pond-Keeper's Notebook took 48% of Sporewood's snags until found.
+  As in Mossmere, a find can be snagged anywhere on its own lake from the second evening (Mossmere's finds have no
+  places of their own), and one snag in 20 bites.
+- **Words:** 32 new lines: the eleven names and lines, what the five tackle finds do, the cane's strike line in the
+  Journal, and Murk's own Sporewood lines at its first treasure, part, jackpot and tackle find (Mossmere's are said
+  once in the whole game, so a player arriving in Sporewood has heard them).
+- Gaps filled during the build:
+  - The snags' favoured tackle find is per lake: Sporewood's is the Pond-Keeper's Notebook, which brings its visitor,
+    as Mossmere's Veil Angler's Notebook brings the brook's fish (`wo.finds.tackle.guaranteeAt`).
+  - Found tackle travels, as the Gate-Guard's Button does to Sporewood, so the plant tag has a column in Mossmere's
+    tables too, by one rule in both lakes: a fish that takes the button and some other lure takes the tag at 3 if its
+    leaders call it "wary" or "delicate", else at 1; giants, legends and fish that take no other lure never do.
+  - A found lure's "It suits {n} of the fish here." now counts the lake it is fished in (it counted Mossmere's fish
+    in Sporewood); in Mossmere the count is unchanged.
+  - Sporewood's tackle hangs on the barge's back wall to the right of the door, as Mossmere's hangs to its left (the
+    plant tag face out, hung by its wire), and its two notebooks lie on the chart table (the Pond-Keeper's Notebook
+    was not drawn before). The Night Gardener's Notebook shows only its moon on the cover, without the Veil Angler's
+    fish.
+  - The rosette and the whirligig have their own slots, so they never take the place of the tassel or the vane.

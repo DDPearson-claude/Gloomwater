@@ -15077,7 +15077,778 @@ const SCENARIOS = [
       return `sketch paths: ${["map", "taken", "lineup", "swirl", "back"].map((k) => `${k} ${o[k].paths}`).join(", ")}`;
     },
   },
+  // ---- Sporewood's finds, as many as Mossmere's (17), by its mix and its roll -------------------------------------
+  {
+    name: "Sporewood's finds: 17 as Mossmere has (5 treasures, 3 raft parts, 3 looks, 6 tackle finds); the snag roll gives each kind and grade the same share as Mossmere's with none found, after a treasure, after misses and as they are found, and favours the Pond-Keeper's Notebook after misses as Mossmere's favours the Veil Angler's; Mossmere's own shares are as before",
+    fixture: "sporewood-crossed",
+    debug: true,
+    async run(session) {
+      await session.toHome();
+      const r = await session.eval(() => {
+        const g = window.__gw,
+          D = g.data,
+          loop = g.progression.loop,
+          st = loop.state(),
+          keep = JSON.parse(JSON.stringify(st.finds)),
+          items = D.LOOP.finds.items,
+          out = { lakes: {}, perBite: D.LOOP.finds.snag.perBite };
+        for (const water of ["mossmere", "sporewood"]) {
+          const mine = items.filter((i) => i.water === water),
+            at = (got, share = null, miss = 0) => {
+              st.finds.got = Object.fromEntries(got.map((id) => [id, 1]));
+              st.finds.share = share == null ? {} : { [water]: share };
+              st.finds.tackleMiss = miss ? { [water]: miss } : {};
+              const sh = loop.findShares(water),
+                by = {};
+              for (const i of mine) {
+                const k = i.kind === "treasure" ? `treasure:${i.grade}` : i.kind;
+                by[k] = Math.round(((by[k] || 0) + (sh[i.id] || 0)) * 1e6) / 1e6;
+              }
+              return {
+                by: Object.fromEntries(Object.entries(by).sort()),
+                sh,
+                guarantee: sh[water === "mossmere" ? "veil_notebook" : "pond_notebook"],
+              };
+            },
+            of = (kinds) => mine.filter((i) => kinds.includes(i.kind)).map((i) => i.id);
+          out.lakes[water] = {
+            kinds: mine.reduce((a, i) => ((a[i.kind] = (a[i.kind] || 0) + 1), a), {}),
+            slots: mine
+              .filter((i) => i.kind === "tackle")
+              .map((i) => i.slot)
+              .sort(),
+            cases: {
+              none: at([]),
+              afterTreasure: at([], 0.65),
+              threeMisses: at([], null, 3),
+              partsFound: at(of(["part"])),
+              partsAndLooks: at(of(["part", "look"])),
+              allButTreasure: at(of(["part", "look", "tackle"])),
+            },
+          };
+        }
+        st.finds = keep;
+        return out;
+      });
+      const m = r.lakes.mossmere,
+        s = r.lakes.sporewood;
+      check(
+        sameJson(s.kinds, { treasure: 5, tackle: 6, part: 3, look: 3 }) &&
+          sameJson(m.kinds, { treasure: 5, part: 3, look: 3, tackle: 6 }),
+        `the mix: ${JSON.stringify([m.kinds, s.kinds])}`,
+      );
+      check(sameJson(s.slots, m.slots), `the tackle finds' slots: ${JSON.stringify([m.slots, s.slots])}`);
+      for (const [name, c] of Object.entries(m.cases)) {
+        const sc = s.cases[name];
+        check(
+          sameJson(sc.by, c.by),
+          `${name}: Sporewood ${JSON.stringify(sc.by)}, Mossmere ${JSON.stringify(c.by)}`,
+        );
+        check(
+          near(sc.guarantee, c.guarantee),
+          `${name}: the favoured notebook ${sc.guarantee} against ${c.guarantee}`,
+        );
+        check(
+          near(
+            Object.values(sc.sh).reduce((a, b) => a + b, 0),
+            1,
+          ),
+          `${name}: Sporewood's shares sum to ${Object.values(sc.sh).reduce((a, b) => a + b, 0)}`,
+        );
+      }
+      check(near(s.cases.threeMisses.guarantee, 0.23), `three misses: ${s.cases.threeMisses.guarantee}`);
+      for (const [id, p] of Object.entries(MOSSMERE_SNAG_SHARES))
+        check(near(m.cases.none.sh[id], p, 1e-6), `Mossmere's ${id}: ${m.cases.none.sh[id]}, ${p} before`);
+      const t = (c) =>
+        Object.entries(c.by)
+          .filter(([k]) => k.startsWith("treasure"))
+          .reduce((a, [, v]) => a + v, 0);
+      return `treasures ${t(s.cases.none).toFixed(2)} of snags with none found, ${t(s.cases.partsAndLooks).toFixed(2)} with the parts and looks, 1 at the end, as Mossmere's; one bite in ${Math.round(1 / r.perBite)} is a snag`;
+    },
+  },
+  {
+    name: "Sporewood's finds: each is snagged only in Sporewood; one comes up on the card with its name and what it does, is kept, and the tally says Murk's Sporewood line for its kind once (tackle, part, treasure); in Mossmere none of them comes up",
+    fixture: "sporewood-crossed",
+    debug: true,
+    timeoutMs: 900_000,
+    async run(session, { page, browser }) {
+      await session.sail({ water: "sporewood" });
+      await session.closeGuides(3000);
+      const forced = await session.eval(
+        (ids) => {
+          const loop = window.__gw.progression.loop;
+          return Object.fromEntries(ids.map((id) => [id, loop.snagRoll({ force: id })]));
+        },
+        [...SPORE_NEW_FINDS, ...SPORE_OLD_FINDS, ...MOSSMERE_FINDS],
+      );
+      for (const id of [...SPORE_NEW_FINDS, ...SPORE_OLD_FINDS])
+        check(forced[id] === id, `${id} cannot be snagged in Sporewood: ${forced[id]}`);
+      for (const id of MOSSMERE_FINDS) check(forced[id] === null, `Mossmere's ${id} came up in Sporewood`);
+      const words = [];
+      for (const [id, kind] of [
+        ["plant_tag", "tackle"],
+        ["cap_log", "part"],
+        ["seed_jar", "treasure"],
+      ]) {
+        const card = await snagAndKeep(session, id);
+        const want = {
+          ...SPORE_FIND_WORDS,
+          seed_jar: ["Seed Jar", "Still sealed. Still waiting for spring."],
+        }[id];
+        check(
+          card.find === id && card.name === want[0] && card.text === (want[2] ?? want[1]),
+          `${id}'s card: ${JSON.stringify(card)}`,
+        );
+        await session.goHomeAndTally();
+        const after = await session.eval(
+          ([id, kind]) => {
+            const g = window.__gw,
+              st = g.progression.loop.state();
+            return {
+              got: st.finds.got[id] ?? 0,
+              said: st.said?.[`at:sporewood:${kind}`] === true,
+              line: g.data.TEXT_LOOP.murk.at.sporewood[kind],
+            };
+          },
+          [id, kind],
+        );
+        check(after.got === 1, `${id} was not kept: ${JSON.stringify(after)}`);
+        check(
+          after.said && after.line === MURK_SPORE_FIND_LINES[kind],
+          `Murk's ${kind} line: ${JSON.stringify(after)}`,
+        );
+        words.push(`${card.name}: "${card.text}"`);
+        await session.sail({ water: "sporewood" });
+        await session.closeGuides(3000);
+      }
+      // Mossmere: none of Sporewood's comes up, and its own still do.
+      const moss = await GameSession.open(browser, {
+        page,
+        save: JSON.stringify(readFixture("mid-mossmere")),
+        debug: true,
+        viewport: VIEWPORT,
+      });
+      try {
+        await moss.boot();
+        await moss.sail();
+        const m = await moss.eval(
+          (ids) => {
+            const loop = window.__gw.progression.loop;
+            return Object.fromEntries(ids.map((id) => [id, loop.snagRoll({ force: id })]));
+          },
+          [...SPORE_NEW_FINDS, ...SPORE_OLD_FINDS, "tin_spoon", "buoy_bell", "guard_button"],
+        );
+        for (const id of [...SPORE_NEW_FINDS, ...SPORE_OLD_FINDS])
+          check(m[id] === null, `Sporewood's ${id} came up in Mossmere`);
+        check(
+          m.tin_spoon === "tin_spoon" && m.buoy_bell === "buoy_bell",
+          `Mossmere's own: ${JSON.stringify(m)}`,
+        );
+      } finally {
+        await moss.close();
+      }
+      return words.join("; ");
+    },
+  },
+  {
+    name: "Sporewood's finds: each does what it says: the Seed-Shop Bell adds an order, the Glasshouse Pane a good bite on open water and the Cap Log ten Spore Cake an evening, in Sporewood only; the cane casts 24 m with more time to strike, the wheel ends fights sooner, the twine brings bites sooner and lands up to trophy, the plant tag suits shy fish best and never a giant in both lakes, the notebook makes both catfish bite 1.5 times as often; each says so",
+    fixture: "sporewood-crossed",
+    debug: true,
+    timeoutMs: 900_000,
+    editSave(save) {
+      const l = save.meta.loop;
+      for (const id of SPORE_NEW_FINDS) l.finds.got[id] = 1;
+      (l.lures ||= []).includes("plant_tag") || l.lures.push("plant_tag");
+      l.home = { ...(l.home || {}), orders: 1 };
+      l.bait = l.bait || {};
+      l.bait.sporewood = { ...(l.bait.sporewood || {}), spore_cake: 2 };
+    },
+    async run(session, { page, browser }) {
+      await session.toHome();
+      const home = await session.eval(() => {
+        const g = window.__gw,
+          loop = g.progression.loop,
+          st = loop.state(),
+          orders = (bell) => {
+            bell ? (st.finds.got.shop_bell = 1) : delete st.finds.got.shop_bell;
+            st.orders = [];
+            return loop.orders().length;
+          };
+        const r = { without: orders(!1), with: orders(!0) };
+        st.orders = [];
+        return r;
+      });
+      check(home.with === home.without + 1, `the Seed-Shop Bell's order: ${JSON.stringify(home)}`);
+      await session.sail({ water: "sporewood" });
+      await session.closeGuides(3000);
+      const r = await session.eval(async () => {
+        const g = window.__gw,
+          D = g.data,
+          d = g.debug,
+          loop = g.progression.loop,
+          st = loop.state(),
+          buffs = () => JSON.parse(JSON.stringify(loop.sheet()?.buffs ?? [])),
+          open = (b) => b.find((x) => x.key === "good")?.effect?.list?.find((e) => e.id === null)?.n ?? null;
+        const out = { bait: g.state.run?.bait?.spore_cake ?? null, with: buffs() };
+        delete st.finds.got.glasshouse_pane;
+        out.withoutPane = buffs();
+        st.finds.got.glasshouse_pane = 1;
+        out.open = [open(out.withoutPane), open(out.with)];
+        out.fit = ["rod:bean_cane", "reel:drill_wheel", "line:graft_twine"].map(
+          (s) => loop.fitTackle(...s.split(":"))?.ok,
+        );
+        out.hold = loop.holdOf();
+        out.loadout = JSON.parse(JSON.stringify(g.progression.getLoadout()));
+        out.hookWindow = g.progression.getStats?.()?.hookWindow ?? null;
+        out.lines = Object.fromEntries(
+          ["bean_cane", "drill_wheel", "graft_twine", "night_notebook"].map((id) => [
+            id,
+            D.lostTackleLines(D, id),
+          ]),
+        );
+        out.tag = Object.fromEntries(
+          ["sporewood", "mossmere"].map((w) => [
+            w,
+            Object.keys(D.SPECIES_BY_ID).reduce((a, id) => {
+              const v = D.hookGrade(id, { lure: "plant_tag", water: w });
+              v !== undefined && (a[id] = v);
+              return a;
+            }, {}),
+          ]),
+        );
+        // the notebook: both catfish against the rest of the pool, with and without it
+        g.player.teleport({ x: 10, z: 20 }, 0);
+        d.setPhase("calm");
+        loop.changeHook({ lure: null, bait: "spore_cake" });
+        const roll = () => d.fishPoolRoll(0, { bait: "spore_cake" })?.shares || {};
+        out.book = roll();
+        delete st.finds.got.night_notebook;
+        out.noBook = roll();
+        st.finds.got.night_notebook = 1;
+        return out;
+      });
+      check(r.bait === 10, `the Cap Log's Spore Cake: ${r.bait}`);
+      const kinds = (b) => b.map((x) => `${x.key}:${x.effect?.kind}`);
+      check(
+        kinds(r.with).includes("find:glasshouse_pane:glass") &&
+          !kinds(r.withoutPane).includes("find:glasshouse_pane:glass"),
+        `the pane on the Sheet: ${JSON.stringify(kinds(r.with))}`,
+      );
+      check(r.open[1] === r.open[0] + 1, `good bites on open water: ${JSON.stringify(r.open)}`);
+      const bed = r.with.find((x) => x.effect?.kind === "bed");
+      check(
+        bed?.key === "find:cap_log" && bed.effect.value === 10 && bed.effect.baitId === "spore_cake",
+        `the Cap Log on the Sheet: ${JSON.stringify(bed)}`,
+      );
+      check(r.fit.every(Boolean), `fitting the found tackle: ${JSON.stringify(r.fit)}`);
+      check(r.hold.cast - (r.hold.carry?.cast || 0) === 24, `the cane casts ${JSON.stringify(r.hold)}`);
+      check(near(r.hookWindow, 1.2), `the cane's strike: ${r.hookWindow}`);
+      check(
+        sameJson(r.loadout.found, { rod: "bean_cane", line: "graft_twine", reel: "drill_wheel" }) &&
+          r.loadout.playMult === 0.7 &&
+          r.loadout.waitMult === 0.75 &&
+          r.loadout.lineCap === "trophy",
+        `the loadout: ${JSON.stringify(r.loadout)}`,
+      );
+      check(sameJson(r.lines, SPORE_TACKLE_LINES), `the lines: ${JSON.stringify(r.lines)}`);
+      for (const [w, rows] of Object.entries(PLANT_TAG_GRADES))
+        for (const [grade, ids] of Object.entries(rows))
+          for (const id of ids)
+            check(
+              r.tag[w][id] === Number(grade),
+              `${w}'s ${id} takes the tag at ${r.tag[w][id]}, not ${grade}`,
+            );
+      const catfish = ["cindertail_catfish", "downcast_catfish"],
+        ratio = (s) =>
+          catfish.reduce((a, id) => a + (s[id] || 0), 0) /
+          Object.entries(s)
+            .filter(([id]) => !catfish.includes(id))
+            .reduce((a, [, p]) => a + p, 0);
+      check(
+        near(ratio(r.book) / ratio(r.noBook), 1.5, 1e-6),
+        `the notebook's catfish: ${ratio(r.book) / ratio(r.noBook)}`,
+      );
+      // Mossmere: Sporewood's parts change nothing there.
+      const save = readFixture("mid-mossmere"),
+        l = save.meta.loop;
+      l.home = { ...(l.home || {}), orders: 1 };
+      const moss = await GameSession.open(browser, {
+        page,
+        save: JSON.stringify(save),
+        debug: true,
+        viewport: VIEWPORT,
+      });
+      try {
+        await moss.boot();
+        await moss.sail();
+        const m = await moss.eval(() => {
+          const g = window.__gw,
+            loop = g.progression.loop,
+            st = loop.state(),
+            look = () => {
+              st.orders = [];
+              return JSON.stringify({ orders: loop.orders().length, buffs: loop.sheet()?.buffs ?? null });
+            };
+          const without = look();
+          for (const id of ["shop_bell", "glasshouse_pane", "cap_log"]) st.finds.got[id] = 1;
+          const withThem = look();
+          st.orders = [];
+          return { same: without === withThem, without, withThem };
+        });
+        check(m.same, `Sporewood's parts in Mossmere: ${m.without} / ${m.withThem}`);
+      } finally {
+        await moss.close();
+      }
+      return `orders ${home.without} to ${home.with}, open-water good bites ${r.open.join(" to ")}, ${r.bait} Spore Cake; cast ${r.hold.cast - (r.hold.carry?.cast || 0)} m, strike window x${r.hookWindow}, fights x${r.loadout.playMult}, waits x${r.loadout.waitMult}; catfish x${(ratio(r.book) / ratio(r.noBook)).toFixed(2)}`;
+    },
+  },
+  {
+    name: "Sporewood's finds: the barge, the raft and the rod show them: each part, look and tackle find is drawn on the barge as soon as it is found and gone without it, the whirligig on the raft and the rosette on the rod by name; without them the barge and raft are as they were",
+    fixture: "sporewood-crossed",
+    debug: true,
+    timeoutMs: 600_000,
+    async run(session) {
+      await session.toHome();
+      const r = await session.eval(async (ids) => {
+        const g = window.__gw,
+          st = g.progression.loop.state(),
+          sc = g.render.scene,
+          frames = async (n = 20) => {
+            for (let i = 0; i < n; i++) await new Promise((res) => requestAnimationFrame(res));
+          },
+          size = () => {
+            const t = sc.getObjectByName("home:timber")?.geometry?.attributes?.position?.count ?? 0,
+              l = sc.getObjectByName("home:glow")?.geometry?.attributes?.position?.count ?? 0;
+            return t + l;
+          };
+        const keep = { ...st.finds.got };
+        await frames();
+        const base = size(),
+          each = {};
+        for (const id of ids) {
+          st.finds.got = { ...keep, [id]: 1 };
+          await frames();
+          each[id] = size() - base;
+        }
+        st.finds.got = { ...keep };
+        await frames();
+        return { base, each, back: size() };
+      }, SPORE_BARGE_FINDS);
+      for (const id of SPORE_BARGE_FINDS)
+        check(r.each[id] > 0, `${id} is not drawn on the barge: ${JSON.stringify(r.each)}`);
+      check(r.back === r.base, `the barge without them: ${r.back} against ${r.base}`);
+      await session.sail({ water: "sporewood" });
+      await session.closeGuides(3000);
+      const raft = await session.eval(async () => {
+        const g = window.__gw,
+          st = g.progression.loop.state(),
+          sc = g.render.scene,
+          wait = () => new Promise((res) => setTimeout(res, 1500)),
+          seen = () => ({
+            whirligig: !!sc.getObjectByName("find:whirligig"),
+            rosette: !!sc.getObjectByName("find:rosette"),
+            vane: !!sc.getObjectByName("find:vane"),
+            tassel: !!sc.getObjectByName("find:tassel"),
+          });
+        const before = seen();
+        st.finds.got.husk_whirligig = 1;
+        st.finds.got.show_rosette = 1;
+        await wait();
+        const withThem = seen();
+        const head = sc.getObjectByName("find:whirligig"),
+          turn0 = head?.rotation.x ?? 0;
+        await wait();
+        const turned = (head?.rotation.x ?? 0) !== turn0;
+        delete st.finds.got.husk_whirligig;
+        delete st.finds.got.show_rosette;
+        await wait();
+        return { before, withThem, turned, after: seen() };
+      });
+      check(
+        !raft.before.whirligig && !raft.before.rosette,
+        `drawn before they were found: ${JSON.stringify(raft)}`,
+      );
+      check(
+        raft.withThem.whirligig && raft.withThem.rosette && raft.turned,
+        `the raft's looks: ${JSON.stringify(raft)}`,
+      );
+      check(
+        !raft.after.whirligig && !raft.after.rosette,
+        `still drawn without them: ${JSON.stringify(raft)}`,
+      );
+      return `barge vertices +${Object.entries(r.each)
+        .map(([id, n]) => `${id} ${n}`)
+        .join(", +")}; whirligig turns, rosette on the rod`;
+    },
+  },
+  {
+    name: "Sporewood's finds: the Journal's Sporewood page lists all 17 in rows of 5 treasures, 3 parts, 3 looks and 6 tackle finds, unnamed with their share until found, then named with their line and what each does; Mossmere's page lists its own 17 as before",
+    fixture: "sporewood-crossed",
+    debug: true,
+    async run(session) {
+      await session.toHome();
+      const rows = (zone) =>
+        session.eval(async (zone) => {
+          window.__gw.ui.closeAll?.();
+          window.__gw.ui.openJournal({ zone });
+          for (let i = 0; i < 40 && !document.querySelector(`[data-finds=${zone}]`); i++)
+            await new Promise((r) => setTimeout(r, 100));
+          const sec = document.querySelector(`[data-finds=${zone}]`);
+          return sec
+            ? {
+                head: sec.querySelector(".gw-cat-gh")?.textContent.replace(/\s+/g, " ").trim(),
+                rows: [...sec.querySelectorAll(".gw-cat-grid")].map((gr) => ({
+                  row: gr.dataset.row,
+                  cards: [...gr.querySelectorAll(".gw-cat-card")].map((c) => ({
+                    id: c.dataset.find,
+                    name: c.querySelector(".gw-cat-name")?.textContent.trim(),
+                    rate: c.querySelector(".gw-cat-rate")?.textContent.trim(),
+                  })),
+                })),
+              }
+            : null;
+        }, zone);
+      const none = await rows("sporewood");
+      check(none, "no finds on Sporewood's Journal page");
+      check(
+        sameJson(
+          none.rows.map((r) => `${r.row}:${r.cards.length}`),
+          ["treasure:5", "part:3", "look:3", "tackle:6"],
+        ),
+        `Sporewood's rows: ${JSON.stringify(none.rows.map((r) => `${r.row}:${r.cards.length}`))}`,
+      );
+      const unnamed = none.rows.flatMap((r) => r.cards).filter((c) => !/^[·\s]+$/.test(c.name) || !c.rate);
+      check(!unnamed.length, `named or with no share before they are found: ${JSON.stringify(unnamed)}`);
+      await session.eval((ids) => window.__gw.debug.finds.give(ids), SPORE_NEW_FINDS);
+      const found = await rows("sporewood");
+      const names = Object.fromEntries(found.rows.flatMap((r) => r.cards).map((c) => [c.id, c.name]));
+      for (const id of SPORE_NEW_FINDS)
+        check(names[id] === SPORE_FIND_WORDS[id][0], `${id} is named ${names[id]}`);
+      // The big view of each: its name, its line and what it does.
+      const big = {};
+      for (const id of SPORE_NEW_FINDS) {
+        big[id] = await session.eval(async (id) => {
+          document.querySelector(`[data-finds=sporewood] .gw-cat-card[data-find=${id}]`)?.click();
+          await new Promise((r) => setTimeout(r, 300));
+          const el = document.querySelector(`[data-finds=sporewood] .gw-fd-big[data-find=${id}]`),
+            out = el ? [...el.querySelectorAll("b, p")].map((p) => p.textContent.trim()) : null;
+          el?.click();
+          await new Promise((r) => setTimeout(r, 200));
+          return out;
+        }, id);
+        const w = SPORE_FIND_WORDS[id];
+        check(
+          big[id] && big[id][0] === w[0] && big[id][1] === w[1],
+          `${id}'s big view: ${JSON.stringify(big[id])}`,
+        );
+      }
+      check(
+        sameJson(big.bean_cane.slice(2), SPORE_TACKLE_LINES.bean_cane),
+        `the cane: ${JSON.stringify(big.bean_cane)}`,
+      );
+      check(
+        sameJson(big.plant_tag.slice(2), ["It suits 3 of the fish here."]),
+        `the tag: ${JSON.stringify(big.plant_tag)}`,
+      );
+      const moss = await rows("mossmere");
+      check(
+        sameJson(
+          moss.rows.flatMap((r) => r.cards.map((c) => c.id)),
+          MOSSMERE_FINDS,
+        ),
+        `Mossmere's page: ${JSON.stringify(moss.rows.flatMap((r) => r.cards.map((c) => c.id)))}`,
+      );
+      await session.eval(() => window.__gw.ui.closeAll());
+      return `${none.head}; ${found.rows.map((r) => `${r.row} ${r.cards.length}`).join(", ")}`;
+    },
+  },
+  {
+    name: "Sporewood's finds: old saves load with their finds unchanged and none of the new ones; a save and reload keeps the new finds, the fitted cane, wheel and twine, the plant tag among the lures, and the raft's looks",
+    fixture: "sporewood-crossed",
+    debug: true,
+    timeoutMs: 600_000,
+    async run(session, { fixture, page, browser }) {
+      await session.toHome();
+      const loaded = await session.eval(() =>
+        JSON.parse(JSON.stringify(window.__gw.progression.loop.state().finds)),
+      );
+      const want = fixture.meta.loop.finds;
+      check(sameJson(loaded.got, want.got ?? {}), `the fixture's finds moved: ${JSON.stringify(loaded)}`);
+      // Mossmere's saves too.
+      for (const name of ["mid-mossmere", "legend-sold"]) {
+        const save = readFixture(name),
+          s = await GameSession.open(browser, {
+            page,
+            save: JSON.stringify(save),
+            debug: true,
+            viewport: VIEWPORT,
+          });
+        try {
+          await s.boot();
+          await s.toHome();
+          const f = await s.eval(() =>
+            JSON.parse(JSON.stringify(window.__gw.progression.loop.state().finds)),
+          );
+          check(
+            sameJson(f.got, save.meta.loop.finds?.got ?? {}),
+            `${name}'s finds moved: ${JSON.stringify(f.got)}`,
+          );
+        } finally {
+          await s.close();
+        }
+      }
+      await session.eval((ids) => window.__gw.debug.finds.give(ids), SPORE_NEW_FINDS);
+      await session.sail({ water: "sporewood" });
+      await session.closeGuides(3000);
+      const fit = await session.eval(() => {
+        const loop = window.__gw.progression.loop;
+        return ["rod:bean_cane", "reel:drill_wheel", "line:graft_twine"].map(
+          (s) => loop.fitTackle(...s.split(":"))?.ok,
+        );
+      });
+      check(fit.every(Boolean), `fitting: ${JSON.stringify(fit)}`);
+      await session.goHomeAndTally();
+      await reloadToHome(session);
+      await session.sail({ water: "sporewood" });
+      await session.closeGuides(3000);
+      const after = await session.eval(async () => {
+        const g = window.__gw,
+          st = g.progression.loop.state();
+        await new Promise((r) => setTimeout(r, 1500));
+        return {
+          got: Object.keys(st.finds.got).sort(),
+          fit: { ...st.fit },
+          lures: st.lures,
+          rod: g.actors.rodLook?.()?.rod ?? null,
+          whirligig: !!g.render.scene.getObjectByName("find:whirligig"),
+          rosette: !!g.render.scene.getObjectByName("find:rosette"),
+        };
+      });
+      for (const id of SPORE_NEW_FINDS)
+        check(after.got.includes(id), `${id} was lost: ${JSON.stringify(after.got)}`);
+      check(
+        after.fit.rod === "bean_cane" && after.fit.reel === "drill_wheel" && after.fit.line === "graft_twine",
+        `the fitted found tackle: ${JSON.stringify(after.fit)}`,
+      );
+      check(
+        after.lures.includes("plant_tag"),
+        `the plant tag is not among the lures: ${JSON.stringify(after.lures)}`,
+      );
+      check(
+        after.rod === "bean_cane" && after.whirligig && after.rosette,
+        `the raft after a reload: ${JSON.stringify(after)}`,
+      );
+      return `kept ${after.got.length} finds; ${after.rod} fitted and drawn; whirligig and rosette on the raft`;
+    },
+  },
 ];
+
+// ---- Sporewood's finds (wo.finds.items), as many as Mossmere's, by its mix and its roll ---------------------------
+// Sporewood's eleven new finds, its six old ones, and Mossmere's seventeen in the Journal's order.
+const SPORE_NEW_FINDS = [
+  "shop_bell",
+  "glasshouse_pane",
+  "cap_log",
+  "show_rosette",
+  "husk_whirligig",
+  "cap_baskets",
+  "bean_cane",
+  "drill_wheel",
+  "graft_twine",
+  "plant_tag",
+  "night_notebook",
+];
+const SPORE_OLD_FINDS = [
+  "seed_jar",
+  "skep_lid",
+  "gardeners_trowel",
+  "cloche_handle",
+  "seedkeeper_casket",
+  "pond_notebook",
+];
+const MOSSMERE_FINDS = [
+  "tin_spoon",
+  "door_ring",
+  "salt_lens",
+  "two_headed_coin",
+  "toll_purse",
+  "buoy_bell",
+  "gate_glass",
+  "moat_bollard",
+  "rod_tassel",
+  "toll_vane",
+  "lily_boxes",
+  "lamp_pole",
+  "belfry_winch",
+  "ferry_thread",
+  "guard_button",
+  "veil_notebook",
+  "lily_notebook",
+];
+// The finds Sporewood draws on the barge (its parts, its cap baskets and its six tackle finds).
+const SPORE_BARGE_FINDS = [
+  "shop_bell",
+  "glasshouse_pane",
+  "cap_log",
+  "cap_baskets",
+  "bean_cane",
+  "drill_wheel",
+  "graft_twine",
+  "plant_tag",
+  "night_notebook",
+  "pond_notebook",
+];
+// Mossmere's snag roll with nothing found, as it was before Sporewood's finds were built (loop.findShares).
+const MOSSMERE_SNAG_SHARES = {
+  tin_spoon: 0.019518,
+  door_ring: 0.010482,
+  salt_lens: 0.12,
+  two_headed_coin: 0.04,
+  toll_purse: 0.01,
+  buoy_bell: 0.053333,
+  gate_glass: 0.053333,
+  moat_bollard: 0.053333,
+  rod_tassel: 0.053333,
+  toll_vane: 0.053333,
+  lily_boxes: 0.053333,
+  lamp_pole: 0.08,
+  belfry_winch: 0.08,
+  ferry_thread: 0.08,
+  guard_button: 0.08,
+  veil_notebook: 0.08,
+  lily_notebook: 0.08,
+};
+// Each new find's name, its line and (tackle) what it does (src/game.js: Ca.finds.items).
+const SPORE_FIND_WORDS = {
+  shop_bell: ["Seed-Shop Bell", "It rang each time someone came in for seeds."],
+  glasshouse_pane: ["Glasshouse Pane", "It roofed a glasshouse once. The light still comes through."],
+  cap_log: ["Cap Log", "Caps still grow on it. The gardeners baked them into cake."],
+  show_rosette: ["Garden-Show Rosette", "It won first prize for the biggest marrow."],
+  husk_whirligig: ["Husk Whirligig", "It spun over the seed beds to keep the birds off."],
+  cap_baskets: ["Hanging Cap Baskets", "Small caps still grow in the moss. They glow after dark."],
+  bean_cane: [
+    "Bean-Row Cane",
+    "It held up the beans for fifty summers.",
+    "It casts far, and gives you more time to strike.",
+  ],
+  drill_wheel: [
+    "Seed-Drill Wheel",
+    "It turned in a seed drill, one seed at a time.",
+    "Fights end sooner on it.",
+  ],
+  graft_twine: [
+    "Grafting Twine",
+    "Gardeners tied their grafts with it. It never rots.",
+    "Fish find your bait sooner on it.",
+  ],
+  plant_tag: [
+    "Copper Plant Tag",
+    "It named a rose once. Someone drilled a hole in it.",
+    "Shy fish take it best, but never a giant.",
+  ],
+  night_notebook: [
+    "The Night Gardener's Notebook",
+    "Its owner tended the beds by lamp light, and fished after.",
+    "It has notes on catfish.",
+  ],
+};
+// What the found tackle says it does in the Journal (lostTackleLines).
+const SPORE_TACKLE_LINES = {
+  bean_cane: ["It casts 24 m.", "It gives you more time to strike."],
+  drill_wheel: ["Fights take 0.7 times as long."],
+  graft_twine: ["Fish bite 25% sooner.", "Lands up to Trophy."],
+  night_notebook: ["Cindertail Catfish bite more often.", "Downcast Catfish bite more often."],
+};
+// Murk's Sporewood lines at its first tally with each kind of find (Ca.murk.at.sporewood).
+const MURK_SPORE_FIND_LINES = {
+  treasure: "The gardens sank with all their things. I buy them.",
+  part: "Old garden stuff. I'll fit it to your barge by morning.",
+  jackpot: "A whole store of seeds. It's worth a fortune now.",
+  tackle: "The gardeners fished too. They dropped things.",
+};
+// The Copper Plant Tag's grade for each fish in each lake: shy fish (wary or delicate on its leaders) 3, any other
+// that takes some lure 1, and giants, legends and fish that take no lure 0.
+const PLANT_TAG_GRADES = {
+  sporewood: {
+    3: ["netcloud_fry", "falsesmile_barb", "hushcap_koi"],
+    1: [
+      "capshell_crayfish",
+      "sporebelly_puffer",
+      "plumgill_perch",
+      "cindertail_catfish",
+      "velvet_ray",
+      "lostsea_mackerel",
+      "downcast_catfish",
+      "mildew_angler",
+      "nightbloom_carp",
+      "razorpane_piranha",
+      "candlefin_koi",
+    ],
+    0: ["harpstring_eel", "festival_puffer", "threadling_eel", "sleepspore_jelly", "seedfall_silver_dollar"],
+  },
+  mossmere: {
+    3: [
+      "dusk_minnow",
+      "likely_chub",
+      "lampsipper",
+      "milkeye_perch",
+      "kissmark_trout",
+      "rosefleck_trout",
+      "rainglass_darter",
+    ],
+    1: ["mossback_perch", "overbold_bass", "candlefin_koi", "reedjaw_pike", "nightbloom_carp"],
+    0: [
+      "thousandcast_pike",
+      "hullkiss_lamprey",
+      "gloam_eel",
+      "belled_matriarch",
+      "gutter_crayfish",
+      "rustfin_sucker",
+    ],
+  },
+};
+// Any Sporewood fish, for the strike that brings a forced find up (the find, not the fish, is on the hook).
+const SPORE_STRIKE_FISH = "netcloud_fry";
+// Brings up the find `id` on a real cast where the raft is: a cast, the forced snag, the strike and its card (its
+// name, and what it does or its line), then Keep. Returns { find, name, text }.
+async function snagAndKeep(session, id) {
+  const card = await session.eval(
+    async ([id, fish]) => {
+      const g = window.__gw,
+        d = g.debug,
+        sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
+        guide = () => document.querySelector(".gw-m-guide .gw-guide-ok")?.click();
+      g.fishing.reelInQuiet?.();
+      for (let i = 0; i < 40 && g.fishing.state !== "idle"; i++) await sleep(250);
+      g.player.teleport({ x: 20, z: 30 }, 0);
+      d.setPhase("calm");
+      d.castAt(20, 22, 0.6);
+      for (let i = 0; i < 400 && g.fishing.state !== "waiting"; i++) await sleep(25);
+      if (!d.finds.force(id)) return { err: "the snag was refused", state: g.fishing.state };
+      // struck as hookAndPlayOut strikes (a find on the hook is a certain catch), and played to its end
+      if (!d.fishHook(fish)) return { err: "no strike", state: g.fishing.state };
+      d.fishPlayTo(0.995);
+      for (let i = 0; i < 1200; i++) {
+        const el = document.querySelector('[data-loop="find"]');
+        if (el)
+          return {
+            find: el.dataset.find,
+            name: el.querySelector(".gw-fd-name")?.textContent.trim(),
+            text: el.querySelector(".gw-fd-does, .gw-fd-line")?.textContent.trim(),
+          };
+        guide();
+        await sleep(100);
+      }
+      return { err: "no card", state: g.fishing.state };
+    },
+    [id, SPORE_STRIKE_FISH],
+  );
+  check(!card.err, `${id}: ${JSON.stringify(card)}`);
+  await session.eval(() => window.__gw.debug.finds.keep());
+  await session.pause(800);
+  await session.closeGuides(4000);
+  return card;
+}
 
 // The local kinds, their base fish and homes, as in wo.localKinds.
 const LOCAL_BASES = {

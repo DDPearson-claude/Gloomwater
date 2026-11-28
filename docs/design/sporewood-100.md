@@ -36,6 +36,17 @@ nothing beforehand, playing a timed session.
 | ☐   | The Mothsilk is a fair saving-up  | You accept the evening a keen player can buy it (the script: see decisions.md), or change what it costs or what it takes to land her                  |
 | ☐   | The rig is clear to testers       | After one look, testers can say what each part does and which one broke                                                                               |
 
+## The finds
+
+| ☐   | Item                                     | Done when                                                                                                                                                                         |
+| --- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ☑  | As many finds as Mossmere, by its mix    | 17: 5 treasures, 3 raft parts, 3 looks and 6 tackle finds; the snag roll gives each kind Mossmere's share, found or not ("Sporewood's finds: 17 as Mossmere has")                 |
+| ☑  | Each comes up in Sporewood only          | Snagged on a cast there, on its card, kept, with Murk's Sporewood line for its kind once; never in Mossmere ("Sporewood's finds: each is snagged only in Sporewood")              |
+| ☑  | Each does what its line says             | One more order, a good bite, Spore Cake each evening; the cane, wheel, twine, plant tag and notebook as their Journal lines say ("Sporewood's finds: each does what it says")     |
+| ☑  | They show on the barge, raft and Journal | Each part, look and tackle find is drawn once found; the Journal lists all 17 in four rows ("Sporewood's finds: the barge, the raft and the rod", "the Journal's Sporewood page") |
+| ☑  | Saves keep them                          | Old saves load unchanged; a save and reload keeps the finds, the fitted pieces and the looks ("Sporewood's finds: old saves load")                                                |
+| ☐   | The new finds look right                 | You approve the cards, the barge, the raft and the rod in the pictures, by day and after dark                                                                                     |
+
 ## The drift and the seedfall
 
 | ☐   | Item                                | Done when                                                                                                                           |
