@@ -45659,22 +45659,27 @@ var pP = {
       fe_sail: { desktop: "Sail with WASD or the left stick.", touch: "Sail with the left stick." },
     },
   },
+  // Mossmere's intro film (the designer's, 28 November 2026): the kingdom's lantern falls; Murk's barge drifts out of the
+  // dark into the mist and he lights his shop lamp; at night a float is dragged under and its line snaps (nothing of the
+  // fish is seen); a small candle catches, and it is you.
   yg = {
     phase: 1,
     id: "one_warm_light",
-    length: 18,
+    length: 27,
     beats: [
       { id: "lit", t0: 0, t1: 5 },
       { id: "fall", t0: 5, t1: 8.2 },
-      { id: "below", t0: 8.2, t1: 12.4 },
-      { id: "wick", t0: 12.4, t1: 14.6 },
-      { id: "home", t0: 14.6, t1: 18 },
+      { id: "murk", t0: 8.2, t1: 14.4 },
+      { id: "below", t0: 14.4, t1: 21.4 },
+      { id: "wick", t0: 21.4, t1: 23.6 },
+      { id: "home", t0: 23.6, t1: 27 },
     ],
     text: [
-      "A kingdom hangs a great lantern over its lake.",
-      "The lantern falls. The kingdom follows.",
+      "A kingdom hung a great lantern over its waters.",
+      "It fell, and the kingdom with it.",
       "Its last candles fish to stay lit.",
-      "You are one of them.",
+      "Every water keeps one fish no one has ever landed.",
+      "You are one of the candles.",
     ],
     words: {
       band: { landscape: [0.86, 0.95], portrait: [0.9, 0.97] },
@@ -45737,19 +45742,71 @@ var pP = {
           ],
         },
         {
-          id: "shoulder",
+          // Low on the open mere, looking north to the kingdom's dark towers: the barge comes in from the east out of
+          // the mist, Murk's tender leading it; the camera turns with it until he is facing us.
+          id: "murk",
           from: 8.2,
-          to: 14.6,
+          to: 14.4,
           keys: [
             {
               t: 8.2,
+              pos: ["S", 11.7, 1.45, -22.6],
+              look: ["S", 24, 2.2, -36],
+              fov: 42,
+              portrait: { pos: ["S", 11.4, 1.6, -21], fov: 60 },
+            },
+            {
+              t: 11.4,
+              pos: ["S", 11.85, 1.5, -23.3],
+              look: ["S", 18.5, 2.4, -34.5],
+              fov: 42,
+              portrait: { pos: ["S", 11.5, 1.65, -21.7], fov: 60 },
+            },
+            {
+              t: 14.4,
+              pos: ["S", 12.2, 1.6, -25],
+              look: ["S", 14, 2.5, -33.8],
+              fov: 41,
+              portrait: { pos: ["S", 11.8, 1.75, -23.4], fov: 59 },
+            },
+          ],
+        },
+        {
+          // Night on the mere: close and low over a float that sits still, then goes, the kingdom far off in the mist.
+          id: "below",
+          from: 14.4,
+          to: 21.4,
+          keys: [
+            {
+              t: 14.4,
+              pos: ["S", 20.92, 0.62, -15.5],
+              look: ["S", 20.3, 0.12, -20.4],
+              fov: 36,
+              portrait: { pos: ["S", 21.1, 0.75, -14.6], fov: 52 },
+            },
+            {
+              t: 21.4,
+              pos: ["S", 20.82, 0.58, -16],
+              look: ["S", 20.3, 0.1, -20.5],
+              fov: 35,
+              portrait: { pos: ["S", 21, 0.7, -15.1], fov: 52 },
+            },
+          ],
+        },
+        {
+          id: "shoulder",
+          from: 21.4,
+          to: 23.6,
+          keys: [
+            {
+              t: 21.4,
               pos: ["S", 2.6, 2.6, 5.2],
               look: ["S", -0.4, 2, -30],
               fov: 40,
               portrait: { pos: ["S", 0.72, 2.6, 5.4], look: ["S", -0.2, 2.4, -30], fov: 52 },
             },
             {
-              t: 14.6,
+              t: 23.6,
               pos: ["S", 2.75, 2.7, 5.5],
               look: ["S", -0.4, 2, -30],
               fov: 40,
@@ -45757,9 +45814,16 @@ var pP = {
             },
           ],
         },
-        { id: "home", from: 14.6, to: 18, rig: "sail", blend: [14.6, 16.2], ease: "inOutSine" },
+        { id: "home", from: 23.6, to: 27, rig: "sail", blend: [23.6, 25.2], ease: "inOutSine" },
       ],
     },
+    // The world's light in each beat (world.setIntroMood), set at once under the ink between beats.
+    moods: [
+      { from: 0, night: 0, warm: 0.35 },
+      { from: 8.2, night: 0.85, warm: 0.05, mist: 2 },
+      { from: 14.4, night: 1, warm: 0, mist: 2 },
+      { from: 21.3, night: 0, warm: 0.35 },
+    ],
     set: {
       lantern: {
         at: ["G", 0, 14.2, 44],
@@ -45791,41 +45855,78 @@ var pP = {
         splash: 4,
         crown: { drops: 40, height: [3.5, 8], reach: [2.5, 7], life: 1.2 },
       },
+      // The ink between the beats: out of the dark into the mist, a dip into the night, and the dark before the spark.
+      card: [
+        [8.2, 1],
+        [8.45, 1],
+        [9.8, 0],
+        [13.95, 0],
+        [14.4, 1],
+        [14.6, 1],
+        [15.5, 0],
+        [20.45, 0],
+        [21.25, 1],
+      ],
+      // Murk's barge and his tender (the game's own) drift in on the barge's heading (`yaw`) from `from` to `to`, eased
+      // out, his tender leading (`tender`: metres to the barge's side and ahead), Murk turned to `face`; his lamp catches
+      // at `spark` (its rise in `lamp`), then the barge's windows warm from `dark`.
+      murk: {
+        drift: [8.2, 14.4],
+        from: ["S", 32.4, 0, -39.8],
+        to: ["S", 17.5, 0, -38.2],
+        yaw: 1.675,
+        tender: [-4, 5.7],
+        face: ["S", 12, 0, -24],
+        lamp: [
+          [11.7, 0],
+          [11.8, 0.3],
+          [12, 0.85],
+          [12.2, 0.5],
+          [12.6, 1],
+        ],
+        spark: 11.7,
+        windows: [12.1, 13.6],
+        dark: 0,
+      },
+      // The float in the night: still, then dragged under hard (`drag`); the line parts at `snap`, springs back and falls
+      // slack on the water; rings spread and two late bubbles break. Nothing of the fish is built or shown.
       below: {
-        ember: { from: [0.5, 0.12], to: [0.5, 0.46], size: [0.14, 0.03], sinkUntil: 10 },
-        motes: 34,
-        bubbles: 14,
-        flank: {
-          length: 22,
-          girth: 5.2,
-          enter: 9.4,
-          eye: 10.2,
-          cover: 10.4,
-          leave: 11.8,
-          out: 12.2,
-          portraitAngle: 28,
-          frame: [1.15, 0.5],
-          rise: [0.13, 0.12],
-        },
+        at: ["S", 20, 0, -20],
+        rod: [3.5, 2.6, 2.6],
+        still: [14.4, 16.9],
+        drag: 16.9,
+        down: 0.6,
+        away: 0.5,
+        snap: 17.45,
+        settle: 18.7,
+        light: { intensity: 0.55, radius: 2.4, under: 0.45 },
+        rings: [
+          { t: 16.9, r: [0.2, 3.2], life: 2.6, k: 0.5 },
+          { t: 17.15, r: [0.15, 2.5], life: 2.4, k: 0.36 },
+          { t: 17.5, r: [0.1, 1.9], life: 2.2, k: 0.26 },
+          { t: 18.6, r: [0.05, 0.9], life: 1.5, k: 0.3, at: [0.35, -0.5] },
+          { t: 19.5, r: [0.05, 0.8], life: 1.4, k: 0.24, at: [-0.2, -1.1] },
+        ],
+        crown: { drops: 18, height: [0.25, 0.7], reach: [0.2, 0.7], life: 0.6 },
       },
       wick: {
-        spark: 12.5,
+        spark: 21.5,
         flame: [
-          [12.5, 0],
-          [12.6, 0.25],
-          [12.8, 0.9],
-          [13.05, 0.3],
-          [13.4, 1],
+          [21.5, 0],
+          [21.6, 0.25],
+          [21.8, 0.9],
+          [22.05, 0.3],
+          [22.4, 1],
         ],
-        lantern: [13.5, 14.2],
-        lift: [12.6, 13.8],
+        lantern: [22.5, 23.2],
+        lift: [21.6, 22.8],
       },
       float: {
         at: ["S", -1.2, 0, -15],
-        light: [13.6, 14.3],
-        dip: 14.6,
+        light: [22.6, 23.3],
+        dip: 23.6,
         ring: { r: [0.3, 3.2], life: 2.6 },
-        out: [17, 17.8],
+        out: [26, 26.8],
       },
       colors: {
         glass: 15572539,
@@ -45835,20 +45936,20 @@ var pP = {
         ring: 15783068,
         ember: 15238702,
         emberDeep: 12079134,
-        flank: 14079716,
-        flankShade: 4406900,
-        glint: 15253111,
         ink: 658457,
         inkTop: 4072808,
         spark: 16767392,
+        floatLight: 15130870,
+        nightRing: 9083062,
       },
       budget: { calls: 30, triangles: 1e4, textures: 2, lights: 0, shadowMaps: 0, prebuildMs: 60 },
     },
     lines: [
       { i: 0, at: 1.2, out: 5 },
       { i: 1, at: 5.45, out: 8.1 },
-      { i: 2, at: 12.5, out: 14.85 },
-      { i: 3, at: 15.7, out: 17.85 },
+      { i: 2, at: 10, out: 14.1 },
+      { i: 3, at: 17.9, out: 21.15 },
+      { i: 4, at: 22.3, out: 26.8 },
     ],
     lineFade: 0.4,
     skip: {
@@ -45867,13 +45968,14 @@ var pP = {
       soundFade: 0.25,
       after: 0.6,
     },
-    clock: { maxDt: 0.1, valve: 25, valveDt: 0.25 },
+    clock: { maxDt: 0.1, valve: 38, valveDt: 0.25 },
     stills: [
       { beat: "lit", t: 3.6 },
       { beat: "fall", t: 7.2 },
-      { beat: "below", t: 10.5 },
-      { beat: "wick", t: 14.2 },
-      { beat: "home", t: 17.9 },
+      { beat: "murk", t: 13.4 },
+      { beat: "below", t: 18.8 },
+      { beat: "wick", t: 23.2 },
+      { beat: "home", t: 26.9 },
     ],
     stillFade: 0.5,
     calm: { cutDip: 0.3 },
@@ -45934,21 +46036,49 @@ var pP = {
           lowpass: 300,
           over: 0.15,
         },
-        { id: "deep", t: 8.2, to: 12.4, what: "sub drone under the lowpass", notes: [26, 33], db: -20 },
-        { id: "ember", t: 9, what: "ember_swell (audio-af.js)", sfx: "ember_swell", volume: 0.8 },
-        { id: "groan", t: 9.6, what: "one slow, patient groan", hz: [70, 52], dur: 2.5, db: -18 },
+        {
+          id: "deep",
+          t: 8.2,
+          to: 20.9,
+          what: "sub drone under the lowpass, through the mist and the night",
+          notes: [26, 33],
+          db: -20,
+        },
+        {
+          id: "lamp",
+          t: 11.7,
+          what: "Murk's lamp is lit: ignite (audio-af.js)",
+          sfx: "ignite",
+          volume: 0.55,
+        },
+        {
+          id: "plunge",
+          t: 16.9,
+          what: "the float is dragged under: bite_plunge (audio-af.js)",
+          sfx: "bite_plunge",
+          volume: 0.7,
+        },
+        {
+          id: "snap",
+          t: 17.45,
+          what: "a soft line snap: line_snap (audio-af.js)",
+          sfx: "line_snap",
+          volume: 0.45,
+        },
+        { id: "groan", t: 17.7, what: "one slow, patient groan, far down", hz: [70, 52], dur: 2.5, db: -20 },
+        { id: "ember", t: 20.7, what: "ember_swell (audio-af.js)", sfx: "ember_swell", volume: 0.8 },
         {
           id: "spark",
-          t: 12.5,
+          t: 21.5,
           what: "a tiny tick; the lowpass opens to 6 kHz over 0.8 s",
           lowpass: 6e3,
           over: 0.8,
           db: -22,
         },
-        { id: "flame", t: 12.8, what: "flame_catch (audio-af.js)", sfx: "flame_catch", volume: 0.8 },
+        { id: "flame", t: 21.8, what: "flame_catch (audio-af.js)", sfx: "flame_catch", volume: 0.8 },
         {
           id: "harp",
-          t: 14.6,
+          t: 23.6,
           what: "solo harp: the first four notes of the Mossmere motif",
           notes: [62, 65, 69, 67],
           beat: 1.034,
@@ -47970,7 +48100,6 @@ var pP = {
       ashwick: "A fish that gets away comes back.",
     },
     comingSoon: "Coming soon",
-    introLine3: "Its last candles fish from lamp to lamp.",
     settings: {
       label: "Settings",
       ringFirst: "First evening",
@@ -54144,9 +54273,7 @@ if (Su) {
     (Er &&
       ((Of.loop = Ca),
       (Wi.buffs.wicks.ashwick = { hold: wo.wicks.ashwick.hold }),
-      (yg.text[2] = yg.cove.text[2] = Ca.introLine3),
-      (bg.tips.fe_cast = Ca.castTip),
-      (yg.lines[2].out = 15.2)),
+      (bg.tips.fe_cast = Ca.castTip)),
     Er)
   ) {
     x0.some((c) => c.id === "cut_strip") ||
@@ -70746,457 +70873,6 @@ function S9(e = {}) {
     { mesh: a, uniforms: n, geometries: [t], materials: [o] }
   );
 }
-function E9(e = 34, t = 12103914, n = 14) {
-  let o = e + n,
-    a = new Float32Array(o * 3),
-    s = new Float32Array(o * 3),
-    r = new Float32Array(o);
-  for (let f = 0; f < o; f++)
-    (a[f * 3] = E0(f, 11) * 2 - 1),
-      (a[f * 3 + 1] = E0(f, 12)),
-      (a[f * 3 + 2] = E0(f, 13)),
-      (s[f * 3] = E0(f, 14)),
-      (s[f * 3 + 1] = E0(f, 15)),
-      (s[f * 3 + 2] = E0(f, 16)),
-      (r[f] = f >= e ? 1 : 0);
-  let l = new lo();
-  l.setAttribute("position", new Kn(a, 3)),
-    l.setAttribute("aSeed", new Kn(s, 3)),
-    l.setAttribute("aKind", new Kn(r, 1));
-  let i = {
-      uT: { value: 0 },
-      uK: { value: 0 },
-      uAspect: { value: 16 / 9 },
-      uViewH: { value: 720 },
-      uColor: { value: new Vt(t) },
-      uEmber: { value: new He(0, 0, 0) },
-      uWarm: { value: new Vt(1578e4) },
-    },
-    c = new Wo({
-      uniforms: i,
-      vertexShader: `
-      attribute vec3 aSeed; attribute float aKind;
-      uniform float uT, uAspect, uViewH; uniform vec3 uEmber;
-      varying float vA; varying float vKind;
-      void main() {
-        vKind = aKind;
-        if ( aKind > 0.5 ) {
-          // a bubble: born at the ember, rising and wobbling, gone within a second or so
-          float life = 0.9 + aSeed.y * 0.7, p = fract( aSeed.x + uT / life );
-          float y = uEmber.y + 0.015 + p * ( 0.16 + 0.1 * aSeed.z );
-          float x = uEmber.x + ( aSeed.z - 0.5 ) * 0.035 + sin( p * 8.0 + aSeed.x * 6.2832 ) * 0.01 * p;
-          vec4 mb = modelViewMatrix * vec4( x, y, 0.03, 1.0 );
-          vA = uEmber.z * ( 1.0 - p ) * smoothstep( 0.0, 0.1, p );
-          gl_PointSize = max( 2.5, uViewH * ( 0.006 + 0.005 * aSeed.y ) * ( 0.7 + 0.6 * p ) );
-          gl_Position = projectionMatrix * mb;
-          return;
-        }
-        float depth = position.z;                                  // 0 near \u2026 1 far
-        float rise = 0.008 + 0.02 * ( 1.0 - depth ) * ( 0.5 + aSeed.x );
-        float y = fract( position.y + rise * uT ) - 0.5;
-        float x = position.x * 0.5 * uAspect * 1.15 + sin( uT * ( 0.18 + aSeed.y * 0.3 ) + aSeed.z * 6.2832 ) * 0.02;
-        vec4 mv = modelViewMatrix * vec4( x * 1.1, y * 1.1, ( 0.5 - depth ) * 0.7, 1.0 );
-        vA = ( 0.25 + 0.45 * ( 1.0 - depth ) ) * ( 0.7 + 0.3 * sin( uT * ( 0.5 + aSeed.z * 0.5 ) + aSeed.x * 6.2832 ) ) * smoothstep( 0.5, 0.36, abs( y ) );
-        gl_PointSize = max( 3.0, uViewH * ( 0.007 + 0.02 * ( 1.0 - depth ) * ( 0.3 + aSeed.y ) ) );
-        gl_Position = projectionMatrix * mv;
-      }`,
-      fragmentShader: `
-      uniform vec3 uColor; uniform vec3 uWarm; uniform float uK;
-      varying float vA; varying float vKind;
-      void main() {
-        float d = length( gl_PointCoord - 0.5 ) * 2.0;
-        if ( vKind > 0.5 ) {
-          // a bubble: a thin bright rim round a clear middle, lit warm by the ember below it
-          float a = ( smoothstep( 0.45, 0.78, d ) * ( 1.0 - smoothstep( 0.8, 1.0, d ) ) + 0.12 * ( 1.0 - d ) ) * vA;
-          if ( a < 0.004 ) discard;
-          gl_FragColor = vec4( uWarm * a, 1.0 );
-          return;
-        }
-        // silt: a soft, defocused speck (never a star's hard point)
-        float a = ( 1.0 - smoothstep( 0.0, 1.0, d ) ) * ( 1.0 - smoothstep( 0.0, 1.0, d ) ) * vA * uK;
-        if ( a < 0.004 ) discard;
-        gl_FragColor = vec4( uColor * a, 1.0 );
-      }`,
-      transparent: !0,
-      depthWrite: !1,
-      depthTest: !0,
-      blending: Qa,
-      fog: !1,
-      toneMapped: !1,
-    }),
-    d = new cs(l, c);
-  return (
-    (d.name = "intro:motes"),
-    (d.frustumCulled = !1),
-    (d.renderOrder = 901),
-    { points: d, uniforms: i, geometries: [l], materials: [c] }
-  );
-}
-function A9(e = {}) {
-  let t = (a, s) => {
-      let r = Js({ color: e.ember ?? 15238702, size: 1, opacity: 1 });
-      return (
-        (r.material.depthTest = !1),
-        (r.material.fog = !1),
-        (r.name = a),
-        (r.renderOrder = s),
-        (r.frustumCulled = !1),
-        r
-      );
-    },
-    n = t("intro:ember-halo", 903),
-    o = t("intro:ember-core", 904);
-  return { core: o, halo: n, materials: [o.material, n.material], geometries: [] };
-}
-var z9 = [
-    [0, 0, 0.02],
-    [0.004, 0.14, 0.02],
-    [0.014, 0.3, 0.015],
-    [0.04, 0.52, 0],
-    [0.085, 0.72, -0.03],
-    [0.15, 0.88, -0.06],
-    [0.24, 0.98, -0.08],
-    [0.34, 1, -0.08],
-    [0.46, 0.95, -0.06],
-    [0.58, 0.82, -0.03],
-    [0.7, 0.62, 0],
-    [0.8, 0.42, 0.03],
-    [0.89, 0.25, 0.05],
-    [0.96, 0.15, 0.06],
-    [1, 0.12, 0.06],
-  ],
-  _1 = { eye: [0.06, 0.2], belly: [0.26, -0.5], thick: 0.56 },
-  Goe = qd(z9.map((e) => [e[0], e[1]])),
-  Uoe = qd(z9.map((e) => [e[0], e[2]]));
-function C9(e) {
-  let t = Math.min(1, Math.max(0, e));
-  return [Math.max(0, Goe(t)), Uoe(t)];
-}
-function Hu(e, t, { length: n = 22, girth: o = 5.2 } = {}, a = [0, 0, 0]) {
-  let [s, r] = C9(e),
-    l = o / 2,
-    i = Math.max(-1, Math.min(1, t));
-  return (
-    (a[0] = n * (0.5 - e)), (a[1] = (r + s * i) * l), (a[2] = s * l * _1.thick * Math.sqrt(1 - i * i)), a
-  );
-}
-function R9({ length: e = 22, girth: t = 5.2, colors: n = {} } = {}) {
-  let o = t / 2,
-    a = { length: e, girth: t },
-    s = 60,
-    r = 40,
-    l = [],
-    i = [],
-    c = [];
-  for (let ie = 0; ie <= s; ie++) {
-    let Te = (ie / s) ** 1.7,
-      [Ye, ee] = C9(Te);
-    for (let pe = 0; pe < r; pe++) {
-      let J = (pe / r) * $o,
-        Ne = Math.max(0.02, Ye) * o,
-        Xe = Ne * _1.thick;
-      l.push(e * (0.5 - Te), ee * o + Ne * Math.sin(J), Xe * Math.cos(J));
-      let lt = Math.sin(J) / Ne,
-        Ze = Math.cos(J) / Xe,
-        xe = Math.hypot(lt, Ze) || 1;
-      i.push(0, lt / xe, Ze / xe);
-    }
-  }
-  for (let ie = 0; ie < s; ie++)
-    for (let Te = 0; Te < r; Te++) {
-      let Ye = ie * r + Te,
-        ee = ie * r + ((Te + 1) % r),
-        pe = Ye + r,
-        J = ee + r;
-      c.push(Ye, ee, pe, ee, J, pe);
-    }
-  let d = new lo();
-  d.setAttribute("position", new eo(l, 3)),
-    d.setAttribute("normal", new eo(i, 3)),
-    d.setAttribute("aFin", new eo(new Float32Array((l.length / 3) * 3), 3)),
-    d.setIndex(c);
-  let f = [],
-    u = [],
-    h = (ie) => new He(ie[0], ie[1], ie[2]),
-    m = (ie, Te, Ye, ee, pe, J) => {
-      new He().subVectors(Te, ie).cross(new He().subVectors(Ye, ie)).z < 0 &&
-        (([Te, Ye] = [Ye, Te]), ([pe, J] = [J, pe])),
-        f.push(ie.x, ie.y, ie.z, Te.x, Te.y, Te.z, Ye.x, Ye.y, Ye.z),
-        u.push(...ee, ...pe, ...J);
-    };
-  {
-    let ie = Hu(1, 0, a, []),
-      Te = ie[0] - e * 0.13;
-    m(
-      h([ie[0] + 0.5, ie[1] + 0.3, 0]),
-      h([ie[0] + 0.5, ie[1] - 0.05, 0]),
-      h([Te, ie[1] + o * 1.05, 0]),
-      [3, 0, 0],
-      [3, 0, 0],
-      [3, 2, 1],
-    ),
-      m(
-        h([ie[0] + 0.5, ie[1] + 0.05, 0]),
-        h([ie[0] + 0.5, ie[1] - 0.3, 0]),
-        h([Te + e * 0.02, ie[1] - o * 0.85, 0]),
-        [3, 0, 0],
-        [3, 0, 0],
-        [3, 2, 1],
-      );
-  }
-  {
-    let ie = h(Hu(0.15, -0.46, a, [])),
-      Te = h(Hu(0.178, -0.6, a, [])),
-      Ye = 7,
-      ee = [],
-      pe = [];
-    for (let J = 0; J < Ye; J++) {
-      let Ne = J / (Ye - 1),
-        Xe = ie.clone().lerp(Te, Ne),
-        lt = S0(-0.35, -1, Ne),
-        Ze = o * S0(0.95, 0.62, Ne) * (1 - 0.15 * Math.abs(Ne - 0.3));
-      (Xe.z += 0.02),
-        ee.push(Xe),
-        pe.push(new He(Xe.x - Math.cos(lt) * Ze, Xe.y + Math.sin(lt) * Ze, Xe.z + 0.3 * Ze));
-    }
-    for (let J = 0; J < Ye - 1; J++) {
-      let Ne = pe[J].clone()
-        .add(pe[J + 1])
-        .multiplyScalar(0.5)
-        .lerp(
-          ee[J].clone()
-            .add(ee[J + 1])
-            .multiplyScalar(0.5),
-          0.12,
-        );
-      m(ee[J], ee[J + 1], Ne, [1, J, 0], [1, J + 1, 0], [1, J + 0.5, 0.88]),
-        m(ee[J], Ne, pe[J], [1, J, 0], [1, J + 0.5, 0.88], [1, J, 1]),
-        m(ee[J + 1], pe[J + 1], Ne, [1, J + 1, 0], [1, J + 1, 1], [1, J + 0.5, 0.88]);
-    }
-  }
-  for (let ee = 0; ee < 22; ee++) {
-    let pe = ee / 22,
-      J = (ee + 1) / 22,
-      Ne = S0(0.17, 0.62, pe),
-      Xe = S0(0.17, 0.62, J),
-      lt = h(Hu(Ne, 0.97, a, [])),
-      Ze = h(Hu(Xe, 0.97, a, []));
-    lt.z = Ze.z = 0;
-    let xe = (rt) =>
-        o *
-        0.34 *
-        Math.pow(Math.sin(Math.PI * Math.min(1, rt * 1.25)), 0.8) *
-        (rt > 0.8 ? 1 - (rt - 0.8) * 2.5 : 1),
-      N = lt.clone().add(new He(-0.35, xe(pe), 0)),
-      _e = Ze.clone().add(new He(-0.35, xe(J) * 0.82, 0));
-    m(lt, Ze, _e, [2, ee, 0], [2, ee + 1, 0], [2, ee + 0.92, 0.82]),
-      m(lt, _e, N, [2, ee, 0], [2, ee + 0.92, 0.82], [2, ee, 1]);
-  }
-  let g = new lo();
-  g.setAttribute("position", new eo(f, 3)),
-    g.setAttribute(
-      "normal",
-      new eo(
-        new Array(f.length).fill(0).map((ie, Te) => (Te % 3 === 2 ? 1 : 0)),
-        3,
-      ),
-    ),
-    g.setAttribute("aFin", new eo(u, 3));
-  let p = mo([d, g]);
-  d.dispose(), g.dispose();
-  let w = {
-      uPale: { value: new Vt(n.flank ?? 14079716) },
-      uShade: { value: new Vt(n.flankShade ?? 4406900) },
-      uInk: { value: new Vt(n.ink ?? 658457) },
-      uEmberCol: { value: new Vt(n.ember ?? 15238702) },
-      uEmber: { value: new Ko(0, 0, 0, 0) },
-      uAlpha: { value: 1 },
-      uLight: { value: new He(-0.18, 0.9, 0.4).normalize() },
-      uMurk: { value: new Rn(0.2, 0.1) },
-      uSink: { value: 0 },
-      uHalf: { value: new Rn(e / 2, o) },
-      uT: { value: 0 },
-    },
-    y = new Wo({
-      uniforms: w,
-      vertexShader: `
-      attribute vec3 aFin;
-      uniform vec2 uHalf; uniform float uT;
-      varying vec3 vN; varying vec3 vLocal; varying vec3 vFin;
-      void main() {
-        vLocal = position; vFin = aFin;
-        vec3 p = position, n = normal;
-        float s = ( uHalf.x - p.x ) / ( 2.0 * uHalf.x );
-        // a slow wave down the body (the head is rigid; it grows toward the tail): mostly across, a little up and down
-        float ph = 6.2832 * 1.1 * s - uT * 1.9;
-        float amp = 0.05 * uHalf.y * ( 0.35 + 2.0 * s * s ) * smoothstep( 0.08, 0.22, s );
-        p.z += amp * sin( ph ); p.y += 0.45 * amp * sin( ph + 1.3 );
-        float slope = - amp * 6.9 * cos( ph ) / ( 2.0 * uHalf.x );
-        n = normalize( vec3( n.x - slope * n.z, n.y, n.z + slope * n.x ) );
-        // the pectoral fin sculls about its root; the dorsal ridge stirs
-        if ( aFin.x > 0.5 && aFin.x < 1.5 ) { float w = aFin.z * aFin.z; p.z += w * 0.45 * sin( uT * 2.6 + aFin.y * 0.35 ); p.y += w * 0.18 * sin( uT * 2.6 + 0.9 + aFin.y * 0.35 ); }
-        else if ( aFin.x > 1.5 && aFin.x < 2.5 ) p.x += aFin.z * 0.12 * sin( uT * 1.7 + aFin.y * 0.5 );
-        vN = normalMatrix * n;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4( p, 1.0 );
-      }`,
-      fragmentShader: `
-      uniform vec3 uPale; uniform vec3 uShade; uniform vec3 uInk; uniform vec3 uEmberCol; uniform vec4 uEmber; uniform float uAlpha;
-      uniform vec3 uLight; uniform vec2 uMurk; uniform vec2 uHalf; uniform float uSink; uniform float uT;
-      varying vec3 vN; varying vec3 vLocal; varying vec3 vFin;
-      float hash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
-      float vnoise( vec2 p ) {
-        vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
-        return mix( mix( hash( i ), hash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( hash( i + vec2( 0.0, 1.0 ) ), hash( i + 1.0 ), f.x ), f.y );
-      }
-      void main() {
-        vec3 n = normalize( vN );
-        float s = ( uHalf.x - vLocal.x ) / ( 2.0 * uHalf.x );     // 0 at the nose \u2026 1 at the root of the tail
-        float v = vLocal.y / uHalf.y;                               // height, in half-girths
-        vec3 col; float a = uAlpha;
-        // the ember, inside: its glow comes through the belly (and, wider and softer, through the whole flank around it)
-        vec3 e = vLocal - uEmber.xyz; e.z *= 0.25;
-        float g = exp( - dot( e, e ) / ( uHalf.y * uHalf.y * 0.11 ) ), g2 = exp( - dot( e, e ) / ( uHalf.y * uHalf.y * 0.7 ) );
-        vec3 glow = uEmberCol * ( ( g * 0.5 + g * g * g * 0.7 ) * uEmber.w ) + mix( uEmberCol, vec3( 0.9, 0.45, 0.6 ), 0.4 ) * ( g2 * 0.16 * uEmber.w );
-        if ( vFin.x > 0.5 ) {
-          // a fin: a thin membrane between pale rays, clearer toward its edge; the ember lights it from inside the body
-          float d = abs( fract( vFin.y + 0.5 ) - 0.5 );
-          float ray = 1.0 - smoothstep( 0.05, 0.14, d );
-          col = mix( mix( uShade, uPale, 0.35 ) * 0.13, mix( uShade, uPale, 0.7 ) * 0.2, ray * 0.8 );
-          a *= ( 0.5 + 0.3 * ray ) * ( 1.0 - 0.55 * smoothstep( 0.45, 1.0, vFin.z ) );
-          glow *= 0.45 * ( 1.0 - uSink );
-        } else {
-          float ndl = dot( n, uLight ) * 0.5 + 0.5;
-          // flat bands with narrow soft edges (the game's toon ramp): belly, lower flank, flank, back. Pale stone seen through
-          // dark water: the back is a moonlit grey-lavender, never white, and the belly goes to violet dusk
-          col = uShade * 0.26;
-          col = mix( col, mix( uShade, uPale, 0.3 ) * 0.2, smoothstep( 0.3, 0.335, ndl ) );
-          col = mix( col, mix( uShade, uPale, 0.66 ) * 0.2, smoothstep( 0.52, 0.55, ndl ) );
-          col = mix( col, mix( uShade, uPale, 0.9 ) * 0.29, smoothstep( 0.8, 0.83, ndl ) );
-          if ( vLocal.z > 0.0 ) {
-            // skin: an old fish's mottle, darker and denser along the back, and large faint scales behind the gill
-            float m = vnoise( vec2( s * 46.0, v * 5.5 ) ) * 0.65 + vnoise( vec2( s * 130.0, v * 15.0 ) ) * 0.35;
-            col *= 1.0 - 0.22 * smoothstep( 0.5, 0.78, m ) * smoothstep( -0.35, 0.6, v );
-            col *= 1.0 + 0.08 * ( vnoise( vec2( s * 18.0, v * 2.4 + 3.0 ) ) - 0.5 );
-            vec2 sc = vec2( s / 0.019, v / 0.15 );
-            sc.x += 0.5 * mod( floor( sc.y ), 2.0 );
-            vec2 f = fract( sc ) - vec2( 0.0, 0.5 );
-            float nz = vnoise( sc * 0.7 + 7.0 );
-            float edge = smoothstep( 0.05, 0.0, abs( length( f * vec2( 1.0, 0.85 ) ) - 0.62 + 0.1 * ( nz - 0.5 ) ) ) * smoothstep( 0.25, 0.7, vnoise( sc * 0.23 + 3.0 ) );
-            col *= 1.0 - 0.06 * edge * smoothstep( 0.13, 0.2, s ) * ( 1.0 - smoothstep( 0.6, 0.9, s ) ) * smoothstep( -0.95, -0.5, v );
-            // a faint silver sheen along the flank, which the body's wave moves
-            col += uPale * 0.035 * exp( - pow( ( v - 0.08 ) / 0.3, 2.0 ) ) * ( 0.6 + 0.4 * n.x ) * smoothstep( 0.1, 0.18, s );
-            // the mouth: one seam from the snout, back and down, thinning out; the gill: one crescent behind the eye, breathing
-            float mouth = ( 1.0 - smoothstep( 0.01, 0.026, abs( v + 3.1 * s + 6.0 * s * s - 0.03 ) ) ) * ( 1.0 - smoothstep( 0.045, 0.085, s ) );
-            float breath = 0.5 + 0.5 * sin( uT * 1.7 );
-            float gx = s - ( 0.108 + 0.11 * ( v + 0.08 ) * ( v + 0.08 ) ) - 0.0015 * breath;
-            float gill = ( 1.0 - smoothstep( 0.001, 0.0024 + 0.0018 * breath, abs( gx ) ) ) * smoothstep( -0.55, -0.3, v ) * ( 1.0 - smoothstep( 0.12, 0.34, v ) );
-            float lid = smoothstep( 0.0, 0.012, - gx ) * ( 1.0 - smoothstep( 0.0, 0.03, - gx ) ) * smoothstep( -0.5, -0.2, v ) * ( 1.0 - smoothstep( 0.1, 0.3, v ) );
-            // \u2026 and the side line: a row of pale-edged pores from the gill toward the tail, not a drawn stroke
-            float sv = v - ( 0.05 - 0.22 * s + 0.02 * sin( s * 40.0 ) );
-            float side = ( 1.0 - smoothstep( 0.006, 0.016, abs( sv ) ) ) * smoothstep( 0.118, 0.15, s ) * ( 0.45 + 0.55 * smoothstep( 0.3, 0.6, abs( fract( s * 140.0 ) - 0.5 ) * 2.0 ) );
-            col = mix( col, uShade * 0.12, max( 0.7 * max( mouth, gill ), 0.3 * side ) );
-            col *= 1.0 - 0.1 * lid;
-          }
-        }
-        // the dark water: it closes over the far end of it and over what leans away from the lens by thinning it into the ink
-        // (so the ink card's own gradient shows through, and no hard edge stands), and the outline itself is soft with water
-        float murk = clamp( smoothstep( uMurk.x, 0.72, s ) * 0.97 + clamp( - vLocal.z * uMurk.y, 0.0, 0.5 ), 0.0, 1.0 );
-        float fog = clamp( max( murk, uSink ), 0.0, 1.0 );
-        col = mix( col, uInk, fog * 0.6 );
-        a *= ( 1.0 - fog ) * smoothstep( 0.0, 0.16 + 0.6 * uSink, abs( n.z ) + ( vFin.x > 0.5 ? 1.0 : 0.0 ) );
-        // the ember last: it outlasts the body that carries it
-        col = col * a + glow * uAlpha;
-        a = clamp( a + min( 1.0, dot( glow, vec3( 0.6 ) ) ) * uAlpha, 0.0, 1.0 );
-        gl_FragColor = vec4( a > 0.001 ? col / a : col, a );
-      }`,
-      transparent: !0,
-      depthTest: !0,
-      depthWrite: !0,
-      side: bc,
-      fog: !1,
-      toneMapped: !1,
-    }),
-    v = new An(p, y);
-  (v.name = "intro:flank"), (v.renderOrder = 902), (v.frustumCulled = !1);
-  let [b, L] = _1.eye,
-    E = Hu(b, L, a, []),
-    O = Hu(b, L + 0.08, a, []),
-    T = Hu(b + 0.01, L, a, []),
-    x = new He(O[0] - E[0], O[1] - E[1], O[2] - E[2]),
-    M = new He(T[0] - E[0], T[1] - E[1], T[2] - E[2]),
-    A = new He().crossVectors(x, M).normalize();
-  A.z < 0 && A.negate();
-  let S = t * 0.04,
-    P = ud(n.flankShade ?? 4406900),
-    B = ud(n.ink ?? 658457),
-    j = ud(n.flank ?? 14079716),
-    z = (ie, Te, Ye, ee = 1) => [
-      S0(ie[0], Te[0], Ye) * ee,
-      S0(ie[1], Te[1], Ye) * ee,
-      S0(ie[2], Te[2], Ye) * ee,
-    ],
-    Z = [
-      [0, z(B, P, 0.55, 1.2), 1],
-      [0.34, z(B, P, 0.5, 1.15), 1],
-      [0.46, z(P, j, 0.25, 0.42), 1],
-      [0.82, z(P, j, 0.42, 0.34), 1],
-      [0.96, z(P, j, 0.3, 0.16), 1],
-      [1.08, z(P, B, 0.4, 0.2), 0.9],
-      [1.5, z(P, j, 0.3, 0.14), 0],
-    ],
-    D = 28,
-    be = [],
-    Se = [],
-    ye = [];
-  for (let [ie, Te, Ye] of Z)
-    for (let ee = 0; ee < D; ee++) {
-      let pe = (ee / D) * $o;
-      be.push(Math.cos(pe) * ie * S, Math.sin(pe) * ie * S, 0), Se.push(Te[0], Te[1], Te[2], Ye);
-    }
-  for (let ie = 0; ie < Z.length - 1; ie++)
-    for (let Te = 0; Te < D; Te++) {
-      let Ye = ie * D + Te,
-        ee = ie * D + ((Te + 1) % D),
-        pe = Ye + D,
-        J = ee + D;
-      ye.push(Ye, J, ee, Ye, pe, J);
-    }
-  let se = be.length / 3,
-    ne = ud(n.glint ?? 15253111, 0.55),
-    he = S * 0.12,
-    X = S * 0.3,
-    _ = S * 0.3;
-  be.push(X, _, 0.004), Se.push(ne[0] * 1.3, ne[1] * 1.3, ne[2] * 1.4, 0.85);
-  for (let ie = 0; ie < 10; ie++) {
-    let Te = (ie / 10) * $o;
-    be.push(X + Math.cos(Te) * he, _ + Math.sin(Te) * he * 0.8, 0.004), Se.push(ne[0], ne[1], ne[2] * 1.2, 0);
-  }
-  for (let ie = 0; ie < 10; ie++) ye.push(se, se + 1 + ie, se + 1 + ((ie + 1) % 10));
-  let W = new lo();
-  W.setAttribute("position", new eo(be, 3)), W.setAttribute("color", new eo(Se, 4)), W.setIndex(ye);
-  let C = new ua({
-      color: 16777215,
-      vertexColors: !0,
-      transparent: !0,
-      opacity: 1,
-      depthTest: !0,
-      depthWrite: !1,
-      fog: !1,
-      toneMapped: !1,
-    }),
-    Y = new An(W, C);
-  (Y.name = "intro:flank-eye"),
-    (Y.renderOrder = 902.5),
-    (Y.frustumCulled = !1),
-    Y.position.set(E[0] + A.x * 0.05, E[1] + A.y * 0.05, E[2] + A.z * 0.05),
-    Y.quaternion.setFromUnitVectors(new He(0, 0, 1), A);
-  let le = new fo();
-  return (
-    (le.name = "intro:flank-root"),
-    le.add(v, Y),
-    { group: le, body: v, eye: Y, uniforms: w, eyeMat: C, dims: a, geometries: [p, W], materials: [y, C] }
-  );
-}
 function _9(e = 40, t = 15783068) {
   let n = new Float32Array(e * 3),
     o = new Float32Array(e * 4);
@@ -71405,45 +71081,13 @@ function H9(e, t) {
     if (t < e[n][0]) return yl(e[n - 1][1], e[n][1], Ps(e[n - 1][0], e[n][0], t));
   return e[e.length - 1][1];
 }
-function Yoe(e, t) {
-  let n = e.length,
-    o = (d) => (e[d + 1][1] - e[d][1]) / (e[d + 1][0] - e[d][0]),
-    a = (d) => {
-      if (d === 0) return o(0);
-      if (d === n - 1) return o(n - 2);
-      let f = o(d - 1),
-        u = o(d);
-      return f * u <= 0 ? 0 : (2 * f * u) / (f + u);
-    };
-  if (t <= e[0][0]) return e[0][1] + (t - e[0][0]) * a(0);
-  if (t >= e[n - 1][0]) return e[n - 1][1] + (t - e[n - 1][0]) * a(n - 1);
-  let s = 0;
-  for (; s < n - 2 && t >= e[s + 1][0]; ) s++;
-  let r = e[s + 1][0] - e[s][0],
-    l = (t - e[s][0]) / r,
-    i = l * l,
-    c = i * l;
-  return (
-    (2 * c - 3 * i + 1) * e[s][1] +
-    (c - 2 * i + l) * r * a(s) +
-    (-2 * c + 3 * i) * e[s + 1][1] +
-    (c - i) * r * a(s + 1)
-  );
-}
-var Zoe = [0, 0, 0],
-  Xoe = [
-    [0, 1],
-    [0.22, 0.4],
-    [0.42, 1.05],
-    [0.64, 0.3],
-    [1, 0],
-  ],
-  Gf = [
-    [0, 0],
-    [0, 0],
-    [0, 0],
-    [0, 0],
-  ];
+var Xoe = [
+  [0, 1],
+  [0.22, 0.4],
+  [0.42, 1.05],
+  [0.64, 0.3],
+  [1, 0],
+];
 function $oe(e, t, n, o = 0.5, a = {}) {
   let s = e.set,
     r = s.fall,
@@ -71462,15 +71106,72 @@ function $oe(e, t, n, o = 0.5, a = {}) {
   let w = Uh((t - f) / i.linger);
   return (a.rise = i.rise * w * w), (a.start = f), a;
 }
+// The film's own moments for Murk's beat (his barge's drift and his lamp) and the night float's (still, dragged under,
+// the line snapped and slack, the rings): plain numbers, the same for a time whether it is played or sought.
+function introMurkAt(e, t, f, a) {
+  let u = e.set.murk,
+    k = a.murk || (a.murk = {});
+  if (((k.on = !!u && f && t >= u.drift[0] && t < u.drift[1]), !u)) return k;
+  let p = Uh((t - u.drift[0]) / (u.drift[1] - u.drift[0])),
+    q = Math.hypot(u.to[1] - u.from[1], u.to[3] - u.from[3]);
+  return (
+    (k.k = 1 - (1 - p) * (1 - p)),
+    (k.d = q * (1 - k.k)),
+    (k.lamp = H9(u.lamp, t)),
+    (k.spark = OE(u.spark, u.spark + 0.24, t)),
+    (k.windows = yl(u.dark ?? 0.1, 1, Ps(u.windows[0], u.windows[1], t))),
+    k
+  );
+}
+function introBelowAt(e, t, f, a) {
+  let b = e.set.below,
+    k = a.below || (a.below = { rings: [] }),
+    end = e.beats.find((x) => x.id === "below")?.t1 ?? b.still[1] + 4;
+  if (((k.on = !!b && f && t >= b.still[0] && t < end), !b)) return k;
+  let g = t - b.drag,
+    h = t - b.snap,
+    p = g > 0 ? IE(g / 0.2, 2.2) : 0;
+  // the float: all but still (a breath of swell), then pulled down and away from the rod, tipping toward the pull
+  (k.bob = g < 0 ? 0.01 * Math.sin(t * 1.9) + 0.005 * Math.sin(t * 3.3 + 1) : 0),
+    (k.down = g > 0 ? b.down * p + 0.5 * Uh((g - 0.2) / 1.4) : 0),
+    (k.away = g > 0 ? b.away * Ps(0, 0.35, g) : 0),
+    (k.tilt = 0.9 * p),
+    (k.under = g > 0),
+    (k.floatVis = k.on && (g <= 0 || g < 0.6)),
+    (k.light = g <= 0 ? 1 : 1 - Ps(0, 0.12, g)),
+    (k.glow = g <= 0 ? 1 : 1 - Ps(0, b.light.under, g)),
+    // the line: a soft sag while it sits, taut when it goes, then parted, springing back and lying slack on the water
+    (k.sag = g <= 0 ? 1 : 1 - Ps(0, 0.08, g)),
+    (k.snapped = h >= 0),
+    (k.recoil = h >= 0 ? 0.25 * IE(h / 0.35, 2.2) : 0),
+    (k.lift = h >= 0 ? Math.max(0, 4.2 * h - 4.9 * h * h) : 0),
+    (k.slack = h >= 0 ? Ps(0.1, b.settle - b.snap, h) : 0),
+    (k.lineK = k.on ? 1 - Ps(end - 1.2, end - 0.6, t) : 0);
+  for (let i = 0; i < b.rings.length; i++) {
+    let s = b.rings[i],
+      q = (t - s.t) / s.life,
+      r = k.rings[i] || (k.rings[i] = {});
+    (r.vis = k.on && q >= 0 && q < 1),
+      (r.r = yl(s.r[0], s.r[1], IE(q, 1.8))),
+      (r.k = r.vis ? s.k * (1 - q) * (1 - q) * Math.min(1, q * 8) : 0);
+  }
+  let c = b.crown || {},
+    gs = b.snap - b.drag;
+  return (
+    (k.snapDown = b.down * IE(gs / 0.2, 2.2) + 0.5 * Uh((gs - 0.2) / 1.4)),
+    (k.snapAway = b.away * Ps(0, 0.35, gs)),
+    (k.crownTau = g),
+    (k.crownVis = k.on && g >= 0 && g < (c.life ?? 0.6)),
+    k
+  );
+}
 function Koe(e, t, { aspect: n = 16 / 9, reduced: o = !1 } = {}, a = {}) {
   let s = e.set,
     r = s.fall,
     l = e.length,
     i = e.cut.at,
-    c = s.below,
     d = s.wick,
-    f = t >= (e.swapAt ?? 0),
-    u = N9(e, n);
+    f = t >= (e.swapAt ?? 0);
   (a.on = f), (a.t = t), (a.end = t >= l);
   let h = o ? 0.25 : 1,
     m = a.lantern || (a.lantern = {}),
@@ -71520,83 +71221,29 @@ function Koe(e, t, { aspect: n = 16 / 9, reduced: o = !1 } = {}, a = {}) {
     (B.vis = f && B.tau >= 0 && B.tau < (j.life ?? 1.2) && t < i),
     (B.k = B.vis ? (o ? 0.6 : 1) : 0),
     (a.windows = f && t < i);
+  // The ink: before the cut only as the reduced-motion dip; then the dark between the beats (set.card), until the
+  // spark's iris opens on the Wick.
   let z = a.card || (a.card = {}),
     Z = H9(d.flame, t),
     D = Uh((t - d.lift[0]) / (d.lift[1] - d.lift[0]));
-  (z.opacity = t < i ? (o ? Ps(i - 0.3, i, t) : 0) : 1 - Ps(d.lift[1] - 0.3, d.lift[1], t)),
+  (z.opacity =
+    t < i
+      ? o
+        ? Ps(i - 0.3, i, t)
+        : 0
+      : t < d.lift[0]
+        ? H9(s.card || [[i, 1]], t)
+        : 1 - Ps(d.lift[1] - 0.3, d.lift[1], t)),
     (z.vis = f && z.opacity > 0.001 && t < d.lift[1]),
     (z.open = t < d.lift[0] ? 0 : Math.min(1, 0.07 * Z * (1 - D) + D * D * (3 - 2 * D))),
-    (z.surface = 1 - Ps(i + 0.6, c.ember.sinkUntil + 0.6, t) * 0.75);
-  let be = t >= i && t < d.lift[0] + 0.2;
-  a.motes = be ? 0.8 * Ps(i, i + 0.5, t) * (1 - Ps(c.flank.out - 0.25, c.flank.out + 0.15, t)) : 0;
-  let Se = a.flank || (a.flank = {}),
-    ye = c.flank,
-    se = (u * (ye.portraitAngle * Math.PI)) / 180,
-    ne = Math.cos(se),
-    he = Math.sin(se),
-    X = yl(ye.frame?.[0] ?? 1.15, ye.frame?.[1] ?? 0.5, u),
-    _ = X / ye.girth,
-    W = ye.length * _,
-    C = (n / 2) * Math.abs(ne) + 0.5 * Math.abs(he),
-    Y = (c.ember.to[0] - 0.5) * n,
-    le = 0.5 - c.ember.to[1],
-    ie = Y * ne + le * he,
-    Te = -Y * he + le * ne,
-    [Ye, ee] = _1.belly,
-    pe = C + 0.12 + Ye * W,
-    J = ((pe - (ie - 0.02)) / (ye.leave - ye.cover)) * 1.5;
-  (Gf[0][0] = ye.enter),
-    (Gf[0][1] = -C - 0.04),
-    (Gf[1][0] = ye.cover),
-    (Gf[1][1] = ie - 0.02),
-    (Gf[2][0] = ye.leave),
-    (Gf[2][1] = pe),
-    (Gf[3][0] = ye.out),
-    (Gf[3][1] = pe + J * (ye.out - ye.leave));
-  let Ne = Yoe(Gf, t);
-  (Se.vis = f && t >= ye.enter && t < ye.out), (Se.angle = se), (Se.unit = _), (Se.nose = Ne);
-  let Xe = yl(ye.rise?.[0] ?? 0.13, ye.rise?.[1] ?? 0.12, u),
-    lt = Ne - W / 2,
-    Ze = Te + Xe * X,
-    xe = 0.3 * Ps(ye.cover, ye.out, t);
-  (Se.x = lt * ne - Ze * he),
-    (Se.y = lt * he + Ze * ne),
-    (Se.z = -xe),
-    (Se.alpha = 1 - Ps(ye.leave + 0.1, ye.out, t)),
-    (Se.sink = Ps(ye.sink?.[0] ?? ye.cover + 0.6, ye.sink?.[1] ?? ye.leave + 0.1, t) * 0.92),
-    (Se.eyeAt = Ne - _1.eye[0] * W);
-  let N = a.ember || (a.ember = {}),
-    _e = IE((t - i) / (c.ember.sinkUntil - i), 2.2),
-    rt = 0.012 * Math.max(0, t - c.ember.sinkUntil),
-    dt = yl((c.ember.from[0] - 0.5) * n, Y, _e),
-    G = yl(0.5 - c.ember.from[1], le, _e) - rt,
-    Ve = dt * ne + G * he,
-    tt = -dt * he + G * ne,
-    wt = Ps(ye.cover - 0.3, ye.cover, t);
-  Ve -= 0.035 * wt * wt;
-  let gt = Ps(ye.cover - 0.02, ye.cover + 0.12, t),
-    Ae = Hu(Ye, ee, ye, Zoe),
-    Me = Ne - Ye * W,
-    ve = Ze + Ae[1] * _;
-  t >= ye.cover && ((Ve = Math.max(Ve, Me)), (tt = yl(tt, ve, Ps(ye.cover, ye.cover + 0.7, t)))),
-    (N.x = Ve * ne - tt * he),
-    (N.y = Ve * he + tt * ne),
-    (N.size =
-      yl(c.ember.size[0], c.ember.size[1], _e) * (1 + 0.07 * Math.sin(t * 9.1) * Math.sin(t * 5.7 + 1))),
-    (N.heat = _e),
-    (N.k = be && t < ye.out ? (1 - 0.55 * gt) * Se.alpha : 0),
-    (N.covered = gt),
-    (N.vis = N.k > 0.002 && Math.abs(N.x) < n / 2 + 0.3),
-    (Se.emberX = (Ve - lt) / _),
-    (Se.emberY = (tt - Ze) / _),
-    (Se.emberK = Se.vis ? gt * 0.95 * (1 + 0.1 * Math.sin(t * 7.3)) : 0),
-    (a.bubbles =
-      N.k > 0 ? N.k * (1 - gt) * Ps(i, i + 0.3, t) * (1 - Ps(c.ember.sinkUntil, ye.cover, t) * 0.6) : 0);
+    (z.surface = 0),
+    introMurkAt(e, t, f, a),
+    introBelowAt(e, t, f, a);
   let oe = a.float || (a.float = { ring: {} }),
     Qe = s.float;
   if (Qe) {
     let k = 1 - Ps(Qe.out[0], Qe.out[1], t);
-    (oe.vis = f && t >= i && k > 0.001), (oe.k = k), (oe.light = Ps(Qe.light[0], Qe.light[1], t) * k);
+    (oe.vis = f && t >= d.lift[0] && k > 0.001), (oe.k = k), (oe.light = Ps(Qe.light[0], Qe.light[1], t) * k);
     let F = t - Qe.dip;
     (oe.dip =
       F > 0 && F < 0.9
@@ -71613,9 +71260,72 @@ function Koe(e, t, { aspect: n = 16 / 9, reduced: o = !1 } = {}, a = {}) {
   let ge = a.kindle || (a.kindle = {});
   return (ge.on = f), (ge.wick = f ? Z : 1), (ge.lantern = f ? Ps(d.lantern[0], d.lantern[1], t) : 1), a;
 }
-var I9 = 10,
-  NE = 1.5,
+// The world's light for a film time (INTRO.moods): the last mood begun.
+function introMoodAt(e, t) {
+  let n = e?.moods;
+  if (!Array.isArray(n) || !n.length) return null;
+  let o = n[0];
+  for (let a of n) t >= a.from && (o = a);
+  return o;
+}
+var NE = 1.5,
   Joe = 60;
+// Murk's barge on the film's path (set.murk: `from` to `to` on its heading `yaw`, `k` of the way, eased by the caller),
+// with his tender alongside (`tender`: metres to the barge's side and ahead) turned to face `face` (the camera).
+function introBargePose(e, t, n) {
+  let o = ry(e.from, t),
+    a = ry(e.to, t),
+    s = -Math.sin(e.yaw),
+    r = -Math.cos(e.yaw),
+    l = { x: yl(o[0], a[0], n), z: yl(o[2], a[2], n), yaw: e.yaw },
+    [i, c] = e.tender || [4.7, 2],
+    d = { x: l.x - r * i + s * c, z: l.z + s * i + r * c, yaw: e.yaw };
+  if (e.face) {
+    let f = ry(e.face, t);
+    d.yaw = Math.atan2(f[0] - d.x, f[2] - d.z) - Math.PI;
+  }
+  return { hull: l, murk: d };
+}
+// Where the night float sits (set.below.at), the rod its line runs to (`rod`, metres from the float), and the way a pull
+// from below drags it: straight away from the rod.
+function introNightAt(e, t) {
+  let n = ry(e.at, t),
+    o = e.rod || [3, 2.5, 3.5],
+    a = Math.hypot(o[0], o[2]) || 1;
+  return { at: n, rod: [n[0] + o[0], o[1], n[2] + o[2]], away: [-o[0] / a, -o[2] / a] };
+}
+// The night float's set: the float, its light and line (the same float as the Wick's), its rings, a small splash, and
+// the spark at Murk's lamp. Nothing of a fish.
+function introNightFloat(e, t) {
+  let n = e.below || {},
+    o = L9({ ...t, floatRing: t.nightRing }),
+    a = (n.rings || []).map(() => LE(t.nightRing ?? 9083062)),
+    s = _9(n.crown?.drops ?? 18, t.nightRing ?? 9083062),
+    r = PE(t.spark, "intro:lamp-spark");
+  (o.float.name = "intro:night-float"),
+    (o.light.name = "intro:night-float-light"),
+    (o.line.name = "intro:night-line");
+  for (let i of a) (i.mesh.name = "intro:night-ring"), (i.mesh.visible = !1);
+  let l = n.crown || {},
+    i = s.uniforms;
+  return (
+    (s.points.name = "intro:night-splash"),
+    (i.uLife.value = l.life ?? 0.6),
+    i.uReach.value.set(...(l.reach || [0.2, 0.7])),
+    i.uHeight.value.set(...(l.height || [0.25, 0.7])),
+    (i.uR0.value = 0.12),
+    {
+      float: o.float,
+      light: o.light,
+      line: o.line,
+      rings: a.map((c) => c.mesh),
+      crown: s,
+      lampSpark: r.sprite,
+      geometries: [...o.geometries, ...a.flatMap((c) => c.geometries), ...s.geometries],
+      materials: [...o.materials, ...a.flatMap((c) => c.materials), ...s.materials, ...r.materials],
+    }
+  );
+}
 function F9(e) {
   let t = () => e.data?.INTRO || null,
     n = {
@@ -71628,11 +71338,12 @@ function F9(e) {
       anchored: !1,
       replay: !1,
       reduced: !1,
-      mood: !1,
+      mood: "",
       step: 0,
       buildMs: 0,
       kindled: !1,
       lit: !1,
+      barge: !1,
     },
     o = { pos: [0, 0, 0], look: [0, 0, 0], fov: 46, w: 1 },
     a = (se) => !!se && !se.isStub,
@@ -71685,13 +71396,11 @@ function F9(e) {
       Y = T9(X.G, ne.windows, { colors: he, memory: (ne.memory.tiers || []).includes(_) }),
       le = LE(he.ring),
       ie = S9(he),
-      Te = E9(ne.below.motes, 12103914, ne.below.bubbles ?? 0),
-      Ye = A9(he),
-      ee = R9({ length: ne.below.flank.length, girth: ne.below.flank.girth, colors: he }),
       pe = _9(ne.contact.crown?.drops ?? 40, he.ring),
       J = L9(he),
       Ne = PE(he.spark, "intro:chain-spark"),
-      Xe = PE(he.spark, "intro:wick-spark");
+      Xe = PE(he.spark, "intro:wick-spark"),
+      dp = introNightFloat(ne, he);
     ie.uniforms.uDist.value = Joe;
     let lt = new fo();
     lt.name = "intro:set";
@@ -71712,6 +71421,12 @@ function F9(e) {
         J.light,
         J.line,
         J.ring,
+        dp.float,
+        dp.light,
+        dp.line,
+        ...dp.rings,
+        dp.crown.points,
+        dp.lampSpark,
       ),
       Y.memory && lt.add(Y.memory),
       le.mesh.position.set(W[0], 0.07, W[2]),
@@ -71724,28 +71439,21 @@ function F9(e) {
         rt.uHeight.value.set(...(_e.height || [3.5, 8])),
         (rt.uR0.value = ne.lantern.radius * 0.8);
     }
-    let xe = new fo();
-    (xe.name = "intro:below"),
-      xe.add(Te.points, Ye.halo, Ye.core, ee.group),
-      (lt.visible = !1),
-      (xe.visible = !1);
-    let N = [C, Y, le, ie, Te, Ye, ee, Ne, Xe, pe, J];
+    lt.visible = !1;
+    let N = [C, Y, le, ie, Ne, Xe, pe, J, dp];
     r = {
       group: lt,
-      below: xe,
       hangG: Ze,
       hang: W,
       lantern: C,
       windows: Y,
       ring: le,
       card: ie,
-      motes: Te,
-      ember: Ye,
-      flank: ee,
       sparkTop: Ne,
       sparkWick: Xe,
       crown: pe,
       fish: J,
+      deep: dp,
       tier: _,
       anchors: X,
       gate: X.G.theme === "mossmere" || !X.G.theme,
@@ -71760,10 +71468,13 @@ function F9(e) {
         ...(Y.memory ? [Y.memory] : []),
         le.mesh,
         ie.mesh,
-        xe,
         pe.points,
         J.float,
         J.line,
+        dp.float,
+        dp.line,
+        dp.rings[0] || dp.line,
+        dp.crown.points,
       ],
       colors: {
         glass: new Vt(he.glass),
@@ -71771,8 +71482,6 @@ function F9(e) {
         pale: new Vt(he.ring),
         window: new Vt(he.window),
         dying: new Vt(he.emberDeep),
-        ember: new Vt(he.ember),
-        emberDeep: new Vt(he.emberDeep),
         ring: new Vt(he.ring),
       },
     };
@@ -71787,17 +71496,35 @@ function F9(e) {
       return null;
     }
   }
+  // Murk's barge and his tender are the game's own: shown for a moment to compile, if a fresh game has not drawn them yet.
+  function warmActors() {
+    let se = e.actors,
+      ne = e.render;
+    if (!a(se) || typeof ne.warmPrograms != "function") return;
+    for (let he of [se.home?.object3d, se.merchant?.object3d]) {
+      if (!he || he.visible) continue;
+      he.visible = !0;
+      try {
+        ne.warmPrograms(he);
+      } finally {
+        he.visible = !1;
+      }
+    }
+  }
   function E() {
-    return r ? 2 + r.warm.length : 1;
+    return r ? 3 + r.warm.length : 1;
   }
   function O() {
     let se = typeof performance < "u" ? performance.now() : 0;
     if (n.step === 0) b();
     else {
-      let ne = n.step - 1 < r.warm.length ? r.warm[n.step - 1] : L(),
+      let ne = n.step - 1,
         he = e.render;
       try {
-        ne && typeof he.warmPrograms == "function" && he.warmPrograms(ne);
+        ne === r.warm.length
+          ? warmActors()
+          : ((ne = ne < r.warm.length ? r.warm[ne] : L()),
+            ne && typeof he.warmPrograms == "function" && he.warmPrograms(ne));
       } catch {}
     }
     return n.step++, typeof performance < "u" && (n.buildMs += performance.now() - se), n.step >= E();
@@ -71814,18 +71541,14 @@ function F9(e) {
         : !1;
   }
   function x() {
-    r &&
-      ((r.group.visible = !1),
-      (r.below.visible = !1),
-      e.render.scene.add(r.group),
-      e.render.camera.add(r.below));
+    r && ((r.group.visible = !1), e.render.scene.add(r.group));
   }
   function M() {
     if (!r) return;
     let se = r;
     r = null;
     try {
-      se.group.parent?.remove(se.group), se.below.parent?.remove(se.below);
+      se.group.parent?.remove(se.group);
       for (let ne of [se.windows.mesh, se.windows.memory]) ne?.dispose?.();
       for (let ne of se.geometries) ne.dispose();
       for (let ne of se.materials) ne.dispose();
@@ -71862,11 +71585,16 @@ function F9(e) {
       ) &&
         ((!r && !s()) || (M(), (n.built = !1), (n.step = 0), A(), x()));
   }
+  // The world's light for the beat (INTRO.moods), set at once: each change falls under the veil or the ink.
   function B(se) {
-    if (se !== n.mood) {
-      n.mood = se;
+    let ne = se ? `${se.night}|${se.warm}|${se.mist ?? 0}` : "";
+    if (ne !== n.mood) {
+      n.mood = ne;
       try {
-        a(e.world) && e.world.setIntroMood?.(se);
+        a(e.world) &&
+          e.world.setIntroMood?.(
+            se ? { night: se.night, warm: se.warm, mist: se.mist ?? 0, instant: !0 } : !1,
+          );
       } catch {}
     }
   }
@@ -71891,6 +71619,13 @@ function F9(e) {
   function z(se) {
     let ne = e.actors,
       he = e.world;
+    if (a(ne) && typeof ne.setIntroBarge == "function") {
+      let X = se.murk;
+      if (X && X.on && n.anchors) {
+        let _ = introBargePose(t().set.murk, n.anchors, X.k);
+        (_.lamp = X.lamp), (_.windows = X.windows), ne.setIntroBarge(_), (n.barge = !0);
+      } else n.barge && (ne.setIntroBarge(null), (n.barge = !1));
+    }
     if (
       (a(ne) &&
         typeof ne.setIntroKindle == "function" &&
@@ -71926,6 +71661,19 @@ function F9(e) {
           d.intensity > 0.001
             ? (he.setIntroWaterLight(d), (n.lit = !0))
             : n.lit && (he.setIntroWaterLight(null), (n.lit = !1));
+      } else if (r && se.below?.on && se.below.glow > 0.001) {
+        let W = se.below,
+          C = X.below.light,
+          Y = introNightAt(X.below, r.anchors);
+        (d.x = Y.at[0] + Y.away[0] * W.away),
+          (d.y = Math.max(0.12, 0.55 - 0.6 * W.down)),
+          (d.z = Y.at[2] + Y.away[1] * W.away),
+          (d.color = X.colors.floatLight ?? 15130870),
+          (d.intensity = C.intensity * W.glow),
+          (d.radius = C.radius),
+          (d.streak = 1),
+          he.setIntroWaterLight(d),
+          (n.lit = !0);
       } else n.lit && (he.setIntroWaterLight(null), (n.lit = !1));
     }
   }
@@ -71937,7 +71685,7 @@ function F9(e) {
       ie = le.aspect > 0 ? le.aspect : 16 / 9,
       Te = r,
       Ye = se.on && !se.end;
-    if (((Te.group.visible = Ye), (Te.below.visible = !1), !Ye)) return;
+    if (((Te.group.visible = Ye), !Ye)) return;
     let ee = se.lantern,
       pe = Te.lantern;
     if (((pe.group.visible = ee.vis), (Te.hangG.visible = ee.vis), ee.vis)) {
@@ -72058,46 +71806,7 @@ function F9(e) {
         gt = 0.16 + 0.7 * Xe.open;
       lt.uOpen.value.set(Ve, tt, Xe.open * (wt + gt), gt);
     }
-    let Ze = Te.below,
-      xe = Xe.vis && (se.motes > 0.001 || se.ember.vis || se.flank.vis);
-    if (((Ze.visible = xe), xe)) {
-      let Ve = X ? o.fov : le.fov,
-        tt = 2 * I9 * Math.tan((Ve * Math.PI) / 360);
-      Ze.position.set(0, 0, -I9), Ze.scale.setScalar(tt);
-      let wt = Te.motes.uniforms;
-      (Te.motes.points.visible = se.motes > 0.001 || se.bubbles > 0.001),
-        (wt.uK.value = se.motes),
-        (wt.uT.value = ne),
-        (wt.uAspect.value = ie),
-        wt.uEmber.value.set(se.ember.x, se.ember.y, se.bubbles),
-        Y.renderer.getDrawingBufferSize(w),
-        (wt.uViewH.value = w.y || 720);
-      let gt = se.ember,
-        Ae = Te.ember;
-      (Ae.core.visible = Ae.halo.visible = gt.vis),
-        gt.vis &&
-          (f.copy(Te.colors.ember).lerp(Te.colors.emberDeep, gt.heat),
-          Ae.core.position.set(gt.x, gt.y, 0.02),
-          Ae.halo.position.set(gt.x, gt.y, 0.02),
-          Ae.core.scale.setScalar(gt.size),
-          Ae.halo.scale.setScalar(gt.size * 3.4),
-          Ae.core.material.color.copy(f).multiplyScalar(1.5),
-          (Ae.core.material.opacity = Math.min(1, gt.k * 1.15)),
-          Ae.halo.material.color.copy(f),
-          (Ae.halo.material.opacity = 0.34 * gt.k));
-      let Me = se.flank,
-        ve = Te.flank;
-      (ve.group.visible = Me.vis),
-        Me.vis &&
-          (ve.group.position.set(Me.x, Me.y, Me.z),
-          ve.group.rotation.set(0, 0, Me.angle),
-          ve.group.scale.setScalar(Me.unit),
-          (ve.uniforms.uAlpha.value = Me.alpha),
-          (ve.uniforms.uSink.value = Me.sink),
-          (ve.uniforms.uT.value = ne),
-          (ve.eyeMat.opacity = Me.alpha * (1 - Me.sink)),
-          ve.uniforms.uEmber.value.set(Me.emberX, Me.emberY, C.below.flank.girth * 0.2, Me.emberK));
-    }
+    introDrawNight(Te, se, ne, he, X, _, C, Y, le);
     let N = se.float,
       _e = Te.fish,
       rt = Te.floatAt,
@@ -72151,11 +71860,116 @@ function F9(e) {
           e.water.splash?.(Te.hang[0], Te.hang[2], { size: C.contact.splash, color: C.colors.ring });
       } catch {}
   }
+  // The night on the mere: the float sits, goes under hard and is gone; the line parts and lies slack; rings spread. Also
+  // the spark at Murk's lamp as it catches.
+  function introDrawNight(Te, se, ne, he, X, _, C, Y, le) {
+    let bw = se.below,
+      dp = Te.deep,
+      nt = introNightAt(C.below, Te.anchors),
+      at = nt.at,
+      on = !!(bw && bw.on),
+      R = nt.rod,
+      [ax, az] = nt.away,
+      ms = se.murk,
+      sp = dp.lampSpark,
+      ml = a(e.actors) ? e.actors.merchantLight : null;
+    (sp.visible = !!(ms && ms.on && ms.spark > 0.01 && ml)),
+      sp.visible &&
+        (ml.getWorldPosition(sp.position),
+        sp.scale.setScalar(0.15 + 0.7 * ms.spark),
+        (sp.material.opacity = Math.min(1, ms.spark * 1.4))),
+      (dp.float.visible = dp.light.visible = on && bw.floatVis),
+      (dp.line.visible = on && bw.lineK > 0.001),
+      (dp.crown.points.visible = on && bw.crownVis);
+    for (let i = 0; i < dp.rings.length; i++) dp.rings[i].visible = on && !!bw.rings[i]?.vis;
+    if (!on) return;
+    let fx = at[0] + ax * bw.away,
+      fz = at[2] + az * bw.away,
+      fy = -0.06 + bw.bob - bw.down;
+    dp.float.visible &&
+      (dp.float.position.set(fx, fy, fz),
+      dp.float.rotation.set(
+        az * bw.tilt + 0.04 * Math.sin(ne * 1.3),
+        0,
+        -ax * bw.tilt + 0.05 * Math.sin(ne * 1.7 + 0.4),
+      ),
+      dp.float.scale.setScalar(NE),
+      dp.light.position.set(fx, fy + 0.36 * NE, fz),
+      dp.light.scale.setScalar(0.5 + 0.2 * bw.light),
+      (dp.light.material.opacity = 0.75 * bw.light));
+    if (dp.line.visible) {
+      let P = dp.line.geometry.attributes.position;
+      if (bw.snapped) {
+        // parted where it met the water: the free end springs back toward the rod, flicks up and falls, and the line
+        // lies slack on the water in loose curves
+        let sx = at[0] + ax * bw.snapAway,
+          sy = -0.06 - bw.snapDown + 0.33 * NE,
+          sz = at[2] + az * bw.snapAway,
+          s0 = R[1] / Math.max(0.01, R[1] - sy),
+          wx = yl(R[0], sx, s0),
+          wz = yl(R[2], sz, s0),
+          ex = yl(wx, R[0], bw.recoil),
+          ez = yl(wz, R[2], bw.recoil),
+          ey = Math.max(0.08, bw.lift),
+          L = Math.hypot(ex - R[0], ez - R[2]) || 1,
+          px = -(ez - R[2]) / L,
+          pz = (ex - R[0]) / L;
+        for (let i = 0; i < Hk; i++) {
+          let q = i / (Hk - 1),
+            y = Math.max(0.08, yl(R[1], ey, q) - bw.slack * (R[1] + 0.4) * 4 * q * (1 - q)),
+            c = 0.3 * bw.slack * Math.sin(q * Math.PI * 2.6) * q;
+          P.setXYZ(i, yl(R[0], ex, q) + px * c, y, yl(R[2], ez, q) + pz * c);
+        }
+      } else {
+        let tx = fx,
+          ty = fy + 0.33 * NE,
+          tz = fz,
+          g = 0.06 * Math.hypot(tx - R[0], tz - R[2]) * bw.sag;
+        for (let i = 0; i < Hk; i++) {
+          let q = i / (Hk - 1);
+          P.setXYZ(
+            i,
+            yl(R[0], tx, q),
+            yl(R[1], ty, q) - g * 4 * q * (1 - q) * (1 - 0.6 * q),
+            yl(R[2], tz, q),
+          );
+        }
+      }
+      (P.needsUpdate = !0), (dp.line.material.opacity = bw.lineK);
+    }
+    let rs = C.below.rings;
+    for (let i = 0; i < dp.rings.length; i++) {
+      let m = dp.rings[i],
+        q = bw.rings[i];
+      if (!m.visible) continue;
+      let k = rs[i].at || [ax * C.below.away * 0.7, az * C.below.away * 0.7];
+      m.position.set(at[0] + k[0], 0.06, at[2] + k[1]),
+        m.scale.set(q.r, 1, q.r),
+        m.material.color.setScalar(q.k);
+    }
+    if (dp.crown.points.visible) {
+      let U = dp.crown.uniforms;
+      dp.crown.points.position.set(at[0] + ax * C.below.away * 0.5, 0.04, at[2] + az * C.below.away * 0.5),
+        (U.uTau.value = bw.crownTau),
+        (U.uK.value = 1),
+        Y.renderer.getDrawingBufferSize(w),
+        (U.uScale.value =
+          (0.035 * (w.y || 720)) / (2 * Math.tan((((X ? o.fov : le.fov) || 46) * Math.PI) / 360)));
+    }
+    // live only: the water's own splash and ripple as the float goes under
+    let D = C.below.drag;
+    if (_.live && !_.seek && he >= 0 && he < D && ne >= D && ne - he < 0.5)
+      try {
+        a(e.water) &&
+          (e.water.splash?.(fx, fz, { size: 0.45, color: C.colors.nightRing }),
+          e.water.addRipple?.(fx, fz, 0.9));
+      } catch {}
+  }
   function D(se, ne = {}) {
     if (!n.live || !t()) return;
     (se = Math.max(0, Math.min(Number(se) || 0, t().length))),
       !n.anchored && se >= (t().swapAt ?? 0) && P(),
-      B(se >= (t().swapAt ?? 0));
+      B(se >= (t().swapAt ?? 0) ? introMoodAt(t(), se) || { night: 0, warm: 0.35 } : null);
     let he = j(se);
     if (ne.seek)
       try {
@@ -72169,7 +71983,10 @@ function F9(e) {
     try {
       a(e.render) && e.render.setIntroCamera?.(null);
     } catch {}
-    n.mood = !1;
+    try {
+      n.barge && a(e.actors) && e.actors.setIntroBarge?.(null);
+    } catch {}
+    (n.barge = !1), (n.mood = "");
     try {
       a(e.world) && (e.world.setIntroMood?.(!1), e.world.setIntroWaterLight?.(null));
     } catch {}
@@ -72177,11 +71994,7 @@ function F9(e) {
       a(e.actors) && e.actors.setIntroKindle?.(null);
     } catch {}
     try {
-      r &&
-        ((r.group.visible = !1),
-        (r.below.visible = !1),
-        r.group.parent?.remove(r.group),
-        r.below.parent?.remove(r.below));
+      r && ((r.group.visible = !1), r.group.parent?.remove(r.group));
     } catch {}
     (n.live = !1), (n.take = null), (n.w = 0), (n.kindled = !1), (n.lit = !1);
   }
@@ -72214,7 +72027,7 @@ function F9(e) {
         for (let C of _.children) X(C, W);
       }
     };
-    return X(r.group, !0), X(r.below, !0), { calls: se, triangles: Math.round(ne) };
+    return X(r.group, !0), { calls: se, triangles: Math.round(ne) };
   }
   return {
     prebuild: T,
@@ -72239,6 +72052,16 @@ function F9(e) {
       steps: [n.step, E()],
       buildMs: +n.buildMs.toFixed(1),
       tier: r ? r.tier : null,
+      barge: n.barge,
+      murk: l.murk?.on ? { d: +l.murk.d.toFixed(2), lamp: +l.murk.lamp.toFixed(3) } : null,
+      below: l.below?.on
+        ? {
+            under: l.below.under,
+            snapped: l.below.snapped,
+            rings: l.below.rings.filter((se) => se.vis).length,
+            float: !!r?.deep.float.visible,
+          }
+        : null,
     }),
   };
 }
@@ -96386,7 +96209,8 @@ function qie(e) {
   }
   let Me = !1,
     ve = null,
-    oe = { night: 0, warm: 0.35 };
+    oe = { night: 0, warm: 0.35 },
+    introMistColor = new Vt(4608622);
   function Qe() {
     if (!i) return null;
     let re = Math.hypot(i.gate.x, i.gate.z) < i.R * 0.2 ? -Math.PI / 2 : Math.atan2(i.gate.z, i.gate.x),
@@ -96448,13 +96272,16 @@ function qie(e) {
         .lerp(P.dawnFog, at * 0.55),
       _ && (le(), P.fog.copy(ie("fog", Ye.fog)).lerp(P.dawnFog, at * 0.4)),
       (E = Math.max(0, E - re * 1.4));
-    let ct = X.fogDensity * (1 + Bie * We + Die * at) * (1 + E) * (_ ? Te("fogK") : 1);
+    // the intro film's own mist (setIntroMood's mist): thicker, paler fog and mist sheets, fewer stars
+    let iM = Me ? oe.mist || 0 : 0;
+    iM > 0 && P.fog.lerp(introMistColor, Math.min(0.55, 0.22 * iM));
+    let ct = X.fogDensity * (1 + Bie * We + Die * at) * (1 + E) * (1 + iM) * (_ ? Te("fogK") : 1);
     (S.night = We),
       (S.warm = at),
       S.fog.copy(P.fog),
       (S.fogDensity = ct),
-      (Vd.mist.value = Math.max(0, cA[0] + cA[1] * We + cA[2] * at)),
-      (Vd.sheets.value = Math.max(0, dA[0] + dA[1] * We + dA[2] * at)),
+      (Vd.mist.value = Math.max(0, cA[0] + cA[1] * We + cA[2] * at) + 0.5 * iM),
+      (Vd.sheets.value = Math.max(0, dA[0] + dA[1] * We + dA[2] * at) + 0.4 * iM),
       (Vd.shafts.value = Wie),
       (Vd.pools.value = Gie),
       (Vd.ringHaze.value = Uie);
@@ -96475,7 +96302,12 @@ function qie(e) {
         ie("sunCol", Ye.sunCol),
         ie("crackCol", Ye.crackCol));
     let St = Number.isFinite(X.stars) ? X.stars : 1;
-    (S.starK = St * (_ ? Te("stars") : 0.8 + 0.6 * We) * (1 - 0.7 * at) * (Lt ? 1.1 : 1)),
+    (S.starK =
+      St *
+      (_ ? Te("stars") : 0.8 + 0.6 * We) *
+      (1 - 0.7 * at) *
+      (Lt ? 1.1 : 1) *
+      (1 - 0.42 * Math.min(2, iM))),
       (S.starDen = (0.65 + 0.35 * St) * (1 + 0.28 * We) * (1 - 0.3 * at) * jie),
       (S.nebK = (0.6 + 0.25 * We) * (1 - 0.55 * at) * Vie * (_ ? Te("neb") : 1));
     let gn = lt();
@@ -96668,7 +96500,7 @@ function qie(e) {
       let ct = V[re++];
       ct.position.set(We.position.x, (We.position.y || 0) + 2.2, We.position.z),
         ct.color.copy(yt),
-        (ct.intensity = 1.5 * S.glowK),
+        (ct.intensity = 1.5 * S.glowK * (Number.isFinite(We.introLamp) ? We.introLamp : 1)),
         (ct.distance = 8),
         (ct.streak = 0.45),
         (ct.bargeBands = l?.id === "mossmere"),
@@ -97130,8 +96962,19 @@ function qie(e) {
       getMooring: () => dt,
       getLightShafts: () => (i?.cracks || []).map((re) => ({ x: re.x, z: re.z })),
       getHeroAnchor: Qe,
+      // The intro film's light: true for its own (dusk, a little warm), or { night, warm, instant } for a beat's own;
+      // instant sets it at once (a cut under the ink), with no ease.
       setIntroMood(re) {
-        Me = !!re;
+        (Me = !!re),
+          (oe =
+            re && typeof re == "object"
+              ? {
+                  night: Dn(Number(re.night) || 0),
+                  warm: Dn(Number(re.warm) || 0),
+                  mist: Dn(Number(re.mist) || 0, 0, 3),
+                }
+              : { night: 0, warm: 0.35 }),
+          Me && re?.instant === !0 && (Re(ge), (A.night = ge.night), (A.warm = ge.warm), (A.dusk = ge.dusk));
       },
       setIntroWaterLight(re) {
         ve =
@@ -111411,6 +111254,10 @@ function $N(e) {
   _e.add(dt);
   let G = new An(new Ao(0.065, 10, 8), n(Jl(O, 1.8)));
   (G.position.y = -0.26), _e.add(G);
+  // The intro film lights this lamp (setIntroLamp: 0 dark to 1 lit, or null for the game's own).
+  let lampBase = G.material.color.clone(),
+    candleBase = u.color.clone(),
+    lampK = null;
   let Ve = Js({ color: O, size: 2, opacity: 0.35 });
   (Ve.position.y = -0.26), _e.add(Ve), t.push(Ve.material);
   let tt = new yu(O, 0, 11, 1.6);
@@ -111570,8 +111417,29 @@ function $N(e) {
     get lampLit() {
       return Et;
     },
+    get introLamp() {
+      return lampK;
+    },
     get facing() {
       return { bodyYaw: rn, lookYaw: Le };
+    },
+    get mooredYaw() {
+      return en - Math.PI;
+    },
+    // The intro film: Murk's lamp from dark (0) to lit (1), or null for the game's own; and, moored, his spot as the
+    // barge drifts in.
+    setIntroLamp(We) {
+      lampK = We == null || !Number.isFinite(Number(We)) ? null : Math.min(1, Math.max(0, Number(We)));
+      lampK === null && (G.material.color.copy(lampBase), u.color.copy(candleBase));
+    },
+    introPose(We, at, ct) {
+      Nt === "moored" &&
+        Number.isFinite(We) &&
+        Number.isFinite(at) &&
+        (Ge.set(We, 0, at),
+        (o.position.x = We),
+        (o.position.z = at),
+        Number.isFinite(ct) && (en = ct + Math.PI));
     },
     moor(We, at = 0) {
       We && Ge.set(We.x || 0, 0, We.z || 0),
@@ -111724,10 +111592,13 @@ function $N(e) {
         (Ae.rotation.z = Math.sin(it * 11) * 0.5 * Math.min(1, Sn)),
         (Ae.rotation.x = Math.sin(it * 7) * 0.08 * Math.min(1, Sn));
       let ze = 0.85 + Math.sin(it * 7.3) * 0.06 + Math.sin(it * 13.1) * 0.04;
+      lampK !== null &&
+        (G.material.color.copy(lampBase).multiplyScalar(0.04 + 0.96 * lampK),
+        u.color.copy(candleBase).multiplyScalar(0.08 + 0.92 * lampK));
       if (
-        ((Et = Lt ? 0 : 3.2 * Tt * ze),
+        ((Et = lampK !== null ? 3.2 * lampK * ze : Lt ? 0 : 3.2 * Tt * ze),
         (tt.intensity = Et),
-        (Ve.material.opacity = 0.35 * Tt * ze),
+        (Ve.material.opacity = 0.35 * (lampK ?? Tt) * ze),
         Te.scale.setScalar(0.8 + Math.sin(it * 2.3) * 0.25),
         wt.rotation.set(Math.sin(it * 1.4) * 0.12 + a.rotation.x * 2, 0, Math.sin(it * 1.1) * 0.15),
         (Rt -= We),
@@ -111742,7 +111613,7 @@ function $N(e) {
           Wt >= 1 && ((Wt = 0), (he.visible = !1));
       }
       h.forEach((H, Ee) => {
-        H.material.opacity = 0.4 * Tt * (0.8 + Math.sin(it * 1.4 + Ee) * 0.2);
+        H.material.opacity = 0.4 * Tt * (lampK ?? 1) * (0.8 + Math.sin(it * 1.4 + Ee) * 0.2);
       }),
         tt.parent !== _e && (G.getWorldPosition(tt.position), tt.parent?.worldToLocal(tt.position)),
         (qt -= We),
@@ -115335,6 +115206,7 @@ function yH(e) {
     O = 3,
     T = 1,
     x = { window: 1, door: 1, lantern: 1, ember: 1 },
+    introLv = null,
     M = { position: new He(), color: new Vt(16755034), intensity: 0, distance: 6, streak: 0.75, radius: 4.5 },
     A = (B, j, z, Z = new He()) => (n.updateMatrixWorld(), o.localToWorld(Z.set(B, j, z))),
     S = () => e.data?.LOOP?.wildlife?.on === !0 && (e.render?.quality || "high") !== "low",
@@ -115355,6 +115227,11 @@ function yH(e) {
       },
       waterLight: M,
       setVariants: g,
+      // The intro film's levels for the windows, door, lanterns and stove ({ window, door, lantern, ember }, 0 to 1), held
+      // as given; null hands them back to the hour.
+      setIntroLevels(B) {
+        introLv = B && typeof B == "object" ? B : null;
+      },
       moor({ x: B = 0, z: j = 0, yaw: z = 0 } = {}) {
         (w.x = Number(B) || 0),
           (w.z = Number(j) || 0),
@@ -115412,10 +115289,11 @@ function yH(e) {
         }
         let D = e.world?.getMood?.() || { night: 0, warm: 0 },
           be = e.flow === "home",
-          Se = bre(D, { home: be }),
+          Se = introLv || bre(D, { home: be }),
           ye = 0.94 + Math.sin(b * 3.1) * 0.03 + Math.sin(b * 7.7 + 1.3) * 0.02,
           se = h?.wall > 0 ? 1.12 : 1;
-        for (let ne of Object.keys(Se)) x[ne] = T3(x[ne], Se[ne], 2.5, B);
+        for (let ne of Object.keys(Se))
+          x[ne] = introLv ? vl(Number(Se[ne]) || 0, 0, 1) : T3(x[ne], Se[ne], 2.5, B);
         if (
           (s.userData.gwK.value.set(
             x.window * (0.97 + 0.03 * ye),
@@ -118210,12 +118088,63 @@ function qre(e) {
       get lampLit() {
         return d.lampLit;
       },
+      get introLamp() {
+        return d.introLamp;
+      },
       ringBell(Me) {
         d.ringBell(Me);
       },
     },
-    Te = null;
+    Te = null,
+    // The intro film's Murk beat: the barge and Murk's tender on the film's path ({ hull, murk, lamp, windows }).
+    introBarge = null;
+  function setIntroBarge(Me) {
+    if (!f) return !1;
+    if (!Me || !Me.hull) {
+      if (!introBarge) return !1;
+      let oe = introBarge.was;
+      (introBarge = null), (Te = null), f.setIntroLevels(null), d.setIntroLamp(null);
+      try {
+        oe.moored
+          ? ie.moor(new He(oe.x, 0, oe.z), oe.yaw, { zone: oe.zone })
+          : d.leave({ instant: !0, unmoor: !0 });
+      } catch (Qe) {
+        e.errors?.push?.(`actors.introBarge: ${Qe?.message || Qe}`);
+      }
+      return !0;
+    }
+    let ve = Me.murk;
+    if (!introBarge) {
+      let oe = d.mode === "moored";
+      (introBarge = {
+        was: oe
+          ? { moored: !0, x: d.position.x, z: d.position.z, yaw: d.mooredYaw, zone: b.mooredZone }
+          : { moored: !1 },
+      }),
+        ve && ie.moor(new He(ve.x, 0, ve.z), ve.yaw, { zone: e.world?.getZone?.()?.id ?? null });
+    }
+    return (
+      (introBarge.pose = Me),
+      ve && d.introPose(ve.x, ve.z, ve.yaw),
+      d.setIntroLamp(Number.isFinite(Me.lamp) ? Me.lamp : 1),
+      Number.isFinite(Me.windows) &&
+        f.setIntroLevels({
+          window: Me.windows,
+          door: Me.windows * 0.9,
+          lantern: Me.windows,
+          ember: 0.5 + 0.5 * Me.windows,
+        }),
+      !0
+    );
+  }
   function Ye(Me) {
+    if (introBarge) {
+      f.moor(introBarge.pose.hull),
+        f.show(!0),
+        f.update(Me, be() ? Se : null),
+        h?.update(e.state?.meta?.loop, he);
+      return;
+    }
     let ve = e.world && !e.world.isStub ? e.world.getMooring?.() : null;
     ve !== Te && ((Te = ve), ve?.hull && f.moor(ve.hull));
     let oe = e.state?.meta?.loop?.barge?.water,
@@ -118242,6 +118171,7 @@ function qre(e) {
     merchantLight: d.light,
     lightPool: s.mesh,
     home: f,
+    setIntroBarge,
     get pose() {
       return a.pose;
     },

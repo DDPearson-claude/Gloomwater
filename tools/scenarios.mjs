@@ -2878,6 +2878,73 @@ const GLASS_SUSPECTS = {
   glasseye_zander: "teeth",
 };
 
+// ---- the intro film -------------------------------------------------------------------------------------------------
+const INTRO_LINES = [
+  "A kingdom hung a great lantern over its waters.",
+  "It fell, and the kingdom with it.",
+  "Its last candles fish to stay lit.",
+  "Every water keeps one fish no one has ever landed.",
+  "You are one of the candles.",
+];
+const INTRO_BEATS = ["lit", "fall", "murk", "below", "wick", "home"];
+
+// Records the film as it plays (window.__film): its lines and beats in order, its skip and its end; Murk's beat (his
+// barge's drift, his lamp, the game's own barge and tender shown); and, every few frames once the night float's line has
+// snapped, anything of a fish in the scene (a fish model, its shadow or proxy, or the old film's flank). Needs
+// VIRTUAL_CLOCK, which calls window.__onFrame after each frame.
+async function recordFilm(session) {
+  await session.eval(() => {
+    const g = window.__gw;
+    const rec = (window.__film = {
+      lines: [],
+      beats: [],
+      skip: null,
+      done: null,
+      after: null,
+      afterMurk: null,
+    });
+    Object.assign(rec, { murk: null, below: null, fish: [], looks: 0 });
+    const fishIn = () => {
+      const out = [];
+      const walk = (o) => {
+        if (!o.visible) return;
+        if (/^fish[:-]|flank/i.test(o.name || "")) out.push(o.name);
+        for (const c of o.children) walk(c);
+      };
+      return walk(g.render.scene), out;
+    };
+    let n = 0,
+      nights = 0;
+    const look = () => {
+      const st = g.intro?.isActive?.() ? g.intro.stage?.stats?.() : null;
+      if (!st) return;
+      if (st.murk && st.barge) {
+        const m = (rec.murk = rec.murk || { d0: st.murk.d, lamp: 0 });
+        (m.d1 = st.murk.d), (m.lamp = Math.max(m.lamp, st.murk.lamp));
+        (m.home = g.actors.home?.object3d?.visible === true), (m.merchant = g.actors.merchant?.mode ?? null);
+      }
+      if (st.below?.snapped && n++ % 4 === 0) rec.looks++, (rec.below = st.below), rec.fish.push(...fishIn());
+      // a few frames into the night: Murk's barge and tender given back to the game
+      if (st.below && !rec.afterMurk && ++nights > 3)
+        rec.afterMurk = {
+          lamp: g.actors.merchant?.introLamp ?? null,
+          merchant: g.actors.merchant?.mode ?? null,
+          home: (({ visible, x, z, yaw }) => ({ visible, x, z, yaw }))(g.actors.home.stats()),
+          barge: st.barge,
+        };
+    };
+    g.bus.on("intro:line", (e) => e && e.i != null && rec.lines.push([e.i, e.text]));
+    g.bus.on("intro:beat", (e) => e?.id && rec.beats.push(e.id));
+    g.bus.on("intro:skip", (e) => (rec.skip = { ...e }));
+    g.bus.on("intro:done", (e) => {
+      rec.done = { ...e };
+      rec.after = { lamp: g.actors.merchant?.introLamp ?? null };
+    });
+    const prev = window.__onFrame;
+    window.__onFrame = (t) => (prev?.(t), look());
+  });
+}
+
 const SCENARIOS = [
   {
     name: "gear: on the water with the lead: no float, the line slants in, the Tip Bell on every rod, the depth word, the tip answers, a real press strikes and lands",
@@ -17714,6 +17781,152 @@ const SCENARIOS = [
         await m.close();
       }
       return `water light by day ${d}, at dusk ${k}, at night ${n}; ${o.pools.length} shaft pools of its own (Mossmere ${mo.pools.length} as they were); ${o.padVerts} pad vertices marked`;
+    },
+  },
+  {
+    name: "the intro film on a new game: its five lines in order over its six beats (the lantern; Murk's own barge drifting in and his lamp lit; at night a float dragged under and its line snapped, with no fish in sight; the Wick), then a clean skip into the first evening",
+    fixture: null,
+    open: { init: [[VIRTUAL_CLOCK, 15]] },
+    timeoutMs: 900_000,
+    async run(session) {
+      const film = await session.eval(() => {
+        const f = window.__gw.data.INTRO;
+        return { length: f.length, text: f.text, beats: f.beats.map((b) => b.id) };
+      });
+      check(film.length >= 25 && film.length <= 30, `the film is ${film.length} s long`);
+      check(sameJson(film.text, INTRO_LINES), `the film's words: ${JSON.stringify(film.text)}`);
+      check(sameJson(film.beats, INTRO_BEATS), `the film's beats: ${film.beats}`);
+      await recordFilm(session);
+      check(await session.clickButton(/^New Game$/), "no New Game on a fresh title");
+      await session.waitFor("the Wicks", 60_000, () => document.querySelectorAll(".gw-char").length > 0);
+      await session.eval(() =>
+        [...document.querySelectorAll(".gw-char")]
+          .find((c) => c.textContent.trim().startsWith("Tallow"))
+          ?.click(),
+      );
+      check(await session.clickButton(/^Start$/), "no Start under the Wicks");
+      await session.waitFor("the film", 60_000, () => window.__gw.flow === "intro");
+      await session.waitFor(
+        "the film's last line",
+        600_000,
+        () => window.__film.lines.some(([i]) => i === 4) || !!window.__film.done,
+      );
+      check(
+        await session.eval(() => {
+          const b = document.querySelector(".gw-intro-skip");
+          return b ? (b.click(), true) : false;
+        }),
+        "no Skip word on the film",
+      );
+      await session.waitFor(
+        "the film's end",
+        60_000,
+        () => !!window.__film.done && window.__gw.flow !== "intro",
+      );
+      const r = await session.eval(() => ({ ...window.__film, seen: window.__gw.state.meta.intro ?? null }));
+      check(
+        sameJson(
+          r.lines.map(([i]) => i),
+          [0, 1, 2, 3, 4],
+        ) &&
+          sameJson(
+            r.lines.map(([, t]) => t),
+            INTRO_LINES,
+          ),
+        `the lines shown: ${JSON.stringify(r.lines)}`,
+      );
+      check(sameJson(r.beats, INTRO_BEATS), `the beats played: ${r.beats}`);
+      const m = r.murk;
+      check(
+        m && m.home && m.merchant === "moored" && m.d0 - m.d1 > 8 && m.lamp > 0.99,
+        `Murk's beat: ${JSON.stringify(m)}`,
+      );
+      check(
+        r.looks > 0 && r.below?.snapped && r.below.under && r.fish.length === 0,
+        `the snapped line: ${JSON.stringify(r.below)}, ${r.looks} looks, fish seen: ${r.fish}`,
+      );
+      check(
+        r.skip?.mode === "finish" && r.done?.skipped === true && !r.done.error && !r.done.replay,
+        `the skip: ${JSON.stringify(r.skip)}, the end: ${JSON.stringify(r.done)}`,
+      );
+      // a new game has no barge on the mere yet (the opening tow brings it): after his beat, Murk and his barge are gone
+      const a = r.afterMurk;
+      check(
+        a?.lamp === null && a.merchant === "hidden" && a.home.visible === false && a.barge === false,
+        `Murk and his barge after his beat: ${JSON.stringify(a)}`,
+      );
+      check(r.after?.lamp === null, `Murk's lamp after the film: ${JSON.stringify(r.after)}`);
+      check(r.seen?.seen === true && r.seen.skipped === true, `the save's film: ${JSON.stringify(r.seen)}`);
+      return `${film.length} s; lines ${r.lines.length}, beats ${r.beats.join(" > ")}; the barge drifted ${(m.d0 - m.d1).toFixed(1)} m; ${r.looks} looks at the snapped line, no fish; skipped at the end (${r.skip.mode})`;
+    },
+  },
+  {
+    name: "a save that saw the old film: the title offers Prologue and no film is due; Prologue plays the new film from the start, a skip in Murk's beat goes back to the title with his barge and the save as they were, and Continue goes home with no film",
+    fixture: "fresh-first-evening",
+    editSave: (save) => {
+      save.meta.intro = { seen: true, skipped: false };
+    },
+    open: { init: [[VIRTUAL_CLOCK, 15]] },
+    timeoutMs: 600_000,
+    async run(session) {
+      await recordFilm(session);
+      const keep = (s) => {
+        const meta = JSON.parse(s).meta;
+        return JSON.stringify({ intro: meta.intro, loop: meta.loop, runs: meta.runs });
+      };
+      const before = keep(await session.saved());
+      const was = await session.eval(() => ({
+        due: window.__gw.game.introPending(),
+        prologue: !!document.querySelector(".gw-title-replay"),
+        merchant: window.__gw.actors.merchant.mode,
+        home: (({ visible, x, z, yaw }) => ({ visible, x, z, yaw }))(window.__gw.actors.home.stats()),
+      }));
+      check(was.prologue && was.due === false, `the title: ${JSON.stringify(was)}`);
+      await session.eval(() => document.querySelector(".gw-title-replay").click());
+      await session.waitFor("the film", 60_000, () => window.__gw.flow === "intro");
+      await session.waitFor(
+        "Murk's barge and the film's third line",
+        300_000,
+        () => !!window.__film.murk && window.__film.lines.some(([i]) => i === 2),
+      );
+      await session.eval(() => document.querySelector(".gw-intro-skip").click());
+      await session.waitFor(
+        "the title again",
+        60_000,
+        () => !!window.__film.done && window.__gw.flow === "title",
+      );
+      const r = await session.eval(() => ({
+        ...window.__film,
+        merchant: window.__gw.actors.merchant.mode,
+        home: (({ visible, x, z, yaw }) => ({ visible, x, z, yaw }))(window.__gw.actors.home.stats()),
+      }));
+      check(
+        sameJson(
+          r.lines.map(([i]) => i),
+          [0, 1, 2],
+        ) && r.beats.slice(0, 3).join(" ") === "lit fall murk",
+        `the replay so far: lines ${JSON.stringify(r.lines)}, beats ${r.beats}`,
+      );
+      check(
+        r.done.replay === true && r.done.skipped === true && r.skip?.mode === "veil",
+        `the replay's end: ${JSON.stringify(r.done)}`,
+      );
+      check(
+        r.merchant === was.merchant && sameJson(r.home, was.home) && r.after?.lamp === null,
+        `Murk and his barge: before ${JSON.stringify(was)}, after ${JSON.stringify(r)}`,
+      );
+      check(keep(await session.saved()) === before, "the replay changed the save");
+      check(await session.clickButton(/^Continue$/), "no Continue on the title");
+      await session.waitFor("home", 90_000, () => window.__gw.flow === "home");
+      const after = await session.eval(() => ({
+        beats: window.__film.beats.length,
+        film: window.__gw.intro.isActive(),
+      }));
+      check(
+        after.beats === r.beats.length && !after.film,
+        `Continue played the film: ${JSON.stringify(after)}`,
+      );
+      return `Prologue replayed ${r.beats.join(" > ")} and was skipped in Murk's beat; the barge back at ${r.home.x}, ${r.home.z}; Continue went home with no film`;
     },
   },
 ];
