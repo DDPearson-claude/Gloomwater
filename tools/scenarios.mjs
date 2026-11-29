@@ -856,8 +856,9 @@ const rollBoth = (session, opts) =>
 
 const TIN = "minnow_tin";
 const TIN_LINE_HUNTER =
-  "Perch eat little fish. Here's a tin for live ones. Press \u201cInto the tin\u201d on a small Dusk Minnow.";
-const TIN_LINE_PLAIN = "Here's a tin for live bait. Press \u201cInto the tin\u201d on a small Dusk Minnow.";
+  "Perch like to eat little fish, so here's a tin to keep live ones in. Press \u201cInto the tin\u201d on a small Dusk Minnow to put one in.";
+const TIN_LINE_PLAIN =
+  "Here's a tin to keep live bait in. Press \u201cInto the tin\u201d on a small Dusk Minnow to put one in.";
 const LIVE_GOOD = "Good for: hunters such as perch, pike and bass.";
 const LIVE_COST = "Costs you: you must catch it first, and grazers ignore it.";
 
@@ -1168,24 +1169,24 @@ const FIXTURE_NAMES = ["fresh-first-evening", "mid-mossmere", "legend-sold", "sp
 
 // ---- the hunt: the tale, the notepad and Hob (mossmere-hunt-2.md sections 1, 2 and 5) --------------------------
 const TALE =
-  "Things go missing on Mossmere at night. Birds go, and floats, and once a whole rod. People say the gloom takes them.";
+  "Things go missing on Mossmere at night. Birds go, and floats, and once a whole rod went too. People say the gloom takes them.";
 const TALE_MURK =
-  "It's always just after the old bell strikes midnight. Hob on Mossbell Isle says it's a fish. Go and ask him.";
+  "It always happens just after the old bell strikes midnight. Hob on Mossbell Isle says it's a fish, so sail over and ask him about it.";
 const PAD_INTRO =
   "This is your notepad. Each time you find a clue, you draw it here. Look at the pictures to work out what you're hunting, and where.";
 const NEXT_HOB = "Hob's lamp is lit on Mossbell Isle. Sail close to talk to him.";
 const NEXT_MIDNIGHT = "Be in Hob's part when the old bell strikes midnight.";
 const MAP_WORDS = "Hob lost it somewhere in this shaded part, between the Gatehouse and the Sisters.";
 const HOB_FIRST = [
-  "Evening! I'm Hob. I've fished off this rock for forty years.",
-  "I hooked something huge once, out in my old boat. It broke my line. I can't think now what it was.",
-  "It was out this way, I'm nearly sure. Here, I'll draw it for you.",
-  "My line came back like this, worn rough, not cut. You keep it.",
+  "Good evening! I'm Hob, and I've fished off this rock for forty years.",
+  "I hooked something huge once, out in my old boat, and it broke my line. I can't think now what it was.",
+  "It was out this way, I'm nearly sure of it. Here, let me draw it for you.",
+  "My line came back like this, worn rough, not cut. You keep it, in case it helps you.",
 ];
-const HOB_ROD = "Another night it took my whole rod. It pulled it right over the side.";
-const HOB_GREETING = "Any luck out there? Stay warm.";
+const HOB_ROD = "Another night it took my whole rod, and it pulled it right over the side.";
+const HOB_GREETING = "Any luck out there tonight? Mind you keep warm on the water.";
 const DRAWN = "You draw it in your notepad.";
-const MURK_FIND_HOB = "Hob's lamp is lit on Mossbell Isle. Sail close and say hello.";
+const MURK_FIND_HOB = "Hob's lamp is lit out on Mossbell Isle. Sail close to it and say hello to him.";
 const MURK_MAP = "Hob always said it was between the Gatehouse and the Sisters. I've drawn it for you.";
 
 // Setting out can take minutes when several sessions share the CPU.
@@ -1213,7 +1214,8 @@ const BACK_WORDS = [
 const HELD_WORDS = "Your hook, your leader and your line all held.";
 const NEXT_SWIRL = "Look again at the swirl in your notepad.";
 const NEXT_SELLS = "Your notepad shows what broke. Murk sells what holds.";
-const MURK_HOOK_HUNT = "Something out there grabs and runs. There's a new hook on the shelf.";
+const MURK_HOOK_HUNT =
+  "Something out there grabs the bait and runs with it. There's a new hook on my shelf, so have a look.";
 
 // Her answer to a cast released now in her water (the debug hook fishHerCast), with her roll fixed at u.
 const herCast = (session, opts) => session.eval((o) => window.__gw.debug.fishHerCast(o), opts);
@@ -1332,9 +1334,9 @@ const TAKEN_WORDS =
 const TAKEN_SELF = "You found this spot yourself.";
 const NEXT_BOILS = "After the bell, watch Hob's part for boils, and fish where they rise.";
 const NEXT_SPOT = "Fish the marked spot after the bell, and watch your rig.";
-const MURK_MIDNIGHT = "Be out in Hob's part when the old bell strikes midnight.";
-const MURK_BOILS = "Watch for boils after the bell, and fish right under them.";
-const MURK_FOUND = "Right off your line? I've marked the spot on your chart.";
+const MURK_MIDNIGHT = "Try to be out in Hob's part of the mere when the old bell strikes midnight.";
+const MURK_BOILS = "After the bell strikes, watch the water for boils, and cast right where they come up.";
+const MURK_FOUND = "It took a fish right off your line? I've marked that spot on your chart for you.";
 
 // mid-mossmere (four evenings played) with the tale told at evening 2 and Hob's map drawn on evening 3; her
 // water not found. The float is fitted, with worms.
@@ -1502,12 +1504,14 @@ async function strikeMidnight(session, evening, until = MIDNIGHT_AT + 5) {
 
 // ---- the Leader and the Hook for ordinary fish (mossmere-gear-deeper.md, gear step 3a) ---------------------
 
-const HOOK_LINE = "Carp grab and run. There's a hook on the shelf that sets itself.";
-const LEADERS_LINE = "Hob gave you his old line end? Leaders are on the shelf now.";
+const HOOK_LINE =
+  "Carp like to grab the bait and run with it. There's a hook on my shelf now that sets itself, so have a look.";
+const LEADERS_LINE =
+  "So Hob gave you his old line end? I have leaders on my shelf now, so have a look at them.";
 const WARY = ["likely_chub", "kissmark_trout", "rosefleck_trout", "milkeye_perch"];
 const DELICATE = ["dusk_minnow", "lampsipper", "rainglass_darter"];
-const LOSS_TEETH = "Bitten through. Pike Wire stops teeth.";
-const LOSS_LIPS = "Worn through on its lips. Chafe Gut won't wear.";
+const LOSS_TEETH = "It bit through your line. Pike Wire stops sharp teeth like that.";
+const LOSS_LIPS = "Its rough lips wore through your line. Chafe Gut won't wear through like that.";
 const LOSS_RAN = "It ran before the hook was set. A Turnback Hook sets itself.";
 
 // ---- Sporewood's Leader and Hook parts (sporewood-plan.md "Tackle") ----------------------------------------
@@ -1519,7 +1523,8 @@ const PIRANHA_HINT =
   "It bites only at dusk and at night, and only in the Drowned Greenhouse. Cut Strip and the Ember Minnow suit it best.";
 const PIRANHA_LORE =
   "A deep, short piranha, grey above and red below. Its teeth are as sharp as broken glass.";
-const MURK_PIRANHA = "Greenhouse piranha. Teeth like glass. Brass holds them, thread won't.";
+const MURK_PIRANHA =
+  "That's a piranha from the old greenhouse, with teeth as sharp as glass. A Brass Trace will hold them, but thread won't.";
 const SPORE_SHY = ["hushcap_koi", "falsesmile_barb", "netcloud_fry", "sleepspore_jelly"];
 const SPORE_TOOTHY = ["sporebelly_puffer", "lostsea_mackerel", "mildew_angler", "festival_puffer"];
 const SPORE_ROUGH = [
@@ -1542,13 +1547,17 @@ const BURL_LINES = [
   "Fish that grab and run, such as catfish, eels and koi, are always hooked clean.",
   "Quick nibblers, such as fry, barbs and puffers, are never hooked clean.",
 ];
-const BURL_ARRIVAL = "Catfish grab and run here. There's a hook on the shelf that sets itself.";
-const TRACE_ARRIVAL = "Puffer beaks cut line. The Brass Trace is on the shelf now.";
-const SNOOD_ARRIVAL = "Shy fish come to soft thread. The Mossthread Snood is on the shelf now.";
+const BURL_ARRIVAL =
+  "The catfish here like to grab the bait and run with it. There's a hook on my shelf now that sets itself, so have a look.";
+const TRACE_ARRIVAL =
+  "A puffer's beak will cut right through your line. I have the Brass Trace on my shelf now, and it stops them.";
+const SNOOD_ARRIVAL =
+  "Shy fish are happy to come to soft thread. I have the Mossthread Snood on my shelf now, so have a look.";
 // The snood with Burr's almanac, the trace being on the shelf already (Sporewood's hunt).
-const SNOOD_ONLY_ARRIVAL = "Burr showed you his almanac? The Mossthread Snood is on the shelf now.";
-const SPORE_LOSS_TEETH = "Bitten through. A Brass Trace stops teeth.";
-const SPORE_LOSS_LIPS = "Worn through on its lips. A Brass Trace won't wear.";
+const SNOOD_ONLY_ARRIVAL =
+  "So Burr showed you his almanac? I have the Mossthread Snood on my shelf now, so have a look.";
+const SPORE_LOSS_TEETH = "It bit through your line. A Brass Trace stops sharp teeth like that.";
+const SPORE_LOSS_LIPS = "Its rough lips wore through your line. A Brass Trace won't wear through like that.";
 const SPORE_LOSS_RAN = "It ran before the hook was set. A Burl Hook sets itself.";
 // Gives a Sporewood save rig parts as if bought, the Spore Moth for lure casts, and optionally fits parts.
 const withSporeParts =
@@ -1640,7 +1649,8 @@ const partRow = (session, kind) => rigTray(session, kind);
 // ---- the line-up and the bite marks (mossmere-hunt-2.md section 3, sketch 3) ---------------------------------
 
 const LINEUP = ["reedjaw_pike", "milkeye_perch", "kissmark_trout", "weeping_carp", "bridgechain_sturgeon"];
-const MURK_LINEUP = "I can think of five fish here big enough to pull a rod in. Catch them and see.";
+const MURK_LINEUP =
+  "I can think of five fish here that are big enough to pull a rod in. Catch each of them, and see which one it might be.";
 const LINEUP_HEAD = "These five fish are big enough to pull a rod in.";
 const LINEUP_FRAME = "It isn't any of these, so far.";
 const LINEUP_NONE = "It's none of them. Nobody here has ever caught it.";
@@ -1654,7 +1664,8 @@ const CUTS_MATCH = "A pike's teeth leave two rows of small cuts.";
 const RING_OPEN = "Something else leaves a wide ring of fine scrapes.";
 const KISS_PLAIN = "It is big, but its mouth could not take a bird.";
 const KISS_RINGED = "It has the ring of scrapes on it. Something had it, and let go.";
-const HOOK_HUNT_LINE = "Something out there grabs and runs. There's a new hook on the shelf.";
+const HOOK_HUNT_LINE =
+  "Something out there grabs the bait and runs with it. There's a new hook on my shelf, so have a look.";
 
 // withMap, with sketch 3 drawn at the tally of evening 3 as the game draws it: the fish already caught crossed
 // out, and the Kissmark's ring with it. `forget` takes kinds out of the Journal first, so their first catch is
@@ -1743,16 +1754,16 @@ const MEASURED = [
   "An old brass bell is grown into her head. A scrap of old line is still wound round it.",
 ];
 const RELEASE_LINE = "You let her go. She sinks back down to her hole, slow and easy.";
-const MURK_LANDED = "You landed the thief. Sit down, I'll count it twice.";
-const MURK_LAMP = "Hob rowed over with this. He says you've earned it.";
+const MURK_LANDED = "You landed the thief at last! Sit down, and I'll count this one twice.";
+const MURK_LAMP = "Hob rowed over with this for you. He says you've earned it, and it's yours to keep now.";
 const LAMP_LINE =
   "Hob lit it on his rock every night for forty years. New kinds of fish bite more often while it hangs on your raft. It goes with you to every lake.";
 const ROD_LINES = [
   "Your hook catches on something heavy. It's an old rod, green with weed, and its bell is gone.",
   "Take it to Hob on Mossbell Isle.",
 ];
-const HOB_LANDED = "A bell, on its head? Well, now. I had a bell like that once.";
-const HOB_ROD_BACK = "My rod! And she's got my old bell. Well, she can keep it.";
+const HOB_LANDED = "A bell, on its head? Well, now, I had a bell just like that once.";
+const HOB_ROD_BACK = "My rod, after all these years! And she's got my old bell, so she can keep it.";
 const PAD_SOLVED = "You solved it. It was never the gloom. It was her.";
 const NEXT_ROD = "Take it to Hob on Mossbell Isle.";
 const RING_LANDED = "She leaves the wide ring of scrapes.";
@@ -1838,12 +1849,20 @@ const lampsInWorld = (session) =>
 // one of its fish, and Murk's line for it.
 const PRACTICE_PARTS = ["minnow_tin", "sounding_lead", "turnback_hook", "chafe_gut"];
 const PRACTICE_TABLE = [
-  ["minnow_tin", "mossback_perch", "Bring me a Mossback Perch, taken on a live minnow."],
-  ["minnow_tin", "milkeye_perch", "Bring me a Milkeye Perch, taken on a live minnow."],
-  ["sounding_lead", "rustfin_sucker", "Bring me a Rustfin Sucker, caught on the bottom."],
-  ["sounding_lead", "bridgechain_sturgeon", "Bring me a Bridgechain Sturgeon, caught on the bottom."],
-  ["turnback_hook", "weeping_carp", "Bring me a Weeping Carp, caught on the Turnback Hook."],
-  ["chafe_gut", "overbold_bass", "Bring me an Overbold Bass, caught on Chafe Gut."],
+  ["minnow_tin", "mossback_perch", "Could you bring me a Mossback Perch, taken on a live minnow, please?"],
+  ["minnow_tin", "milkeye_perch", "Could you bring me a Milkeye Perch, taken on a live minnow, please?"],
+  ["sounding_lead", "rustfin_sucker", "Could you bring me a Rustfin Sucker, caught on the bottom, please?"],
+  [
+    "sounding_lead",
+    "bridgechain_sturgeon",
+    "Could you bring me a Bridgechain Sturgeon, caught on the bottom, please?",
+  ],
+  [
+    "turnback_hook",
+    "weeping_carp",
+    "Could you bring me a Weeping Carp, caught on the Turnback Hook, please?",
+  ],
+  ["chafe_gut", "overbold_bass", "Could you bring me an Overbold Bass, caught on Chafe Gut, please?"],
 ];
 // The practice order for the Turnback Hook, as the board keeps it.
 const PRACTICE_CARP = {
@@ -2343,12 +2362,12 @@ async function timeRealPlay(session) {
 const SW_TALE =
   "Burr kept the seeds of the old gardens. He planted his best on a mossy islet in the pools. By morning, the islet had gone.";
 const SW_TALE_MURK =
-  "It still turns up, never in the same place twice. They call it the wandering island. Burr lives at the old glasshouses. Go and ask him.";
+  "It still turns up now and then, but never in the same place twice. They call it the wandering island. Burr lives at the old glasshouses, so sail over and ask him.";
 const SW_BURR_FIRST = [
-  "Evening. I'm Burr. I kept the seeds for the old gardens, a long time ago.",
+  "Good evening to you. I'm Burr, and a long time ago I kept the seeds for the old gardens.",
   "I planted my best seeds on a little islet of moss out there. By morning it had gone, seeds and all.",
-  "I've seen it since, here and there. Never in the same place twice.",
-  "Here, a page of my almanac. It always turns up where the spores gather, at the seedfall.",
+  "I've seen it since, here and there, but never in the same place twice.",
+  "Here, take this page of my almanac. It always turns up where the spores gather, at the seedfall.",
 ];
 const SW_NEXT_BURR = "Burr's lamp is lit at the old glasshouses from dusk. Sail close to talk to him.";
 // The door of the Drowned Greenhouse (Burr waits beside it), and a point in its aisle within his reach.
@@ -5526,7 +5545,7 @@ const SCENARIOS = [
         pages.length === 1 &&
           pages[0].tag === "Murk" &&
           pages[0].button === "Got it" &&
-          /^Bring me .*Likely Chub.*\.$/.test(pages[0].text) &&
+          /^Could you bring me .*Likely Chub.*, please\?$/.test(pages[0].text) &&
           pages[0].text === held.jettyLine,
         `Murk's box: ${JSON.stringify(pages)}; the jetty's line "${held.jettyLine}"`,
       );
@@ -6456,7 +6475,7 @@ const SCENARIOS = [
             lastAway: JSON.stringify(meta.lastAway ?? null),
           });
           const before = count();
-          const word = "Worn through on its lips. Chafe Gut won't wear.";
+          const word = "Its rough lips wore through your line. Chafe Gut won't wear through like that.";
           g.bus.emit("fish:escaped", {
             speciesId: "mossback_perch",
             sizeClass: "trophy",
@@ -7606,9 +7625,9 @@ const SCENARIOS = [
       );
       const WORDS = [
         "A Cindertail Catfish, caught on the Burl Hook.",
-        "Bring me a Cindertail Catfish, caught on the Burl Hook.",
+        "Could you bring me a Cindertail Catfish, caught on the Burl Hook, please?",
         "A Falsesmile Barb, caught on the Mossthread Snood.",
-        "Bring me a Falsesmile Barb, caught on the Mossthread Snood.",
+        "Could you bring me a Falsesmile Barb, caught on the Mossthread Snood, please?",
       ];
       for (const w of WORDS) check(r.texts.includes(w), `"${w}" is not said: ${JSON.stringify(r.texts)}`);
       // On the water: the board holds the Burl Hook's order; a catfish on the Burl Hook fills it at the tally.
@@ -9378,7 +9397,7 @@ const SCENARIOS = [
         `the books: ${JSON.stringify(books)}`,
       );
       const toasts = await toastsSeen(session);
-      const slipped = `${e.name} slipped off into the pools. A clue is in Journal → Sheet → Rivals.`;
+      const slipped = `${e.name} slipped off into the pools. You'll find a clue under Rivals, on the Sheet in your Journal.`;
       check(toasts.includes(slipped), `the toasts: ${toasts.join(" | ")}`);
       check(!toasts.some((t) => /slipped away/.test(t)), `Mossmere's toast: ${toasts.join(" | ")}`);
       await session.goHomeAndTally();
@@ -9483,7 +9502,7 @@ const SCENARIOS = [
       check(card.includes("Capshell Crayfish"), `its catch card: ${card.slice(0, 300)}`);
       const toasts = await toastsSeen(session);
       const back = `${NAME} is on the line again.`,
-        landed = `${NAME} landed. Its bent hook now hangs at Murk’s counter, on a seed tag.`;
+        landed = `${NAME} is landed at last. Its bent hook now hangs at Murk’s counter, on a seed tag.`;
       check(toasts.includes(back) && toasts.includes(landed), `the toasts: ${toasts.join(" | ")}`);
       await session.clickButton(/^\d?Keep\b/);
       await session.pause(1500);
@@ -12882,7 +12901,7 @@ const SCENARIOS = [
       );
       PRACTICE_TABLE.forEach(([, , line], k) => {
         check(r.said[k] === line, `Murk says "${r.said[k]}", expected "${line}"`);
-        const shown = `${line.replace(/^Bring me a/, "A")}`;
+        const shown = line.replace(/^Could you bring me a(.*), please\?$/, "A$1.");
         check(r.board[k] === shown, `the board shows "${r.board[k]}", expected "${shown}"`);
         // The voice's measures: at most 25 words, plain punctuation.
         check(line.split(/\s+/).length <= 25 && !/[;–—×+]/.test(line), `"${line}" breaks the voice`);
@@ -12890,7 +12909,7 @@ const SCENARIOS = [
       // With other orders, theirs is said first as it always was, then the practice order's line on its own.
       const mixed = `${r.plain} ${PRACTICE_TABLE[0][2]}`;
       check(
-        /^Bring me 2 .* and a Dusk Minnow\.$/.test(r.plain) && r.mixed === mixed,
+        /^Could you bring me 2 .* and a Dusk Minnow, please\?$/.test(r.plain) && r.mixed === mixed,
         `with other orders: "${r.mixed}", expected "${mixed}"`,
       );
       return r.board.join(" / ");
@@ -16015,7 +16034,7 @@ const SCENARIOS = [
         const card = await snagAndKeep(session, id);
         const want = {
           ...SPORE_FIND_WORDS,
-          seed_jar: ["Seed Jar", "Still sealed. Still waiting for spring."],
+          seed_jar: ["Seed Jar", "It is still sealed, and still waiting for spring."],
         }[id];
         check(
           card.find === id && card.name === want[0] && card.text === (want[2] ?? want[1]),
@@ -18049,10 +18068,11 @@ const SPORE_TACKLE_LINES = {
 };
 // Murk's Sporewood lines at its first tally with each kind of find (Ca.murk.at.sporewood).
 const MURK_SPORE_FIND_LINES = {
-  treasure: "The gardens sank with all their things. I buy them.",
-  part: "Old garden stuff. I'll fit it to your barge by morning.",
-  jackpot: "A whole store of seeds. It's worth a fortune now.",
-  tackle: "The gardeners fished too. They dropped things.",
+  treasure:
+    "The gardens sank with all their things still in them. Bring me anything you find, and I'll buy it.",
+  part: "That's some old garden stuff. I'll fit it to your barge for you by morning.",
+  jackpot: "That's a whole store of seeds, and it's worth a fortune now. I'll pay you well for it.",
+  tackle: "The gardeners fished here too, and they dropped things over the side. It's yours to use now.",
 };
 // The Copper Plant Tag's grade for each fish in each lake: shy fish (wary or delicate on its leaders) 3, any other
 // that takes some lure 1, and giants, legends and fish that take no lure 0.
@@ -18226,7 +18246,7 @@ const PERCH_RECORD = { zone: "glasswater", guestOf: null, visitor: null, rarity:
 const PERCH_WHERE = "Only in the Drowned Greenhouse, by day.";
 const PERCH_LORE =
   "It is a perch you can nearly see through, bones and all. Its gill covers are as clear as glass, so its red gills show.";
-const MURK_PERCH = "A Glasswater perch, in the old glass. They hide there by day.";
+const MURK_PERCH = "That's a Glasswater perch, from the old glass. They hide in there by day.";
 const ROOT_KEEL_III = 6500; // Mossmere's Keel III (6,000) at its own multiplier in Sporewood's economy.prices, 1.08
 // Sporewood's economy (wo.waters.sporewood.economy): each Sporewood shelf item and its Mossmere counterpart ("crown":
 // Mossmere's price for a crown water's map, as its Bell Pool is found, never sold); and a Sporewood fish's sale

@@ -45638,9 +45638,10 @@ var pP = {
       murkFirstOil: "First oil's on me. The rest you fish for.",
       murkReplay: "Same as it ever was. The gate's where you left it.",
       murkRun1: "Mind the oil. The water keeps what it takes.",
-      murkRun2: "Bring me something with a story.",
-      murkRun3: "The big ones come up at dusk. They always did.",
-      murkRun4: "Back already? Good. Out you go.",
+      murkRun2: "Bring me back a fish with a story to it, if you can find one.",
+      murkRun3:
+        "The big ones come up at dusk, as they always have. Keep fishing into the dusk if you want one.",
+      murkRun4: "Good to see you heading out again. There are plenty of fish out there waiting for you.",
       snuffedLine: "Murk found your raft drifting.",
       legacyOffer: "A new first evening (1 min)",
       notNow: "Not now",
@@ -48037,7 +48038,7 @@ var pP = {
     },
   },
   Ca = {
-    holdFull: "Hold's full.",
+    holdFull: "Your hold is full.",
     home: "Home",
     keep: "Keep",
     letGo: "Let go",
@@ -48064,23 +48065,25 @@ var pP = {
       buoy_lights: "The old harbour lights still glow under the water at night.",
     },
     murk: {
-      empty: "Nothing? It happens. Go again.",
-      wake: "Awake, little Wick? Good. Fish sell. Clams buy. That's the whole of it.",
-      firstChart: "Three slots in that hold. Fill them and come home.",
-      firstChartBy: { tallow: "Four slots in that hold. Fill them and come home." },
-      firstSale: "Clams. Spend them here. I'm the only shop left.",
-      firstQuiet: "Quiet water. Move on, or go home.",
-      firstLetGo: "Let one go. That spot gets a bite back.",
-      firstTrophy: "Now that's a fish.",
+      empty: "No luck this time? That happens to everyone. Sail out again and try a different spot.",
+      wake: "Good, you're awake, little Wick. Bring me the fish you catch and I'll buy them, and you can spend the clams on better gear here. Keep an eye on the mere, too: something down there steals bait and snaps lines, and nobody has ever seen what it is.",
+      firstChart: "Your hold has room for three fish. Fill it, then sail home and I'll buy them.",
+      firstChartBy: {
+        tallow: "Your hold has room for four fish. Fill it, then sail home and I'll buy them.",
+      },
+      firstSale: "Here are your clams for the catch. You can spend them on new gear here whenever you like.",
+      firstQuiet: "This water has gone quiet. Try another spot, or sail home and sell what you have.",
+      firstLetGo: "You let that one go, so this spot gets a bite back. Cast here again and see what comes.",
+      firstTrophy: "Now that's what I call a fish. You don't see many as fine as that one.",
       sailOut: [
-        "Bring me something with a story.",
-        "The big ones come up at dusk. They always did.",
-        "Back already? Good. Out you go.",
+        "Bring me back a fish with a story to it, if you can find one.",
+        "The big ones come up at dusk, as they always have. Keep fishing into the dusk if you want one.",
+        "Good to see you heading out again. There are plenty of fish out there waiting for you.",
       ],
-      firstMap: "It's in the mist. Go and look.",
-      firstGiant: "That one had a name before you met it.",
-      legendFirst: "Her. You brought me her. Sit down, I'll count it twice.",
-      listComplete: "Every fish in this water. I'll write that down.",
+      firstMap: "That spot is somewhere out in the mist. Sail out and have a look for it.",
+      firstGiant: "That one had a name long before you ever met it. Well done for bringing it home.",
+      legendFirst: "You brought her to me at last. Sit down, and I'll count this one twice.",
+      listComplete: "You've caught every kind of fish in this water. I'll write that down in my book.",
     },
     newDescent: "New Game",
     start: "Start",
@@ -48311,7 +48314,8 @@ Ca.gearNames = {
   lantern: ["Lantern I", "Lantern II"],
   orders: ["Murk's Order Board I", "Murk's Order Board II", "Murk's Order Board III"],
 };
-Ca.murk.firstSmall = "Small ones make good bait. Press and hold \u201CLet go\u201D.";
+Ca.murk.firstSmall =
+  "Small fish make good bait. Next time, press and hold \u201CLet go\u201D to cut one up for your hook.";
 Ca.castTip = "Press on the water. Let go to cast.";
 // The cast tip and the first strike tip while a controller is in use.
 Ca.castTipPad = "Press A. Let go to cast.";
@@ -48339,7 +48343,7 @@ Ca.orderWords = {
     chafe_gut: "caught on Chafe Gut",
   },
 };
-Ca.orderSay = { line: "Bring me {order}.", and: "and", wants: "Murk wants one." };
+Ca.orderSay = { line: "Could you bring me {order}, please?", and: "and", wants: "Murk wants one." };
 Ca.gearItems = {
   feather_fly: "Feather Fly",
   glimmer_spoon: "Glimmer Spoon",
@@ -48448,8 +48452,9 @@ Ca.live = {
   tin: "Minnow Tin",
   gift: {
     hunter:
-      "Perch eat little fish. Here's a tin for live ones. Press \u201CInto the tin\u201D on a small Dusk Minnow.",
-    plain: "Here's a tin for live bait. Press \u201CInto the tin\u201D on a small Dusk Minnow.",
+      "Perch like to eat little fish, so here's a tin to keep live ones in. Press \u201CInto the tin\u201D on a small Dusk Minnow to put one in.",
+    plain:
+      "Here's a tin to keep live bait in. Press \u201CInto the tin\u201D on a small Dusk Minnow to put one in.",
   },
   button: "Into the tin ({n} left)",
   good: "Good for: hunters such as perch, pike and bass.",
@@ -48594,8 +48599,8 @@ Ca.rig.sale = {
   keys: "Pick one with the arrow keys or the left stick.",
 };
 Ca.partLoss = {
-  toothy: "Bitten through. Pike Wire stops teeth.",
-  rough: "Worn through on its lips. Chafe Gut won't wear.",
+  toothy: "It bit through your line. Pike Wire stops sharp teeth like that.",
+  rough: "Its rough lips wore through your line. Chafe Gut won't wear through like that.",
   self: "It ran before the hook was set. A Turnback Hook sets itself.",
 };
 // "gutOnly": the leaders arrive after Pike Wire came alone, so Murk names Chafe Gut only.
@@ -48608,13 +48613,16 @@ Ca.arrivals = {
     hookHunt: "Turnback Hook",
   },
   lines: {
-    turnback_hook: "Carp grab and run. There's a hook on the shelf that sets itself.",
-    pike_wire: "Pike teeth cut line. Pike Wire is on the shelf now.",
-    leaders: "Hob gave you his old line end? Leaders are on the shelf now.",
-    gutOnly: "Hob gave you his old line end? Chafe Gut is on the shelf now.",
+    turnback_hook:
+      "Carp like to grab the bait and run with it. There's a hook on my shelf now that sets itself, so have a look.",
+    pike_wire:
+      "A pike's sharp teeth will cut right through your line. I have Pike Wire on my shelf now, and teeth can't cut it.",
+    leaders: "So Hob gave you his old line end? I have leaders on my shelf now, so have a look at them.",
+    gutOnly: "So Hob gave you his old line end? I have Chafe Gut on my shelf now, so have a look at it.",
     // The Turnback Hook brought by the theft that found her water, or once the ring of scrapes has been seen
     // (mossmere-review-addendum.md section 2, "Hunt").
-    hookHunt: "Something out there grabs and runs. There's a new hook on the shelf.",
+    hookHunt:
+      "Something out there grabs the bait and runs with it. There's a new hook on my shelf, so have a look.",
   },
 };
 Object.assign(Ca.shelf, {
@@ -48779,14 +48787,17 @@ Object.assign(Ca.arrivals.names, {
   mossthread_snood: "Mossthread Snood",
 });
 Object.assign(Ca.arrivals.lines, {
-  burl_hook: "Catfish grab and run here. There's a hook on the shelf that sets itself.",
-  brass_trace: "Puffer beaks cut line. The Brass Trace is on the shelf now.",
-  mossthread_snood: "Shy fish come to soft thread. The Mossthread Snood is on the shelf now.",
+  burl_hook:
+    "The catfish here like to grab the bait and run with it. There's a hook on my shelf now that sets itself, so have a look.",
+  brass_trace:
+    "A puffer's beak will cut right through your line. I have the Brass Trace on my shelf now, and it stops them.",
+  mossthread_snood:
+    "Shy fish are happy to come to soft thread. I have the Mossthread Snood on my shelf now, so have a look.",
 });
 Ca.partLossAt = {
   sporewood: {
-    toothy: "Bitten through. A Brass Trace stops teeth.",
-    rough: "Worn through on its lips. A Brass Trace won't wear.",
+    toothy: "It bit through your line. A Brass Trace stops sharp teeth like that.",
+    rough: "Its rough lips wore through your line. A Brass Trace won't wear through like that.",
     self: "It ran before the hook was set. A Burl Hook sets itself.",
   },
 };
@@ -48924,21 +48935,22 @@ wo.hunts = {
 // her refusals, the ending, the time clue's lines (time) and the seal on the chart her landing opens (seal).
 Ca.hunts = {
   mossmere: {
-    tale: "Things go missing on Mossmere at night. Birds go, and floats, and once a whole rod. People say the gloom takes them.",
+    tale: "Things go missing on Mossmere at night. Birds go, and floats, and once a whole rod went too. People say the gloom takes them.",
     murk: {
-      tale: "It's always just after the old bell strikes midnight. Hob on Mossbell Isle says it's a fish. Go and ask him.",
-      findHob: "Hob's lamp is lit on Mossbell Isle. Sail close and say hello.",
+      tale: "It always happens just after the old bell strikes midnight. Hob on Mossbell Isle says it's a fish, so sail over and ask him about it.",
+      findHob: "Hob's lamp is lit out on Mossbell Isle. Sail close to it and say hello to him.",
       mapPassed: "Hob always said it was between the Gatehouse and the Sisters. I've drawn it for you.",
       // Nudges while her water is not found (section 4): not yet in Hob's part at midnight, after one evening
       // and after two; in it at midnight but no find, after one evening. Then his word once it is found.
-      midnight: "Be out in Hob's part when the old bell strikes midnight.",
-      sail: "Sail out there before dark, and wait for the bell.",
-      boils: "Watch for boils after the bell, and fish right under them.",
-      found: "Right off your line? I've marked the spot on your chart.",
+      midnight: "Try to be out in Hob's part of the mere when the old bell strikes midnight.",
+      sail: "Sail out to Hob's part before dark, and wait there for the old bell to strike.",
+      boils: "After the bell strikes, watch the water for boils, and cast right where they come up.",
+      found: "It took a fish right off your line? I've marked that spot on your chart for you.",
       // Stuck on sketch 4 (section 4): after one evening with her water found, and again after two.
-      spot: "Fish the marked spot after the bell, and watch your rig.",
+      spot: "Fish the marked spot after the bell strikes, and keep a close eye on your rig.",
       // At the first tally after Hob's map is drawn, with sketch 3 (section 3).
-      lineup: "I can think of five fish here big enough to pull a rod in. Catch them and see.",
+      lineup:
+        "I can think of five fish here that are big enough to pull a rod in. Catch each of them, and see which one it might be.",
     },
     drawn: "You draw it in your notepad.",
     // The bite marks (section 3 and B6), each on the catch card under the fish picture. The ring's line ends as
@@ -48969,23 +48981,23 @@ Ca.hunts = {
       tag: "Hob",
       // His first talk, four boxes. The last two go with his map, so a player Murk gave the map to hears two.
       first: [
-        "Evening! I'm Hob. I've fished off this rock for forty years.",
-        "I hooked something huge once, out in my old boat. It broke my line. I can't think now what it was.",
-        "It was out this way, I'm nearly sure. Here, I'll draw it for you.",
-        "My line came back like this, worn rough, not cut. You keep it.",
+        "Good evening! I'm Hob, and I've fished off this rock for forty years.",
+        "I hooked something huge once, out in my old boat, and it broke my line. I can't think now what it was.",
+        "It was out this way, I'm nearly sure of it. Here, let me draw it for you.",
+        "My line came back like this, worn rough, not cut. You keep it, in case it helps you.",
       ],
       // One a night after that, in order. His other lines wait for what they speak of: sketches 2, 4 and 5.
       nights: {
-        rod: "Another night it took my whole rod. It pulled it right over the side.",
-        bell: "Both times it was just after the old bell struck midnight. I'm sure of that much.",
+        rod: "Another night it took my whole rod, and it pulled it right over the side.",
+        bell: "Both times it was just after the old bell struck midnight. I'm sure of that much, at least.",
         // Only once sketch 2 is drawn.
-        taken: "Right off your line? Then that's it. That's what had me.",
+        taken: "It took a fish right off your line? Then that must be the very thing that had me.",
         // Only once sketch 4 is drawn.
-        swirl: "Big, wasn't it? I felt it go under my boat once.",
+        swirl: "It was big, wasn't it? I felt it go right under my boat once.",
         // Only once your worn end is drawn in sketch 5 (a loss to the leader).
-        worn: "Worn rough, like mine? Then it's the same one, all right.",
+        worn: "Your line came back worn rough, like mine? Then it's the same one, all right.",
       },
-      greeting: "Any luck out there? Stay warm.",
+      greeting: "Any luck out there tonight? Mind you keep warm on the water.",
       next: "Next",
       ok: "Got it",
     },
@@ -49157,8 +49169,8 @@ Ca.hunts.mossmere.ending = {
   // The bounty's row at the tally, where a fish's weight would be.
   bounty: "Bounty",
   murk: {
-    landed: "You landed the thief. Sit down, I'll count it twice.",
-    lamp: "Hob rowed over with this. He says you've earned it.",
+    landed: "You landed the thief at last! Sit down, and I'll count this one twice.",
+    lamp: "Hob rowed over with this for you. He says you've earned it, and it's yours to keep now.",
   },
   lamp: {
     name: "Hob's Lamp",
@@ -49172,8 +49184,8 @@ Ca.hunts.mossmere.ending = {
 };
 // Hob after the landing: his line about her bell (once), and his last line when you bring his rod back.
 Ca.hunts.mossmere.hob.after = {
-  landed: "A bell, on its head? Well, now. I had a bell like that once.",
-  rod: "My rod! And she's got my old bell. Well, she can keep it.",
+  landed: "A bell, on its head? Well, now, I had a bell just like that once.",
+  rod: "My rod, after all these years! And she's got my old bell, so she can keep it.",
 };
 // The notepad once she is landed: its last line, the foot while you carry Hob's rod, the empty frame of the
 // line-up and the ring's line in its marks strip.
@@ -49300,10 +49312,10 @@ Ca.gate = {
   needs: "Needs {item}.",
   hint: { lure: "Needs a lure.", bait: "Needs bait.", line: "Needs a better line." },
   away: {
-    line: "Too heavy for your line.",
-    bare: "Too big for a bare hook.",
-    bent_spoon: "Too big for the Bent Spoon.",
-    cut_strip: "Too big for Cut Strip.",
+    line: "It was too heavy for your line.",
+    bare: "It was too big for a bare hook.",
+    bent_spoon: "It was too big for the Bent Spoon.",
+    cut_strip: "It was too big for Cut Strip.",
     lure: "It wants a better lure.",
     bait: "It wants a better bait.",
   },
@@ -49377,7 +49389,8 @@ function legendBannerWords(meta, data, species) {
     ? [data?.TEXT_LOOP?.heart?.ancient || "Something ancient.", ""]
     : [species?.name || "", species?.epithet || ""];
 }
-Ca.murk.firstAway = "Lost a big one? Better gear holds them.";
+Ca.murk.firstAway =
+  "So a big one got away from you? Better gear will hold them, and you can find it on my shelf.";
 function $ee(e, t, { zone: n = e?.zone, tier: o = wo.waters[n]?.tier } = {}) {
   if (!e || e.rarity === "legendary") return null;
   let a = wo.value,
@@ -49548,9 +49561,10 @@ Ca.finds = {
   },
 };
 Object.assign(Ca.murk, {
-  firstTreasure: "The water keeps what it takes. Mostly.",
-  firstPart: "That'll fit your raft. I'll see to it by morning.",
-  firstJackpot: "Somebody's whole fortune. Now it's yours.",
+  firstTreasure:
+    "The water keeps most of what it takes, but not quite all. Bring me anything you snag, and I'll buy it.",
+  firstPart: "That piece will fit your raft nicely. I'll fix it on for you by morning.",
+  firstJackpot: "That was somebody's whole fortune once, and now it's yours. I'll pay you well for it.",
 });
 function nte(e, t = { LOOP: wo, TEXT_LOOP: Ca }, n = "mossmere", o = {}) {
   return a1(e, t, n, o);
@@ -49624,7 +49638,8 @@ Object.assign(Ca.finds.items, {
     line: "It names every carp in the moat.",
   },
 });
-Ca.murk.firstTackle = "Somebody fished here before you.";
+Ca.murk.firstTackle =
+  "Somebody fished this water long before you did, and left that behind. It's yours to use now.";
 wo.lures.guard_button = { water: "mossmere", price: 0, found: !0 };
 Ca.gearItems.guard_button = "Gate-Guard's Button";
 Ca.tackle.kit = "Kit";
@@ -49688,7 +49703,8 @@ var J5 = Object.freeze({
   look: "a reed-banked brook under broken arches",
 });
 Er && !Mu.places.some((e) => e.id === J5.id) && Mu.places.push(Ki(J5));
-Ca.murk.brook = "Water behind the Veil. Always said so.";
+Ca.murk.brook =
+  "So there is water behind the Veil after all. I always said there was, and now you can go and fish it.";
 function ote(e, t, n, { firstBite: o = !1, signRule: a = Ds.signRule } = {}) {
   if (wo.wicks[Hh(e)]?.passive !== "long_reach" || !o || !Array.isArray(t) || !Array.isArray(n)) return n;
   let s = n.map((i, c) => (t[c]?.rarity === "common" ? 0 : i)),
@@ -50030,7 +50046,8 @@ Ca.lookNames = {
   amber_glass: "Amber Lantern Glass",
 };
 Ca.tabs.prints = "Prints";
-Ca.murk.shelfBare = "Shelf's bare. Save your clams for new water.";
+Ca.murk.shelfBare =
+  "My shelf is bare now, because you've bought everything on it. Save your clams for when you reach new water.";
 Ca.goods = { name: "Murk's Goods", buy: "Buy \xB7 {price}" };
 Ca.sheet = {
   title: "{name}'s Sheet",
@@ -50258,7 +50275,8 @@ wo.places.drowned_greenhouse = {
 // at the tally the first time he buys its piranha (in his speech box, as his other firsts).
 Ca.maps.drowned_greenhouse = "Rows of old glasshouses lie half sunk here, with moss in the broken panes.";
 Ca.murk.firstSold = {
-  razorpane_piranha: "Greenhouse piranha. Teeth like glass. Brass holds them, thread won't.",
+  razorpane_piranha:
+    "That's a piranha from the old greenhouse, with teeth as sharp as glass. A Brass Trace will hold them, but thread won't.",
 };
 var _P = Object.freeze({
   places: Object.freeze(
@@ -50514,9 +50532,9 @@ Object.assign(Ca.maps, {
 });
 Ca.murk.at = {
   sporewood: {
-    map: "New water, new tackle. What you own here waits for you.",
-    home: "Spore Cake on the hook. They like it sweet here.",
-    away: "Lost a big one? Stronger gear holds them.",
+    map: "This is new water, so you'll need new tackle for it. Whatever you own here will wait for you until you come back.",
+    home: "Put Spore Cake on your hook here. The fish in these pools like their bait sweet.",
+    away: "A big one got away from you? Stronger gear will hold them, and you'll find it on my shelf.",
   },
 };
 // Murk's speech box, the same box Hob talks in: his name on its tag, and the words of Hob's two buttons.
@@ -50559,11 +50577,11 @@ wo.finds.items.push(
   },
 );
 Object.assign(Ca.finds.items, {
-  seed_jar: { name: "Seed Jar", line: "Still sealed. Still waiting for spring." },
-  skep_lid: { name: "Bee-Skep Lid", line: "Woven straw. The bees left long ago." },
-  gardeners_trowel: { name: "Gardener's Trowel", line: "Brass, worn bright on one side." },
-  cloche_handle: { name: "Cloche Handle", line: "From a glass bell over seedlings." },
-  seedkeeper_casket: { name: "The Seed-Keeper's Casket", line: "Every seed the gardens ever kept." },
+  seed_jar: { name: "Seed Jar", line: "It is still sealed, and still waiting for spring." },
+  skep_lid: { name: "Bee-Skep Lid", line: "It is woven from straw, and the bees left it long ago." },
+  gardeners_trowel: { name: "Gardener's Trowel", line: "It is made of brass, worn bright on one side." },
+  cloche_handle: { name: "Cloche Handle", line: "It came off a glass bell that sat over the seedlings." },
+  seedkeeper_casket: { name: "The Seed-Keeper's Casket", line: "It holds every seed the gardens ever kept." },
 });
 var LP = Object.freeze({
   layout: "outline",
@@ -51494,9 +51512,9 @@ Ca.rivals = {
     gearNow: "Your gear can hold it now. Fish this water again.",
     wake: "A heavy wake crosses your line. {name} is still here.",
     back: "{name} is back on the line.",
-    slipped: "{name} slipped away. A clue is in Journal → Sheet → Rivals.",
+    slipped: "{name} slipped away. You'll find a clue under Rivals, on the Sheet in your Journal.",
     again: "{name} slipped away again.",
-    landed: "{name} landed. Its bent hook now hangs at Murk’s counter.",
+    landed: "{name} is landed at last. Its bent hook now hangs at Murk’s counter.",
     empty: "Murk keeps a page here for the big ones that get away.",
     still: "Still out there",
     kept: "Recovered hook",
@@ -51511,9 +51529,10 @@ Ca.rivals = {
     gearNow: "Your gear can hold it now. Fish this pool again.",
     wake: "The spores part over a heavy wake. {name} is still here.",
     back: "{name} is on the line again.",
-    slipped: "{name} slipped off into the pools. A clue is in Journal → Sheet → Rivals.",
+    slipped:
+      "{name} slipped off into the pools. You'll find a clue under Rivals, on the Sheet in your Journal.",
     again: "{name} slipped off into the pools again.",
-    landed: "{name} landed. Its bent hook now hangs at Murk’s counter, on a seed tag.",
+    landed: "{name} is landed at last. Its bent hook now hangs at Murk’s counter, on a seed tag.",
     empty: "Murk keeps a page here for the big ones that get away in the pools.",
     still: "Still in the pools",
     kept: "Hook on a seed tag",
@@ -51561,17 +51580,19 @@ Ca.hunts.sporewood = {
 Object.assign(Ca.hunts.sporewood, {
   tale: "Burr kept the seeds of the old gardens. He planted his best on a mossy islet in the pools. By morning, the islet had gone.",
   murk: {
-    tale: "It still turns up, never in the same place twice. They call it the wandering island. Burr lives at the old glasshouses. Go and ask him.",
-    findHob: "Burr's lamp is lit at the old glasshouses from dusk. Sail close and say hello.",
+    tale: "It still turns up now and then, but never in the same place twice. They call it the wandering island. Burr lives at the old glasshouses, so sail over and ask him.",
+    findHob: "Burr's lamp is lit at the old glasshouses from dusk. Sail close to it and say hello to him.",
     mapPassed: "Burr left this page of his almanac for you. It shows where the spores gather.",
     // Nudges while her water is not found: not near the evening's eddy in her time, after one evening and after
     // two; near it but no find, after one evening. Then his word once it is found.
-    midnight: "Be where the spores gather when the Mother Cap sighs.",
+    midnight: "Try to be where the spores gather when the Mother Cap sighs.",
     sail: "Follow the drift out from the Mother's Cup at dusk, and wait where it ends.",
-    boils: "Watch for drifting moss after the sigh, and follow it in.",
-    found: "A meadow on its back? Burr's almanac marks four eddies. I've put them on your chart.",
+    boils: "After the Mother Cap sighs, watch for drifting moss, and follow it in to where it gathers.",
+    found:
+      "It had a meadow on its back? Burr's almanac marks four eddies, and I've put them all on your chart.",
     spot: "Fish where the drift ends after the sigh, and watch your rig.",
-    lineup: "Something cracks pods out there. Five fish here could do it. Catch them and see.",
+    lineup:
+      "Something out there is cracking the seed pods. Five fish here could do it, so catch each of them and see.",
   },
   drawn: "You draw it in your notepad.",
   // The marks: each line-up fish's own, on its catch card (`own`), and hers, on the cracked pods (`pod`).
@@ -51580,7 +51601,7 @@ Object.assign(Ca.hunts.sporewood, {
       beak: "Look at its beak. It snaps a pod in two, with no teeth marks.",
       plates: "Look at its mouth. Flat plates grind a pod to crumbs.",
       razor: "Look at its teeth. They slice a pod like broken glass.",
-      pads: "Look at its mouth. Soft pads, and no teeth at all.",
+      pads: "Look at its mouth. It has soft pads, and no teeth at all.",
     },
     pod: "Your hook brings up a seed pod, cracked clean through.",
     person: "The marks on it look like a person's teeth.",
@@ -51597,34 +51618,34 @@ Object.assign(Ca.hunts.sporewood, {
     island: { title: "The island rises", after: "It sinks again, slow and easy, meadow and all." },
     crunch: {
       title: "The seedfall",
-      after: "Crack, crack. Something is cracking the pods. This is when it feeds.",
+      after: "You hear a crack, then another. Something is cracking the pods, and this is when it feeds.",
     },
   },
   hob: {
     tag: "Burr",
     // His first talk, four boxes. The last two go with his almanac, so a player Murk gave the page to hears two.
     first: [
-      "Evening. I'm Burr. I kept the seeds for the old gardens, a long time ago.",
+      "Good evening to you. I'm Burr, and a long time ago I kept the seeds for the old gardens.",
       "I planted my best seeds on a little islet of moss out there. By morning it had gone, seeds and all.",
-      "I've seen it since, here and there. Never in the same place twice.",
-      "Here, a page of my almanac. It always turns up where the spores gather, at the seedfall.",
+      "I've seen it since, here and there, but never in the same place twice.",
+      "Here, take this page of my almanac. It always turns up where the spores gather, at the seedfall.",
     ],
     // One a night after that, in order. His later lines wait for sketches 2, 4 and 5.
     nights: {
       seasons: "Each dusk the Mother Cap sighs and lets her pods fall. The drift takes them somewhere new.",
       seeds: "My seeds were good ones. Whatever has them is fed well, I should think.",
       // Only once sketch 2 is drawn.
-      taken: "A meadow on its back? Then my seeds took root after all. Well, well.",
+      taken: "It had a meadow on its back? Well, well, then my seeds took root after all.",
       // Only once sketch 4 is drawn.
-      swirl: "Fussy, is it? It always did like the Mother Cap's seeds best.",
+      swirl: "It's fussy, is it? It always did like the Mother Cap's seeds best.",
       // Only once a crushed hook is drawn in sketch 5.
-      worn: "Crushed flat? I've seen pods cracked like that. Clean through.",
+      worn: "Your hook came back crushed flat? I've seen pods cracked like that, clean through.",
     },
-    greeting: "Evening. Mind the glass. It's sharp after dark.",
+    greeting: "Good evening to you. Mind the broken glass round here, because it's sharp after dark.",
     next: "Next",
     ok: "Got it",
     after: {
-      landed: "One seed, from her own back. Plant it, and see what grows.",
+      landed: "I took that seed from her own back as she went. Plant it, and see what grows.",
     },
   },
   pad: {
@@ -51707,7 +51728,7 @@ Object.assign(Ca.hunts.sporewood, {
         },
         razorpane_piranha: {
           name: "Razorpane Piranha",
-          why: "Its teeth are as sharp as glass. They slice a pod. They don't crack it.",
+          why: "Its teeth are as sharp as glass. They slice a pod, but they don't crack it.",
         },
         cindertail_catfish: {
           name: "Cindertail Catfish",
@@ -51782,8 +51803,8 @@ Ca.hunts.sporewood.ending = {
   release: "You let her go. She sinks back down, slow and easy, meadow and all.",
   bounty: "Bounty",
   murk: {
-    landed: "You landed the wandering island. Sit down, I'll count it twice.",
-    lamp: "Burr came by. He took one seed from her back as she went, and left it here for you.",
+    landed: "You landed the wandering island at last! Sit down, and I'll count this one twice.",
+    lamp: "Burr came by while you were out. He took one seed from her back as she went, and left it here for you.",
     // After the keepsake: the water her landing would open does not exist yet.
     next: "The next water is Glasswater. Nobody has charted it yet, so this is as far as the barge goes.",
   },
@@ -51823,10 +51844,13 @@ Object.assign(Ca.arrivals.names, {
   burlHunt: "Burl Hook",
 });
 Object.assign(Ca.arrivals.lines, {
-  sporewood_leaders: "Burr showed you his almanac? Seed eaters bite hard. Leaders are on the shelf now.",
-  traceOnly: "Burr showed you his almanac? Seed eaters bite hard. The Brass Trace is on the shelf now.",
-  snoodOnly: "Burr showed you his almanac? The Mossthread Snood is on the shelf now.",
-  burlHunt: "A pod cracked clean through? That bite would crush a hook. The Burl Hook won't crush.",
+  sporewood_leaders:
+    "So Burr showed you his almanac? The seed eaters here bite hard, and I have leaders on my shelf now.",
+  traceOnly:
+    "So Burr showed you his almanac? The seed eaters here bite hard, and I have the Brass Trace on my shelf now.",
+  snoodOnly: "So Burr showed you his almanac? I have the Mossthread Snood on my shelf now, so have a look.",
+  burlHunt:
+    "A pod came up cracked clean through? A bite like that would crush a hook, but the Burl Hook won't crush.",
 });
 Ca.arrivals.hunt = { turnback_hook: "hookHunt", burl_hook: "burlHunt" };
 // The Drift Float's names and lines (the Depth part's, as the lead's), and Murk's line when he gives it.
@@ -52039,8 +52063,8 @@ Ca.cardLines = { seedfall_silver_dollar: "Its teeth look like a person's." };
 // Murk, the first time a local kind and each guest is sold in Sporewood (said once, at the tally).
 Object.assign(Ca.murk.at.sporewood, {
   local: "That one lives in one spot and nowhere else. It goes under its cousin in your Journal.",
-  dollar: "Silver dollars. They only come when the pods fall. Watch the drift at dusk.",
-  koi: "A Candlefin, this far from the mere. Those old notes were right.",
+  dollar: "That's a silver dollar. They only come when the pods fall, so watch the drift at dusk.",
+  koi: "That's a Candlefin, all this way from the mere. Those old notes were right after all.",
 });
 // Which of Murk's lines (above) each guest's first sale brings.
 wo.guestSold = { sporewood: { seedfall_silver_dollar: "dollar", candlefin_koi: "koi" } };
@@ -52090,7 +52114,7 @@ Ca.log.hints.sporewood.glassgill_perch =
   "It bites only in the Drowned Greenhouse, by day. Amber Larvae suits it best.";
 Ca.placeGuest = { where: { glassgill_perch: "Only in the Drowned Greenhouse, by day." } };
 // Murk, the first time one is sold in Sporewood (said once, at the tally).
-Ca.murk.at.sporewood.perch = "A Glasswater perch, in the old glass. They hide there by day.";
+Ca.murk.at.sporewood.perch = "That's a Glasswater perch, from the old glass. They hide in there by day.";
 wo.guestSold.sporewood.glassgill_perch = "perch";
 // ---- Sporewood's finds, as many as Mossmere's (17), by Mossmere's mix -------------------------------------------
 // Beside its five treasures and the Pond-Keeper's Notebook: three raft parts, three looks and five tackle finds,
@@ -52247,10 +52271,11 @@ Ca.lost.log.strike = "It gives you more time to strike.";
 // Mossmere's firstTreasure, firstPart, firstJackpot and firstTackle, which a player has most likely heard already.
 // (Keys of `at` are lower case: sayOnce reads "at:<lake>:<key>".)
 Object.assign(Ca.murk.at.sporewood, {
-  treasure: "The gardens sank with all their things. I buy them.",
-  part: "Old garden stuff. I'll fit it to your barge by morning.",
-  jackpot: "A whole store of seeds. It's worth a fortune now.",
-  tackle: "The gardeners fished too. They dropped things.",
+  treasure:
+    "The gardens sank with all their things still in them. Bring me anything you find, and I'll buy it.",
+  part: "That's some old garden stuff. I'll fit it to your barge for you by morning.",
+  jackpot: "That's a whole store of seeds, and it's worth a fortune now. I'll pay you well for it.",
+  tackle: "The gardeners fished here too, and they dropped things over the side. It's yours to use now.",
 });
 // ---- end of Sporewood's finds -------------------------------------------------------------------------------------
 Ca.tackle.screen = { rod: "Rod", line: "Line", reel: "Reel", done: "Done", hold: "Adds {n} Grip." };
@@ -52853,13 +52878,15 @@ Object.assign(Ca.maps, {
 // evenings, after a big one is lost, and at the first of each of its two glass fish sold (wo.guestSold). Each is said
 // once (sayOnce, "at:glasswater:<key>").
 Ca.murk.at.glasswater = {
-  setout: "Clear water, under a roof. Try the Stacks: fish hide in their shade.",
-  home: "Glass Larvae on the hook. Most fish here take them.",
-  second: "Six chandeliers up there. They light up after dark.",
-  third: "Two more waters are on my shelf, the Reading Room and the Undercroft.",
-  away: "Lost a big one? Stronger gear holds them.",
-  darter: "A Rainglass Darter. This is the water it comes from.",
-  perch: "A Glassgill Perch, back in its own cold water.",
+  setout:
+    "This water is clear, and it lies under a roof. Try the Stacks first, because fish hide in their shade.",
+  home: "Put Glass Larvae on your hook here. Most of the fish in this water will take them.",
+  second: "There are six chandeliers up there under the roof. They light up after dark, so stay out and see.",
+  third:
+    "I have two more waters on my shelf, the Reading Room and the Undercroft. Have a look when you want somewhere new to fish.",
+  away: "A big one got away from you? Stronger gear will hold them, and you'll find it on my shelf.",
+  darter: "That's a Rainglass Darter, and this is the very water it comes from.",
+  perch: "That's a Glassgill Perch, back home in its own cold water.",
 };
 wo.guestSold.glasswater = { rainglass_darter: "darter", glassgill_perch: "perch" };
 // The evenings whose set-out has Murk's own Glasswater line, in place of his usual one (glassSetOutKey).
@@ -120913,7 +120940,7 @@ function orderBoardText(e, t) {
   return or(t) && t.kind === "rig" && text ? `${text[0].toUpperCase()}${text.slice(1)}.` : text;
 }
 function QH(e, t) {
-  let n = e?.TEXT_LOOP?.orderSay || { line: "Bring me {order}.", and: "and" },
+  let n = e?.TEXT_LOOP?.orderSay || { line: "Could you bring me {order}, please?", and: "and" },
     o = Ts(t).filter((r) => or(r) && typeof r.speciesId == "string" && r.said !== !0);
   if (!o.length) return { line: null, ids: [] };
   // A practice order is said as a sentence of its own, so the way to take it is not read onto the other fish.
@@ -164148,7 +164175,7 @@ var hG = `/* ui.css \u2014 GLOOMWATER interface, UI style v2 (CONTRACT \xA79, DE
 /* GEAR-GATES \xA74.3: the got-away line of a fish over the gear's cap, in the strike word's slot (no ring; one line, inside the screen) */
 .gw-strike[data-grade="gear"] .gw-strike-burst { display: none; }
 .gw-strike-w.gw-strike-gear { width: max-content; white-space: normal; text-align: center; font: italic 400 21px/1.2 var(--f-body); letter-spacing: .02em; margin-right: 0; max-width: calc(100vw - 32px); color: var(--ink); }
-.gw-strike.gw-on .gw-strike-w.gw-strike-gear { animation: gwStrikeGear 6s ease-out forwards; }
+.gw-strike.gw-on .gw-strike-w.gw-strike-gear { animation: gwStrikeGear var(--gear-sec, 6s) ease-out forwards; }
 @keyframes gwStrikeGear { 0% { opacity: 0; transform: translate(-50%, -4px); } 10% { opacity: 1; transform: translate(-50%, 0); } 82% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, 4px); } }
 
 /* the play: the class estimate stamp and the hurry mark, where the reel line was */
@@ -165731,6 +165758,12 @@ var hG = `/* ui.css \u2014 GLOOMWATER interface, UI style v2 (CONTRACT \xA79, DE
 .gw-tally-hunt .gw-murk-line { margin: 0; font-size: 19px; }
 .gw-tally-sold { font-size: 23px; transition: opacity .5s, color .3s; }
 .gw-tally-sold.gw-wait { opacity: .38; }
+/* a short screen (a phone held sideways): with a gift and the tale, Murk's lines on the card scroll above Sold, under a
+   smaller scale, instead of running down under it */
+@media (max-height: 500px) {
+  .gw-p-tally .gw-pc { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(174, 172, 208, .26) transparent; }
+  .gw-p-tally .gw-scale { width: 190px; height: 82px; flex: none; }
+}
 
 /* ---------------------------------------------------------------- Murk's shelf (SPEC \xA78.4): a drawing, a name, one line, a price */
 .gw-p-shelf { width: min(820px, calc(100vw - 24px)); padding: 6px 40px 52px; }
@@ -171619,9 +171652,12 @@ function yU(e, t, n, o) {
       Mt = Et.ok ? Et.y : st * 0.55;
     (he.dataset.grade = "gear"), (X.textContent = Ce), (X.className = "gw-strike-w gw-strike-gear");
     let zt = Math.min(qe / 2 - 16, (r(X.offsetWidth, 0) || Ce.length * 10) / 2);
+    // Its 6 s on the water, stretched for a longer line (toastReadMs); the fade keeps its shape over the time.
+    let gearSec = toastReadMs(Ce, 6e3) / 1e3;
+    he.style.setProperty("--gear-sec", `${gearSec}s`);
     (he.style.transform = `translate3d(${Math.max(16 + zt, Math.min(qe - 16 - zt, xt)).toFixed(0)}px,${Math.max(80, Math.min(st - 200, Mt)).toFixed(0)}px,0)`),
       w(he, "gw-on"),
-      (Ge = 6);
+      (Ge = gearSec);
   }
   let It = (te) =>
     (te &&
@@ -171654,7 +171690,7 @@ function yU(e, t, n, o) {
         (J.dataset.cls = ke.cls),
         J.classList.remove("gw-out"),
         w(J, "gw-on"),
-        (Be = r(s().AUTOFISH?.gotAway?.toastSec, 2.5));
+        (Be = toastReadMs(ke.toast, r(s().AUTOFISH?.gotAway?.toastSec, 2.5) * 1e3) / 1e3);
       return;
     }
     (de = te),
@@ -188480,10 +188516,11 @@ const NOTEPAD_CSS = `
 .gw-loop-on .gw-p-catalogue .gw-journal-pad { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(174, 172, 208, .26) transparent; }
 `;
 // The speech box (Hob's look, shared with Murk). While Murk speaks at the jetty, the jetty's own copy of his line
-// steps back, so his words are not on screen twice; it is there again when he is done.
+// steps back, so his words are not on screen twice; it is there again when he is done. The box sits over the
+// jetty's labels (z-index 1), which a longer line reaches on a short screen.
 const SPEECH_CSS = `
 .gw-m-hob .gw-modal-body, .gw-m-murktalk .gw-modal-body { position: static; }
-.gw-speech { position: absolute; left: 50%; bottom: calc(var(--sab, 0px) + 28px); transform: translateX(-50%); box-sizing: border-box; width: min(400px, calc(100vw - 32px)); padding: 14px 20px 10px;
+.gw-speech { position: absolute; z-index: 3; left: 50%; bottom: calc(var(--sab, 0px) + 28px); transform: translateX(-50%); box-sizing: border-box; width: min(400px, calc(100vw - 32px)); padding: 14px 20px 10px;
   border-radius: 14px; color: var(--ink); text-align: left; pointer-events: auto;
   background: radial-gradient(120% 90% at 0% 0%, rgba(120, 96, 60, .3), rgba(120, 96, 60, 0) 60%), rgb(19, 22, 50);
   box-shadow: 0 12px 36px rgba(4, 5, 12, .72), 0 0 42px rgba(232, 190, 119, .14); }
@@ -190442,7 +190479,11 @@ function WV(e) {
     }),
     en("loop:holdFull", (_t) => {
       _t.via === "cast" &&
-        (e.toast(f().holdFull || "Hold's full.", "bad", { icon: "creel", dur: 2200, cls: "gw-toast--loop" }),
+        (e.toast(f().holdFull || "Your hold is full.", "bad", {
+          icon: "creel",
+          dur: 2200,
+          cls: "gw-toast--loop",
+        }),
         e.sfx?.("denied", { volume: 0.5 }),
         A.classList.remove("gw-pulse"),
         A.offsetWidth,
@@ -198435,7 +198476,10 @@ function tj(e) {
 .gw-tow { position: absolute; inset: 0; background: rgb(20,16,40); pointer-events: auto; }
 .gw-tow-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .gw-tow-say { position: absolute; left: 0; right: 0; display: flex; justify-content: center; padding: 0 16px; pointer-events: none; }
-.gw-tow-say .gw-murk-line { max-width: min(76ch, 92vw); }
+.gw-tow-say .gw-murk-line { max-width: min(76ch, 92vw); padding: 4px 20px; border-radius: 16px; background: rgba(${Ppe}, .7); box-shadow: 0 0 22px 10px rgba(${Ppe}, .7); }
+/* Murk's first words run to three or four lines: on a short screen they are set smaller, and the soft dark pad
+   behind them keeps them clear where they reach down over the pale chart */
+@media (max-height: 499px) { .gw-tow-say .gw-murk-line { font-size: 18px; line-height: 1.3; } }
 .gw-tow-dip { position: fixed; inset: 0; background: rgb(${Ppe}); opacity: 0; pointer-events: none; z-index: 60; }
 .gw-tow .gw-loop-pauseglyph { z-index: 3; }
 .gw-p-leave { width: min(520px, 92vw); text-align: center; }
@@ -199062,6 +199106,19 @@ function tj(e) {
     }),
   };
 }
+// How long a toast with a set time stays up, by its words, so a longer line can be read: its own time at least,
+// 0.3 s more for each word over 12, and no more than 9 s (unless its own time is longer). The usual dismissals still
+// clear it early. `ms` is the toast's own time in milliseconds; returns milliseconds.
+const TOAST_READ = { words: 12, perWord: 300, cap: 9e3 };
+function toastReadMs(text, ms) {
+  let base = Math.max(0, Number(ms) || 0),
+    words = String(text ?? "")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean).length,
+    extra = Math.max(0, words - TOAST_READ.words) * TOAST_READ.perWord;
+  return Math.max(base, Math.min(TOAST_READ.cap, base + extra));
+}
 function Npe(e) {
   let t = document.getElementById("ui");
   t || ((t = document.createElement("div")), (t.id = "ui"), document.body.appendChild(t)),
@@ -199429,7 +199486,11 @@ function Npe(e) {
       ye.toasts.appendChild(fn);
     let nn = { el: fn, dead: !1, held: !1, kind: ue, at: ut };
     ee.push(nn), requestAnimationFrame(() => fn.classList.add("gw-in"));
-    let En = Oe.dur || (ue === "lore" ? 4400 : ue === "tip" ? 5600 : ue === "bad" ? 3400 : 2800);
+    // Its time, by its kind or its own, stretched for a longer line (toastReadMs).
+    let En = toastReadMs(
+      `${Oe.title || ""} ${U}`,
+      Oe.dur || (ue === "lore" ? 4400 : ue === "tip" ? 5600 : ue === "bad" ? 3400 : 2800),
+    );
     (nn.deadline = ut + En), (nn.timer = setTimeout(() => tt(nn), En));
   }
   function G(U) {
