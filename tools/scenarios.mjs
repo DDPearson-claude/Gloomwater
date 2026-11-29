@@ -21082,7 +21082,714 @@ const SCENARIOS = [
       return `tale (evening 2), open line (3, dusk), line-up (3), motes (${on("motes").word}), shard and the light rising (4, in her time), the pass (5, at ${on("pass").t.toFixed(1)} s), refusal (5), lost to the hook (5), the knot (6), the line (7), landed (8); ${GW_BOUNTY} and the Twelfth Lamp`;
     },
   },
+  // ---- the river test strip (decisions.md, "The Flourwater's river test strip"; river-design.md) ------------------
+  {
+    name: "river strip: the design's validator passes on the strip (the safe lane one piece reaching the start, both docks and every place; no water flowing hard into a fence; room at both docks; the lanes, widths, turns, bends, side lanes, places and ends within the design), and it ran when the strip was built in debug",
+    fixture: null,
+    debug: true,
+    async run(session) {
+      await openStrip(session);
+      const v = await session.eval(() => {
+        const r = window.__gw.debug.river.validate(),
+          b = window.__gw.debug.river.built();
+        return {
+          ok: r.ok,
+          problems: r.problems,
+          stats: r.stats,
+          built: b ? { ok: b.ok, problems: b.problems } : null,
+        };
+      });
+      check(v.ok, `the validator: ${v.problems.join("; ")}`);
+      check(
+        v.built?.ok === !0,
+        `the validator did not run (or failed) as the strip was built: ${JSON.stringify(v.built)}`,
+      );
+      const s = v.stats;
+      check(s.lanePieces === 1 && s.docks.every(Boolean), `the safe lane: ${JSON.stringify(s)}`);
+      check(
+        s.laneMax <= 1.2 && s.sideLanes.every((w) => w >= 5.2),
+        `lanes and side lanes: ${JSON.stringify(s)}`,
+      );
+      return `${s.length} m long, ${s.widths.join("-")} m wide, turns ${s.turn} degrees, lanes up to ${s.laneMax} m/s (runs ${s.runs.join("-")}), side lanes ${s.sideLanes.join(", ")} m, places ${s.placeGaps.join(", ")} m apart, safe lane ${Math.round(s.laneCells)} m2 in one piece`;
+    },
+  },
+  {
+    name: "river strip: the drift test: the game's own raft code, left alone from 200 points of the safe lane for 150 s each, never reaches an end and never sits pinned against a bank or white water",
+    fixture: null,
+    debug: true,
+    timeoutMs: 600_000,
+    async run(session) {
+      await openStrip(session);
+      const r = await session.eval(() =>
+        window.__gw.debug.river.drift({ starts: 200, seconds: 150, dt: 1 / 15 }),
+      );
+      check(r && r.starts >= 200, `the drift test did not run: ${JSON.stringify(r)}`);
+      check(r.ends === 0, `${r.ends} of ${r.starts} idle rafts reached an end`);
+      check(
+        r.pinned === 0,
+        `${r.pinned} of ${r.starts} idle rafts sat pinned (the first from ${JSON.stringify(r.worst)})`,
+      );
+      return `${r.starts} starts, ${r.ends} at an end, ${r.pinned} pinned; at rest: ${Object.entries(r.rests)
+        .map(([k, n]) => `${k} ${n}`)
+        .join(", ")} (${(r.ms / 1000).toFixed(0)} s)`;
+    },
+  },
+  {
+    name: "river strip: the camera faces upstream, looking 20 m up the channel and turning with it, at the start, below the footbridge and in the bends",
+    fixture: null,
+    debug: true,
+    async run(session) {
+      await openStrip(session);
+      const seen = [];
+      for (const frac of [null, 0.55, 0.36, 0.2]) {
+        const want = await session.eval((frac) => {
+          const g = window.__gw,
+            M = g.debug.river.model();
+          if (frac !== null) {
+            const a = M.main.S[Math.round(frac * (M.main.N - 1))];
+            g.player.teleport({ x: a.x, z: a.z }, Math.atan2(a.tx, a.tz));
+          }
+          return frac;
+        }, frac);
+        await gamePause(session, 4);
+        const c = await session.eval(() => {
+          const g = window.__gw,
+            M = g.debug.river.model(),
+            p = g.player.position,
+            q = M.locate(p.x, p.z, {}),
+            a = M.main.S[Math.round((Math.max(0, Math.min(M.L, q.s)) / M.L) * (M.main.N - 1))],
+            ahead = M.main.S[Math.round((Math.max(0, q.s - 20) / M.L) * (M.main.N - 1))],
+            yaw = g.render.getYaw(),
+            fx = -Math.sin(yaw),
+            fz = -Math.cos(yaw),
+            toAhead = Math.atan2(-(ahead.x - p.x), -(ahead.z - p.z));
+          return {
+            yaw,
+            want: M.viewYaw(p.x, p.z),
+            toAhead,
+            up: fx * -a.tx + fz * -a.tz,
+            north: (Math.abs(yaw) * 180) / Math.PI,
+            s: q.s,
+          };
+        });
+        const d = Math.abs(Math.atan2(Math.sin(c.yaw - c.want), Math.cos(c.yaw - c.want)));
+        check(
+          d < 0.12,
+          `the camera's yaw ${c.yaw.toFixed(2)} is not the river's ${c.want.toFixed(2)} at s ${c.s.toFixed(0)}`,
+        );
+        const off = Math.abs(Math.atan2(Math.sin(c.want - c.toAhead), Math.cos(c.want - c.toAhead)));
+        check(off < 0.05 || c.north >= 59.9, `it does not look 20 m up the channel at s ${c.s.toFixed(0)}`);
+        check(
+          c.up > 0.5 && c.north <= 60.1,
+          `it does not face upstream at s ${c.s.toFixed(0)}: ${JSON.stringify(c)}`,
+        );
+        seen.push(
+          `${want === null ? "start" : `s ${c.s.toFixed(0)}`}: ${((c.yaw * 180) / Math.PI).toFixed(0)} deg`,
+        );
+      }
+      return seen.join(", ");
+    },
+  },
+  {
+    name: "river strip: left alone the raft drifts at half the local flow (never more than 0.8 m/s) after 1.5 s, turns slowly with it, and after 2 s in fast water is nudged toward the nearest slack water, never across white water, and comes to rest there",
+    fixture: null,
+    debug: true,
+    async run(session) {
+      await openStrip(session);
+      const r = await stripSim(session, { place: { frac: 0.7, u: 0 }, secs: 300, every: 0.25 });
+      const at = (t) => r.reduce((b, x) => (Math.abs(x.t - t) < Math.abs(b.t - t) ? x : b));
+      check(at(1).mode === "easing", `before 1.5 s with no input the raft is ${at(1).mode}`);
+      check(at(2).mode === "drift", `after 1.5 s with no input the raft is ${at(2).mode}`);
+      // its speed over the water once drifting, against half the flow where it is
+      const a = at(2.5),
+        b = at(3.5),
+        v = Math.hypot(b.x - a.x, b.z - a.z),
+        half = (a.flow + b.flow) / 4;
+      check(
+        Math.abs(v - half) < 0.12 && v <= 0.8,
+        `drifting at ${v.toFixed(2)} m/s in ${a.flow.toFixed(2)} m/s water`,
+      );
+      check(a.flow >= 0.4, `the start was not fast water (${a.flow.toFixed(2)} m/s)`);
+      const nudged = r.find((x) => x.nudge);
+      check(nudged && nudged.t >= 3.4 && nudged.t <= 4.5, `the nudge came at ${nudged?.t}`);
+      const crossed = await session.eval(
+        ([x, z, n]) => window.__gw.debug.river.model().crossesFence(x, z, n.x, n.z),
+        [nudged.x, nudged.z, nudged.nudge],
+      );
+      check(!crossed, "the nudge heads across white water");
+      const reached = r.find((x) => x.t > nudged.t && x.flow <= 0.15),
+        end = r[r.length - 1];
+      check(reached && reached.t < nudged.t + 60, `the nudge did not bring it to slack water within 60 s`);
+      check(
+        end.flow <= 0.15,
+        `after 300 s it is still in ${end.flow.toFixed(2)} m/s water at s ${end.sm.toFixed(0)}`,
+      );
+      // it turned with the current, slowly
+      const turned = Math.abs(
+        Math.atan2(Math.sin(at(12).heading - at(2).heading), Math.cos(at(12).heading - at(2).heading)),
+      );
+      check(turned > 0.05, "the raft did not turn with the current");
+      return `easing until 1.5 s, then drifting at ${v.toFixed(2)} m/s in ${a.flow.toFixed(2)} m/s water; nudged at ${nudged.t.toFixed(2)} s, in slack water at ${reached.t.toFixed(0)} s; at rest after 300 s in ${end.flow.toFixed(2)} m/s water at s ${end.sm.toFixed(0)}`;
+    },
+  },
+  {
+    name: "river strip: sailing upstream works in every lane: from 60 m above the start, across the channel, the raft sails up the river and through each riffle's side lane to the weir's dead water",
+    fixture: null,
+    debug: true,
+    timeoutMs: 400_000,
+    async run(session) {
+      await openStrip(session);
+      const out = [];
+      for (const u of [-0.7, -0.35, 0, 0.35, 0.7]) {
+        const r = await stripSim(session, { place: { frac: 0.78, u }, secs: 90, every: 1, sail: { u } });
+        const end = r[r.length - 1],
+          first = r[0];
+        check(end.sm < 45, `from u ${u} the raft got only to s ${end.sm.toFixed(0)}`);
+        const t = r.find((x) => x.sm < 60)?.t ?? 999;
+        const speed = (first.sm - 60) / t;
+        check(speed > 4, `from u ${u} it sailed up at ${speed.toFixed(1)} m/s`);
+        out.push(`u ${u}: s ${first.sm.toFixed(0)} to 60 in ${t.toFixed(0)} s, ${speed.toFixed(1)} m/s`);
+      }
+      return out.join(", ");
+    },
+  },
+  {
+    name: "river strip: sailed hard into a bank, the soft push turns the raft to slide along it: it never bounces, never crosses the safe lane, and keeps going",
+    fixture: null,
+    debug: true,
+    async run(session) {
+      await openStrip(session);
+      await session.eval(() => {
+        window.__bumps = 0;
+        window.__gw.bus.on("player:bump", () => window.__bumps++);
+      });
+      const r = await stripSim(session, { place: { frac: 0.55, u: 0 }, secs: 8, every: 0.1, bank: 0.7 });
+      const bumps = await session.eval(() => window.__bumps),
+        minShore = Math.min(...r.map((x) => x.shore)),
+        end = r[r.length - 1],
+        last = r[r.length - 11],
+        along = Math.hypot(end.x - last.x, end.z - last.z);
+      check(bumps === 0, `${bumps} bump(s)`);
+      check(minShore >= 2.6 - 0.05, `the raft came within ${minShore.toFixed(2)} m of the bank`);
+      check(along > 2, `the raft stopped against the bank (${along.toFixed(2)} m in its last second)`);
+      // never a bounce: its distance from the bank never jumps back out once it is against it
+      let jump = 0;
+      for (let i = 1; i < r.length; i++) jump = Math.max(jump, r[i].shore - r[i - 1].shore);
+      check(jump < 0.35, `the raft sprang off the bank (${jump.toFixed(2)} m in 0.1 s)`);
+      return `no bump, nearest ${minShore.toFixed(2)} m from the bank, sliding at ${along.toFixed(1)} m/s along it`;
+    },
+  },
+  {
+    name: "river strip: fishing holds the raft: a cast drops the stone (a plop and a ripple, no button and no words), the raft stays put in fast water while the line is out and cannot be towed, and drifts again once the line is in",
+    fixture: null,
+    debug: true,
+    async run(session) {
+      await openStrip(session);
+      const p0 = await stripCast(session, { frac: 0.7, u: 0 });
+      check(p0.cast, `the cast did not go out: ${JSON.stringify(p0)}`);
+      await gamePause(session, 3);
+      const held = await session.eval(() => {
+        const g = window.__gw,
+          r = g.debug.river.raft();
+        // a fish's pull (as a hooked one tows): the stone holds it
+        g.player.pull(r.x + 10, r.z, 3.5);
+        return {
+          ...r,
+          stones: window.__stones,
+          line: g.fishing.state,
+          words: document.querySelector(".gw-toast")?.textContent || "",
+        };
+      });
+      await gamePause(session, 2.5);
+      const after = await session.eval(() => ({
+        ...window.__gw.debug.river.raft(),
+        line: window.__gw.fishing.state,
+      }));
+      const moved = Math.hypot(after.x - p0.x, after.z - p0.z);
+      check(held.line === "waiting", `the line is ${held.line}`);
+      check(
+        held.state?.held && held.state?.mode === "held",
+        `the raft is not held: ${JSON.stringify(held.state)}`,
+      );
+      check(held.stones === 1, `${held.stones} stone(s) dropped`);
+      check(moved < 0.3, `the held raft moved ${moved.toFixed(2)} m in ${held.flow} m/s water`);
+      // the line in: it drifts again
+      await session.eval(() => window.__gw.fishing.cancel("home"));
+      await session.waitFor("the line in", 30_000, () => window.__gw.fishing.state === "idle");
+      const r = await stripSim(session, { secs: 4, every: 1 });
+      check(r[r.length - 1].mode === "drift", `with the line in the raft is ${r[r.length - 1].mode}`);
+      return `one stone, held ${moved.toFixed(2)} m in ${held.flow.toFixed(2)} m/s water with the line out and a tow on it, drifting again once in`;
+    },
+  },
+  {
+    name: "river strip: the cast aims along the channel and lands in open water; the float stays where it lands, with a small V of wake showing which way the water runs",
+    fixture: null,
+    debug: true,
+    async run(session) {
+      await openStrip(session);
+      // a cast aimed square at the bank (a press on the bank and a release, as a player casts) turns up the channel and
+      // lands in open water
+      await stripSim(session, { place: { frac: 0.7, u: 0 }, secs: 0.05 });
+      await session.pause(2500);
+      const aimed = await session.eval(() => {
+        const g = window.__gw,
+          M = g.debug.river.model(),
+          p = g.player.position,
+          q = M.locate(p.x, p.z, {}),
+          a = M.main.S[Math.round((Math.max(0, q.s - 11) / M.L) * (M.main.N - 1))],
+          bank = new g.THREE.Vector3(a.x + a.nx * (a.w * 0.5 + 4), 0.5, a.z + a.nz * (a.w * 0.5 + 4)),
+          sp = g.render.projectToScreen(bank),
+          c = g.render.renderer.domElement.getBoundingClientRect();
+        g.input.ndc.set((sp.x / c.width) * 2 - 1, -((sp.y / c.height) * 2 - 1));
+        g.fishing.onPointerDown({ input: "mouse" });
+        return { onScreen: sp.onScreen, line: g.fishing.state };
+      });
+      await gamePause(session, 0.9);
+      await session.eval(() => window.__gw.fishing.onPointerUp());
+      await session.waitFor("the cast to land", 30_000, () => window.__gw.fishing.state !== "casting");
+      const landed = await session.eval(() => {
+        const g = window.__gw,
+          b = g.fishing.bobberPos,
+          M = g.debug.river.model();
+        return b
+          ? { x: b.x, z: b.z, water: M.isWater(b.x, b.z, 0.5), line: g.fishing.state }
+          : { line: g.fishing.state };
+      });
+      check(aimed.onScreen && aimed.line === "charging", `the press on the bank: ${JSON.stringify(aimed)}`);
+      check(
+        landed?.water && landed.line === "waiting",
+        `a cast at the bank landed ${JSON.stringify(landed)}`,
+      );
+      await session.eval(() => window.__gw.fishing.cancel("home"));
+      await session.waitFor("the line in", 30_000, () => window.__gw.fishing.state === "idle");
+      const p0 = await stripCast(session, { frac: 0.7, u: 0 });
+      check(p0.cast, "the cast did not go out");
+      await session.waitFor("the float down", 30_000, () => window.__gw.fishing.state === "waiting");
+      await gamePause(session, 1);
+      const samples = [];
+      for (let i = 0; i < 6; i++) {
+        samples.push(
+          await session.eval(() => {
+            const g = window.__gw,
+              b = g.fishing.bobberPos,
+              w =
+                g.world.group?.getObjectByName?.("river:floatWake") ||
+                g.render.scene.getObjectByName("river:floatWake"),
+              f = g.debug.river.flowAt(b.x, b.z);
+            return {
+              x: b.x,
+              z: b.z,
+              line: g.fishing.state,
+              wake: !!w?.visible,
+              // the V opens downstream: the wake's own +z, turned by its yaw, against the flow's direction
+              along: w
+                ? (Math.sin(w.rotation.y) * f.vx + Math.cos(w.rotation.y) * f.vz) / Math.max(1e-6, f.v)
+                : 0,
+              flow: f.v,
+            };
+          }),
+        );
+        await gamePause(session, 0.7);
+      }
+      const drift = Math.max(...samples.map((s) => Math.hypot(s.x - samples[0].x, s.z - samples[0].z)));
+      check(
+        samples.every((s) => s.line === "waiting"),
+        `the line: ${samples.map((s) => s.line)}`,
+      );
+      check(drift < 0.05, `the float moved ${drift.toFixed(3)} m`);
+      check(
+        samples.every((s) => s.wake && s.along > 0.95),
+        `the V of wake: ${JSON.stringify(samples[0])}`,
+      );
+      return `a cast at the bank landed in open water; the float held within ${drift.toFixed(3)} m in ${samples[0].flow.toFixed(2)} m/s water, its V of wake opening downstream`;
+    },
+  },
+  {
+    name: "river strip: the ends: the last 30 m at each end is dead water, and sailing toward an end the raft slows to 40% in its last 15 m and never passes it",
+    fixture: null,
+    debug: true,
+    async run(session) {
+      await openStrip(session);
+      const out = [];
+      for (const [name, frac, dir] of [
+        ["downstream", null, 1],
+        ["upstream", 0.12, -1],
+      ]) {
+        const r = await stripSim(session, {
+          place: frac === null ? { s: -32, u: 0 } : { frac, u: 0 },
+          secs: 14,
+          every: 0.1,
+          sail: { u: 0, dir },
+        });
+        const L = await session.eval(() => window.__gw.debug.river.model().L),
+          endD = (x) => (dir > 0 ? L - x.s : x.s),
+          speedAt = (d0) => {
+            const i = r.findIndex((x) => endD(x) <= d0);
+            if (i < 1 || i + 5 >= r.length) return null;
+            return Math.hypot(r[i + 5].x - r[i].x, r[i + 5].z - r[i].z) / 0.5;
+          },
+          far = speedAt(24),
+          near = speedAt(11),
+          closest = Math.min(...r.map(endD)),
+          dead = r.find((x) => endD(x) <= 22);
+        check(far > 4.5, `${name}: ${far?.toFixed(2)} m/s 24 m from the end`);
+        check(
+          near !== null && near < far * 0.5 && near > far * 0.3,
+          `${name}: ${near?.toFixed(2)} m/s 11 m from the end (${far.toFixed(2)} further off)`,
+        );
+        check(closest >= 5.9, `${name}: the raft reached ${closest.toFixed(2)} m from the end`);
+        check(dead && dead.flow < 0.02, `${name}: the water 22 m from the end runs ${dead?.flow}`);
+        out.push(
+          `${name} ${far.toFixed(1)} then ${near.toFixed(1)} m/s, stopping ${closest.toFixed(1)} m short`,
+        );
+      }
+      return out.join("; ");
+    },
+  },
+  {
+    name: "river strip: the strip never touches the save: it sails on a temporary kit and purse, the stored save is the same string throughout, and leaving it returns to the title with the player's own state, which Continue then plays",
+    fixture: "mid-mossmere",
+    debug: true,
+    async run(session) {
+      const before = await session.eval((key) => localStorage.getItem(key), SAVE_KEY);
+      const mine = await session.eval(() => {
+        const l = window.__gw.progression.loop.state();
+        return { clams: l.clams, evenings: l.evenings };
+      });
+      await openStrip(session);
+      const inside = await session.eval(() => {
+        const l = window.__gw.progression.loop.state();
+        return { clams: l.clams, evenings: l.evenings, zone: window.__gw.state.run.zone };
+      });
+      check(inside.zone === "flourwater_strip", `the trip is on ${inside.zone}`);
+      check(
+        inside.clams === 0 && inside.evenings === 0,
+        `the strip's purse and kit are not fresh: ${JSON.stringify(inside)}`,
+      );
+      await stripCast(session, { frac: 0.6, u: 0 });
+      await session.pause(2000);
+      // every way the game saves: its own call, a hidden page, the page leaving
+      await session.eval(() => {
+        window.__gw.game.save();
+        document.dispatchEvent(new Event("visibilitychange"));
+        window.dispatchEvent(new Event("pagehide"));
+      });
+      check(
+        (await session.eval((key) => localStorage.getItem(key), SAVE_KEY)) === before,
+        "the save changed on the strip",
+      );
+      await session.eval(() => window.__gw.fishing.cancel("home"));
+      await session.pause(800);
+      check(await session.eval(() => window.__gw.game.goHome()), "home did not leave the strip");
+      await session.waitFor("the title", 60_000, () => window.__gw.flow === "title");
+      const after = await session.eval(() => {
+        const l = window.__gw.progression.loop.state();
+        return { clams: l.clams, evenings: l.evenings, strip: window.__gw.debug.river.on() };
+      });
+      check(
+        JSON.stringify({ clams: after.clams, evenings: after.evenings }) === JSON.stringify(mine),
+        `the player's state came back as ${JSON.stringify(after)}`,
+      );
+      check(
+        (await session.eval((key) => localStorage.getItem(key), SAVE_KEY)) === before,
+        "the save changed leaving the strip",
+      );
+      await session.toHome();
+      check((await session.eval(() => window.__gw.flow)) === "home", "Continue did not go home");
+      return `the save the same string throughout (${before.length} characters); ${mine.clams} clams and ${mine.evenings} evenings back after it`;
+    },
+  },
+  {
+    name: 'river strip: nothing of the strip shows without its way in: a plain page\'s title has no strip button and no debug path, the strip is no water of the chart and nothing is shipped; opened with #strip the title shows "River test strip", which sails it, and Home goes back to the title',
+    fixture: null,
+    async run(session, { browser }) {
+      const plain = await session.eval(() => ({
+        buttons: [...document.querySelectorAll("button")].map((b) => b.textContent.trim()),
+        debug: !!window.__gw.debug.loop,
+        river: !!window.__gw.debug.river,
+        open: window.__gw.game.riverStrip({}),
+        shipped: window.__gw.data.LOOP.shipped,
+        waters: Object.keys(window.__gw.data.LOOP.waters),
+        zones: window.__gw.data.ZONES.map((z) => z.id),
+      }));
+      check(!plain.buttons.includes("River test strip"), "the title shows the strip's button");
+      check(!plain.debug && !plain.river, "the debug path is there without ?debug=1");
+      check(!plain.open, "the strip opened without its way in");
+      check(plain.shipped === "sporewood", `shipped: ${plain.shipped}`);
+      check(
+        !plain.waters.includes("flourwater_strip") && !plain.zones.includes("flourwater_strip"),
+        "the strip is a water",
+      );
+      const s2 = await GameSession.open(browser, {
+        page: PAGE,
+        viewport: VIEWPORT,
+        init: [() => history.replaceState(null, "", location.pathname + location.search + "#strip")],
+      });
+      try {
+        await s2.boot();
+        check(await s2.clickButton(/^River test strip$/), "the title has no strip button with #strip");
+        await s2.waitFor(
+          "the strip",
+          60_000,
+          () => window.__gw.flow === "playing" && window.__gw.state.run?.zone === "flourwater_strip",
+        );
+        await s2.pause(3500);
+        await s2.eval(() => window.__gw.game.pause());
+        await s2.pause(500);
+        check(
+          await s2.clickButton(/^Home$/),
+          `no Home on the pause screen: ${JSON.stringify(await s2.state())}`,
+        );
+        await s2.waitFor("the title", 60_000, () => window.__gw.flow === "title");
+        await s2.pause(1500);
+        const back = await s2.eval(() =>
+          [...document.querySelectorAll("button")].map((b) => b.textContent.trim()),
+        );
+        check(back.includes("River test strip") && back.includes("New Game"), `the title after it: ${back}`);
+        await s2.collectGameErrors();
+        check(!s2.errors.length, `errors: ${s2.errors.join(" | ")}`);
+      } finally {
+        await s2.close();
+      }
+      return "no button, no debug path, no water; #strip shows the button, sails the strip, and Home brings back the title";
+    },
+  },
+  {
+    name: "river strip: setting out and going home follow the river and ignore the current: the raft glides from the lower dock to the start, and home glides it back to the dock along the river, in the safe lane all the way, then the title",
+    fixture: null,
+    debug: true,
+    async run(session) {
+      const opened = await session.eval(() => window.__gw.debug.loop.riverStrip({}));
+      check(opened, "the strip did not open");
+      const out = await session.eval(
+        () =>
+          new Promise((resolve) => {
+            const g = window.__gw,
+              M = g.debug.river.model(),
+              seen = [];
+            const f = () => {
+              const st = g.player.glideState,
+                p = g.player.position;
+              st && seen.push({ kind: st.kind, shore: M.shoreDist(p.x, p.z), x: p.x, z: p.z });
+              !st && seen.length ? resolve({ seen, start: M.start }) : requestAnimationFrame(f);
+            };
+            requestAnimationFrame(f);
+          }),
+      );
+      check(
+        out.seen.length > 2 && out.seen.every((x) => x.kind === "setout"),
+        `the setting out: ${JSON.stringify(out.seen.slice(0, 3))}`,
+      );
+      check(
+        out.seen.every((x) => x.shore >= 2.5),
+        `the glide left the safe lane: ${Math.min(...out.seen.map((x) => x.shore))}`,
+      );
+      await session.waitFor("the glide's end", 30_000, () => !window.__gw.player.glideState);
+      const end = await session.eval(() => window.__gw.debug.river.raft());
+      check(Math.hypot(end.x - out.start.x, end.z - out.start.z) < 1, `it ended at ${end.x}, ${end.z}`);
+      await stripSim(session, { place: { frac: 0.75, u: 0.3 }, secs: 0.1, every: 1 });
+      const home = await session.eval(
+        () =>
+          new Promise((resolve) => {
+            const g = window.__gw,
+              M = g.debug.river.model(),
+              seen = [];
+            g.game.goHome();
+            const f = () => {
+              const st = g.player.glideState,
+                p = g.player.position;
+              st && seen.push({ kind: st.kind, shore: M.shoreDist(p.x, p.z) });
+              g.flow === "title" ? resolve({ seen, flow: g.flow }) : requestAnimationFrame(f);
+            };
+            requestAnimationFrame(f);
+          }),
+      );
+      check(
+        home.seen.length > 2 && home.seen.every((x) => x.kind === "home" && x.shore >= 2.5),
+        `going home: ${JSON.stringify(home.seen.slice(0, 3))}`,
+      );
+      check(home.flow === "title", `then ${home.flow}`);
+      return `set out in ${out.seen.length} frames and home in ${home.seen.length}, in the safe lane, then the title`;
+    },
+  },
+  {
+    name: "river strip: the budgets: on medium the strip draws under 230 calls and 320,000 triangles at the start, the footbridge and a riffle, and on best (the slowest software rendering) a frame takes under 0.6 s; low, medium and best measured",
+    fixture: null,
+    debug: true,
+    open: { viewport: { width: 480, height: 270 } },
+    timeoutMs: 900_000,
+    async run(session) {
+      const out = [];
+      for (const q of ["low", "medium", "high"]) {
+        await session.eval((q) => {
+          const g = window.__gw;
+          g.state.meta.settings.quality = q;
+          g.render.setQuality(q);
+        }, q);
+        await openStrip(session);
+        await session.eval((q) => window.__gw.render.setQuality(q), q);
+        let worst = { calls: 0, triangles: 0, ms: 0 };
+        for (const at of [null, { frac: 0.53, u: -0.3 }, { frac: 0.33, u: 0.6 }]) {
+          at && (await stripSim(session, { place: at, secs: 0.05, every: 1 }));
+          await gamePause(session, 2);
+          const m = await session.eval(
+            () =>
+              new Promise((resolve) => {
+                let n = 0,
+                  t0 = 0;
+                const f = (t) => {
+                  if (n === 0) t0 = t;
+                  if (++n > 12) {
+                    const r = window.__gw.render.renderer.info.render;
+                    return resolve({ ms: (t - t0) / 12, calls: r.calls, triangles: r.triangles });
+                  }
+                  requestAnimationFrame(f);
+                };
+                requestAnimationFrame(f);
+              }),
+          );
+          worst = {
+            calls: Math.max(worst.calls, m.calls),
+            triangles: Math.max(worst.triangles, m.triangles),
+            ms: Math.max(worst.ms, m.ms),
+          };
+        }
+        out.push(
+          `${q === "high" ? "best" : q} ${worst.calls} calls, ${Math.round(worst.triangles / 1000)}k triangles, ${Math.round(worst.ms)} ms`,
+        );
+        if (q === "medium") {
+          check(worst.calls < 230, `medium draws ${worst.calls} calls`);
+          check(worst.triangles < 320000, `medium draws ${worst.triangles} triangles`);
+        }
+        if (q === "high") check(worst.ms < 600 * SLOW, `best takes ${worst.ms.toFixed(0)} ms a frame`);
+        await session.eval(() => window.__gw.game.leaveRiverStrip());
+        await session.waitFor("the title", 60_000, () => window.__gw.flow === "title");
+      }
+      return out.join("; ");
+    },
+  },
 ];
+
+// ---- the river test strip's steps (decisions.md, "The Flourwater's river test strip") ----------------------------
+
+// Waits until the game's own clock has run `secs` seconds (frames are slow and uneven on a busy machine).
+async function gamePause(session, secs) {
+  const t0 = await session.eval(() => window.__gw.time.gameT);
+  await session.waitFor(`${secs} s of game time`, 120_000, (t) => window.__gw.time.gameT >= t, t0 + secs);
+}
+// Opens the strip by its debug path, its setting-out glide skipped; counts the stones the Wick drops.
+async function openStrip(session) {
+  const ok = await session.eval(() => window.__gw.debug.loop.riverStrip({}));
+  check(ok === true, `the strip did not open: ${JSON.stringify(await session.state())}`);
+  await session.waitFor(
+    "the strip",
+    60_000,
+    () => window.__gw.flow === "playing" && window.__gw.debug.river.on(),
+  );
+  await session.eval(() => {
+    const g = window.__gw;
+    g.player.skipGlide?.();
+    window.__stones = 0;
+    g.bus.on("river:stone", () => window.__stones++);
+  });
+  await session.pause(600);
+}
+// The game's own raft code (the player's update), run in the page for `secs` of game time, 30 steps a second, from a
+// spot of the river (`place`: { frac or s, u }), with no input, or the stick held to sail up or down a lane (`sail`:
+// { u, dir }, through each riffle's side lane) or into a bank (`bank`: how hard across). One sample each `every` s.
+function stripSim(session, opts) {
+  return session.eval((o) => {
+    const g = window.__gw,
+      M = g.debug.river.model(),
+      pl = g.player,
+      mv = g.input.move.clone(),
+      dt = 1 / 30,
+      at = (s) => M.main.S[Math.round((Math.max(0, Math.min(M.L, s)) / M.L) * (M.main.N - 1))];
+    if (o.place) {
+      const s = o.place.s !== undefined ? (o.place.s < 0 ? M.L + o.place.s : o.place.s) : o.place.frac * M.L,
+        a = at(s);
+      pl.teleport(
+        { x: a.x + a.nx * o.place.u * a.w * 0.5, z: a.z + a.nz * o.place.u * a.w * 0.5 },
+        Math.atan2(a.tx, a.tz),
+      );
+    }
+    const out = [],
+      riverMainS = (m, p) => {
+        let best = 0,
+          bd = Infinity;
+        for (const a of m.main.S) {
+          const d = (a.x - p.x) ** 2 + (a.z - p.z) ** 2;
+          d < bd && ((bd = d), (best = a.s));
+        }
+        return best;
+      };
+    let next = 0;
+    for (let t = 0; t <= (o.secs || 0) + 1e-9; t += dt) {
+      const p = pl.position,
+        q = M.locate(p.x, p.z, {});
+      if (o.sail || o.bank !== undefined) {
+        // the stick, from the camera's yaw, that heads the raft where the test asks: steered by the river's own line
+        // (beside a creek's mouth the point's own channel may be the creek, which is not the way up the river)
+        const ms = riverMainS(M, p),
+          a = at(ms),
+          mq = { s: ms, u: ((p.x - a.x) * a.nx + (p.z - a.z) * a.nz) / (a.w * 0.5) };
+        let dx, dz;
+        if (o.bank !== undefined) (dx = -a.tx * 0.3 + a.nx * o.bank), (dz = -a.tz * 0.3 + a.nz * o.bank);
+        else {
+          const dir = o.sail.dir ?? -1;
+          let tu = o.sail.u;
+          for (const f of M.fences)
+            if (mq.s > f.s0 - 18 && mq.s < f.s1 + 24) tu = f.lane * (1 - f.laneW / 2 / (a.w * 0.5));
+          const k = Math.max(-1, Math.min(1, (tu - mq.u) * 1.5));
+          (dx = a.tx * dir + a.nx * k), (dz = a.tz * dir + a.nz * k);
+        }
+        const l = Math.hypot(dx, dz) || 1,
+          yaw = g.render.getYaw(),
+          c = Math.cos(yaw),
+          sn = Math.sin(yaw);
+        (dx /= l), (dz /= l);
+        g.input.move.set(c * dx - sn * dz, -sn * dx - c * dz);
+      } else g.input.move.set(0, 0);
+      if (t >= next - 1e-9) {
+        const r = pl.river;
+        out.push({
+          t,
+          x: p.x,
+          z: p.z,
+          s: q.s,
+          // (along the river itself: near a creek's mouth the point's own channel may be the creek)
+          sm: riverMainS(M, p),
+          u: q.u,
+          ch: q.pond ? "pond" : q.ch.id,
+          flow: M.flow(p.x, p.z, {}).v,
+          mode: r?.mode ?? null,
+          nudge: r?.nudge ?? null,
+          held: !!r?.held,
+          shore: M.shoreDist(p.x, p.z),
+          heading: pl.heading,
+        });
+        next += o.every || 0.5;
+      }
+      pl.update(dt);
+    }
+    g.input.move.copy(mv);
+    return out;
+  }, opts);
+}
+// From a spot of the river, a cast 9 m up the channel (the debug cast: the line lands where it is asked); the raft's
+// spot and whether the line went out.
+async function stripCast(session, place) {
+  await stripSim(session, { place, secs: 0.05 });
+  await session.pause(1500);
+  return session.eval(() => {
+    const g = window.__gw,
+      M = g.debug.river.model(),
+      p = g.player.position,
+      v = M.viewYaw(p.x, p.z),
+      cast = g.debug.castAt(p.x - Math.sin(v) * 9, p.z - Math.cos(v) * 9, 0.6);
+    return { x: p.x, z: p.z, cast };
+  });
+}
 
 // ---- Sporewood's finds (wo.finds.items), as many as Mossmere's, by its mix and its roll ---------------------------
 // Sporewood's eleven new finds, its six old ones, and Mossmere's seventeen in the Journal's order.

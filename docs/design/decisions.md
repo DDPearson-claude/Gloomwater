@@ -1938,3 +1938,161 @@ What changed:
   Glasswater's covers far more land).
 - **Not checked:** how the softer sheets read in the tow, zoomed in, on a large screen; Murk's shelf's sealed card
   shows "Coming soon" with no name, as before.
+
+## The Flourwater's plan, approved, 29 November 2026
+
+The Flourwater's plan (`flourwater-plan.md`) asked the designer four questions. The designer ruled on them on 29
+November 2026, after the three rulings above:
+
+1. **The river engine is built first, as a test strip with no fish,** which the designer sails and approves before
+   anything else is built. It follows the designer's river design (`river-design.md`, "Gloomwater River Maps", waters
+   design v7.1) rule for rule, and the Flourwater is the first river, ahead of the Thin Water.
+2. **The legend is the Kingscale Mahseer, and the one new character is Alder,** the old river-keeper. Both come later,
+   not now.
+3. **The ten fish and the economy are approved:** the ten as the plan lists them (the lenok and the salmon back from the
+   archive), and the economy at Mossmere's plus about 30%, varied item by item, with a bounty of 1,150. Both come later,
+   not now.
+
+The order of work, as approved:
+
+1. **The river test strip:** the river engine with no fish, for the designer to sail and approve. It must meet the
+   design's budgets (under 230 draw calls and 320,000 triangles on medium, and under 0.6 s a frame in the slowest
+   software rendering).
+2. **Groundwork:** the Flourwater as a water of its own (kit, purse, places' data), locked to players until the
+   Lanterneye Sleeper's landing lays its chart, with a debug path and a save fixture for builders, its chart sheet, its
+   two new pieces and its tow legs.
+3. **The river:** the strip as drawn, checked by the design's validator and drift test; the meadow and the cedar wood,
+   the old mill weir, the footbridge and its gauge stone, the five places and the two docks, and light by the hour,
+   built to the concept picture. Each look decision is shown to the designer before it is built.
+4. **Its own pieces:** the hatch, the Seam Float, the Fly Tin and Hatch Flies, the new rig parts, practice orders and
+   signs.
+5. **The fish:** the ten and their water types, the lenok and the salmon re-homed from the archive, and the field guide.
+6. **Alder's Backwater and Alder.**
+7. **The hunt's data and words,** the two scenes, the notepad's sketches, the scales and the ending.
+8. **The look pass,** then a words pass, a timed play-through, `flourwater-100.md` and the full test suite.
+
+Also added: the designer's river design written out in plain words (`river-design.md`), the plan itself
+(`flourwater-plan.md`) and the strip as drawn (`flourwater-strip.svg`). Nothing in the game changes with this entry.
+
+## The Flourwater's river test strip, built 29 November 2026
+
+Step 1 of the Flourwater's order of work: the river engine, built once for every river, and the Flourwater's test strip
+on it, with no fish, for the designer to sail and approve. It follows the designer's river design (`river-design.md`)
+rule for rule; where it differs, that is said below. Nothing is opened to players: `LOOP.shipped`, the locks, the chart,
+the tows and the sealed Flourwater scroll are unchanged, and the strip is no water of the chart or the loop.
+
+**How to open it.** Open the playable file with `#strip` at the end of its address (or `?strip`), on a PC or a handheld.
+The title then shows a **River test strip** button, which sails the strip. Without `#strip` or `?strip` the button is
+not there. In debug (`?debug=1`) the button shows too, and `__gw.debug.loop.riverStrip({ hour })` opens it from the
+console (`__gw.debug.river` then answers for its model, raft, camera, validator and drift test). The strip sails on a
+temporary kit and purse: it never reads or writes the player's save (the save is refused while it runs), and Home (the
+HUD's Home, held as on every water, or Home on the pause screen) glides the raft back to the lower dock and returns to
+the title, with the player's own game as it was.
+
+**The river engine** (`riverModel`, `riverApi`, `riverRaftStep`, `riverValidate`, `riverScene`; the numbers in `RIVER`),
+as the design says:
+
+- **The line.** The points joined by a Catmull-Rom curve, widths eased between them, measured along from the upstream
+  end and across from bank to bank, in a strip 120 by 300 m. One water level, so the mirror, the shadows, fishing and
+  the depth bake work as on a lake.
+- **The bed.** The design's formula: deep mid-channel and on the outside of each bend, a shallow bar on the inside,
+  shallower on the straights and over the riffles.
+- **The current.** The design's formula: a river's fastest flow where it is narrowest, falling with the width by its
+  power (never below 0.06 m/s), and across the channel to 15% at the banks; dead water toward each end (full 40 m from
+  it, none 22 m from it). A riffle is a fence of white water (2.2 m/s) across the channel, leaving a calm side lane 6 m
+  wide (the rule is at least 5.2), and the 10 m of water above it is slack (0.25 m/s). Creeks drain at 0.18 m/s.
+- **The flowing water.** A shader define, `GW_RIVER`, compiled only on a river, reading a small flow texture: soft,
+  short white streaks, tapered at both ends and a little curved, lying along the current and carried down it, more of
+  them in the runs and over the riffles and none in the pools; white water on the riffles; and the small chop carried
+  down with them. On low, a river's water leaves out the lakes' banded fresnel, brush marks and crest strokes, which
+  laid big pale arcs across the current. The lakes compile and draw exactly what they did.
+- **The camera** looks at the point 20 m up the channel from the raft, turned no more than 60 degrees off north.
+- **The raft.** Left alone (no input for 1.5 s, no line out) it drifts at half the local flow, never over 0.8 m/s,
+  turning slowly with it. After 2 s in fast water it is nudged toward the nearest slack water it can reach without
+  crossing white water. Sailing, the current adds a quarter of its speed. Within 2.5 m of a bank a soft push turns it to
+  slide along the bank; it never bounces (the lakes' bounce is off on a river). Toward an end it goes at 40% in the last
+  15 m and stops short of the edge. The safe lane keeps its middle 2.6 m from every bank.
+- **Fishing holds the raft.** A cast drops the Wick's stone over the side (a plop and a ripple, no button, no words);
+  the raft stays put through the cast, the wait, a bite, the fight and the cards, and nothing can tow it. On a river the
+  cast aims along the channel, so it lands in open water, and the float stays where it lands, with a small V of wake
+  opening downstream.
+- **Nothing hides the Wick.** The camera is over the water behind the raft, so the trees stand back from the water (the
+  cedars at least 3.5 m, the meadow's trees 5 m) and the game's see-through cut clears a crown, trunk or the bridge that
+  comes between the camera and the raft, as on the lakes.
+- **Glides** (setting out, Home) follow the river along its middle and ignore the current.
+- **Small things ride the current:** leaves, petals, seed fluff and twigs, from one end's mist to the other.
+- **The validator** checks the strip, its points, turns, bends, widths, lanes, side lanes, ends, places, docks and
+  creeks, and that the safe lane (rasterised every 0.5 m) is one connected piece reaching the start, both docks and
+  every place, that no water flows hard into a fence, and that every dock has room. It runs as a scenario and whenever a
+  river is built in debug (a fault goes into the game's error log). **The drift test** runs the game's own raft code
+  (the player's update, frame by frame) from 200 points of the safe lane for 150 s each.
+
+Where it differs from the design, and why:
+
+- **Places and dock ends are made slack.** The design's flow formula alone does not make a pool slack, but its rules say
+  places and docks are slack water; so the flow falls to 12% over each place (its size and 2 m more, fading over 4 m)
+  and at each dock's end.
+- **The slack water above a riffle** spans the riffle's whole width and the raft's clearance beside the side lane, and
+  stays slack down to 3 m from the foam, so a drifting raft never sits against the white water. Beside a riffle the
+  bank's push gives way to a gentle slide toward the side lane, so a raft can't be pinned between the bank and the foam.
+- **The nudge** goes to the nearest slack water, preferring water downstream, so an idle raft comes to rest in the first
+  still water it meets: the still water above the mist, slack water above a riffle, a pool, a dock's end or the creek.
+  The design's table says it comes to rest in the still water before the mist; every one of these is slack water, and
+  the drift test found rafts at rest in each.
+- **The dock by the footbridge** is a landing stage at the bank, not a jetty reaching 7 m out: a jetty there closes the
+  Bridge Riffle's side lane (the validator found it). The lower dock reaches the design's 7 m.
+
+**The strip, as drawn** (`FLOURWATER_STRIP`): its 9 points and widths (20 to 28 m), 282 m long; the old mill weir and a
+fall at the upstream end and a bend into standing mist at the downstream end; the Bends, Bridge and Root riffles, each
+with its 6 m lane on the inside of its bend; the footbridge and its gauge stone (the footbridge a simple mossy stone
+arch: a clear round arch with its ring of wedge stones and a keystone, the deck humped over it, a stone parapet and
+coping each side, built in courses, moss on its copings and creeping down its faces); the dock by the footbridge and the
+lower dock; Alder's blind creek and pond; and the five places marked plainly with a pale ring each (no maps, no fog, no
+fish, no bites; a cast lands and waits, and nothing bites). The meadow above the footbridge (round trees, grass,
+flowers) and the cedar wood below it (tall cedars, ferns, bushes), stones and logs, reeds, fireflies at night, far hills
+and snowy peaks sitting in the haze all round, and light by the hour (day, dusk, night) in the strip's own look. The
+start is 42 m above the downstream end, facing upstream.
+
+**Results.** The validator passes: 282 m long, 20 to 28 m wide, turns up to 32 degrees, lanes up to 0.69 m/s (runs 0.24
+to 0.68), side lanes 6, 6 and 6 m, places 42, 45 and 45 m apart, the safe lane 4,761 m² in one piece. The drift test:
+200 starts, none reaching an end, none pinned; they came to rest in the still water above the mist (43), above a riffle
+(67), in the creek (10), in other slack water (58) and in the places.
+
+**Budgets** (the budgets scenario and `tools/scenery-shots.mjs --speed --lake strip`: 60 frames at 480 by 270 at the
+start, the footbridge and a riffle, the dearest of the three; no graphics card, the machine shared, so the times only
+compare settings): low 99 draw calls, 93,000 triangles, 69 ms a frame; medium 153 calls, 300,000 triangles, 185 ms; best
+162 calls, 472,000 triangles, 249 ms. Medium is under the design's 230 calls and 320,000 triangles, and best, the
+slowest software rendering, is under 0.6 s a frame. (At the pictures' 1280 by 720, a size no water is measured at, best
+takes 0.80 to 0.83 s a frame here.) Medium was brought under its triangles by fewer tufts and cedars and a coarser
+ground than best.
+
+**The lakes are as they were.** Every change to the lakes' code is behind a river's model or the strip's flag, and the
+flowing water is a shader define the lakes never set. Their scenery shots (seven views of Mossmere, six of Sporewood,
+six of Glasswater, the same views before and after) differ from the old build's no more than two runs of the old build
+differ from each other (the water's motion, the grain and the frame's timing). Their frame times on low at 480 by 270,
+the old and the new build in turn on the same machine, two rounds (four for Sporewood): Mossmere 89.7 ms a frame before
+and 89.4 after, Sporewood 72.0 and 73.8 (74.5 and 74.1 in the last two rounds), Glasswater 86.5 and 84.1, with the same
+draw calls at every view and the same triangles to within a handful (as between two runs of the old build). One more
+round on the final build: Mossmere 100.9 and 96.7, Sporewood 73.6 and 76.3, Glasswater 85.4 and 87.6, each within the
+twentieth this machine's measures wander by.
+
+**Checks.** Prettier, ESLint and the build pass, and the smoke test passes. The thirteen new scenarios (each named
+"river strip: ...": the validator, the drift test, the camera, idle drift and the nudge, sailing upstream in every lane,
+the bank's push, fishing holding the raft, the cast and the float's wake, the ends, the save untouched, nothing without
+the way in, setting out and going home, the budgets) pass, 13 of 13, on the final build. The scenery, speed, chart,
+arrival and film scenarios (each whose name holds "scenery", "speed", "chart", "arriv" or "film", 29, one of them the
+strip's way in): 28 of 29 pass, run on the build before the last look round (the footbridge, the far hills and the streaks,
+which touch only the strip's scene and the river's own shader code). "Real time at 144 Hz" fails here: the light changes
+once in its ten minutes where it should change twice, again with GW_SLOW=4, and in the same way on the build before this
+work, so it is this machine's load, not the strip. On a handheld (a touch phone held sideways, 844 by 390), the page
+opened with `#strip` shows the button; a tap sails the strip, the on-screen stick sails it up the river, and holding
+Home brings back the title, with no errors. Pictures of the strip (from the raft's camera at the start by day, dusk and
+night, the footbridge from the concept picture's view, a riffle and its calm lane, the float and its wake, the strip
+from above beside the drawing, each at low and best, and a 10 s clip of the raft drifting) were taken for the designer;
+they are not in the repository.
+
+- **Built size:** 9,285,544 bytes before, 9,363,030 after (77,486 more: the river engine, the strip and its look, all in
+  code).
+- **Not done (later steps of the plan):** no fish, no hunt, no Alder, no economy, no chart or tow change. The full look
+  to the concept picture is step 3 of the plan and will be shown to the designer first; the strip is dressed plainly
+  (the bridge a simple stone arch, the far hills plain ridges, the banks soft earth).

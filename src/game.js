@@ -30344,6 +30344,8 @@ function wS(e) {
   return { meta: n, run: o };
 }
 function yS(e) {
+  // (the river test strip never writes the player's save)
+  if (riverStrip.on) return !1;
   // The rig in use is saved as it is fitted (syncRigInUse).
   syncRigInUse(e?.meta?.loop);
   return dg.set(mS, {
@@ -30523,6 +30525,8 @@ Ic(vg, {
   ZONES: () => Wr,
   ZONE_BY_ID: () => Ute,
   ZONE_LOOKS: () => PP,
+  RIVER: () => RIVER,
+  RIVER_STRIP: () => FLOURWATER_STRIP,
   ZONE_V2: () => IS,
   catchBestItem: () => Ite,
   catchBuffHold: () => WP,
@@ -53538,6 +53542,2724 @@ function glasswaterOpen(loop) {
   if (!towed.includes("glasswater") || wo.shipped === "glasswater") return !1;
   return (wo.shipped = "glasswater"), !0;
 }
+// ---- The river engine (river-design.md: the designer's river design, "Gloomwater River Maps", waters design v7.1) ------
+// Built once for every river. A river is a path of points and widths joined into one smooth curve (the design's own
+// Catmull-Rom with its widths eased between points), with a bed that is deep outside each bend and shallow inside, one
+// water level (y = 0, as on a lake, so the mirror and fishing work unchanged), a current along it, and the design's
+// rules for the raft on moving water. A river is laid out as the design draws it (x east, z north, upstream at the top)
+// and turned into the game's ground, where north is -z: (x, z) goes to (x, -z).
+//
+// Measured along the river: s, in metres from the upstream end (0) to the downstream end (L); across it: u, from -1 at
+// one bank to 1 at the other (u = 0 is the middle, u * w / 2 metres from it). The current runs toward growing s.
+var RIVER = Object.freeze({
+  strip: Object.freeze({ halfW: 60, halfL: 150 }), // the strip, 120 m by 300 m
+  points: Object.freeze([6, 10]), // 6 to 10 points
+  widths: Object.freeze([16, 40]), // a width at every point
+  maxTurn: 60, // no stretch more than 60 degrees off the strip's line (north)
+  bend: Object.freeze({ k: 1.5, add: 3 }), // no bend tighter than 1.5 x the half-width + 3 m
+  lane: Object.freeze({ min: 0.2, max: 1.2 }), // sailing lanes: 0.2 to 1.2 m/s, a fifth of the raft's speed
+  raftSpeed: 6,
+  safe: 2.6, // the safe lane: the raft's size plus a metre from every bank (raft radius 1.6 + 1)
+  sideLane: 5.2, // white water leaves a side lane at least this wide
+  ends: Object.freeze({ dead: 30, fade: Object.freeze([22, 40]), slow: 15, slowK: 0.4, keep: 6 }),
+  drift: Object.freeze({ idle: 1.5, share: 0.5, max: 0.8, turn: 0.4, fastFor: 2, nudge: 0.3 }),
+  // fast and slack water (the design names them, its sketch gives no numbers): a run's middle is fast, a pool is slack
+  fast: 0.4,
+  slack: 0.15,
+  sail: Object.freeze({ share: 0.25 }),
+  bank: 2.5, // within 2.5 m of a bank, a soft push
+  camera: Object.freeze({ ahead: 20, clamp: 60 }),
+  start: 42, // the start: 42 m from the downstream end, facing upstream
+  places: Object.freeze({ gap: Object.freeze([35, 50]), size: Object.freeze([5, 8]) }),
+  fence: Object.freeze({ v: 2.2, band: 1.0, head: 10, headV: 0.25 }),
+  creek: Object.freeze({ width: 11, pond: 16, v: 0.18 }),
+  budget: Object.freeze({ calls: 230, triangles: 320000, frame: 0.6 }),
+});
+
+// The channel: the points joined into a smooth curve, sampled at N even steps along it, each sample with its width,
+// direction (tx, tz, downstream), the across direction (nx, nz) and the bend (k, radians a metre, smoothed).
+function riverChannel(pts, widths, N = 600) {
+  const P = pts.map((p) => ({ x: p[0], z: p[1] })),
+    n = P.length,
+    dense = [],
+    SUB = 30;
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = P[Math.max(0, i - 1)],
+      p1 = P[i],
+      p2 = P[i + 1],
+      p3 = P[Math.min(n - 1, i + 2)];
+    for (let j = 0; j < SUB; j++) {
+      const t = j / SUB,
+        t2 = t * t,
+        t3 = t2 * t,
+        cr = (a, b, c, d) =>
+          0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3),
+        e = t * t * (3 - 2 * t);
+      dense.push({
+        x: cr(p0.x, p1.x, p2.x, p3.x),
+        z: cr(p0.z, p1.z, p2.z, p3.z),
+        w: widths[i] + (widths[i + 1] - widths[i]) * e,
+      });
+    }
+  }
+  dense.push({ x: P[n - 1].x, z: P[n - 1].z, w: widths[n - 1] });
+  let L = 0;
+  dense[0].s = 0;
+  for (let i = 1; i < dense.length; i++)
+    (L += Math.hypot(dense[i].x - dense[i - 1].x, dense[i].z - dense[i - 1].z)), (dense[i].s = L);
+  const S = [];
+  for (let i = 0, k = 0; i < N; i++) {
+    const s = (L * i) / (N - 1);
+    while (k < dense.length - 2 && dense[k + 1].s < s) k++;
+    const a = dense[k],
+      b = dense[k + 1],
+      t = (s - a.s) / (b.s - a.s || 1);
+    S.push({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, w: a.w + (b.w - a.w) * t, s });
+  }
+  for (let i = 0; i < N; i++) {
+    const a = S[Math.max(0, i - 1)],
+      b = S[Math.min(N - 1, i + 1)];
+    let tx = b.x - a.x,
+      tz = b.z - a.z;
+    const l = Math.hypot(tx, tz) || 1;
+    (tx /= l), (tz /= l);
+    Object.assign(S[i], { tx, tz, nx: -tz, nz: tx, ang: Math.atan2(tz, tx) });
+  }
+  const ds = L / (N - 1),
+    kr = [];
+  for (let i = 0; i < N; i++) {
+    const i0 = Math.max(0, i - 1),
+      i1 = Math.min(N - 1, i + 1);
+    let d = S[i1].ang - S[i0].ang;
+    while (d > Math.PI) d -= 2 * Math.PI;
+    while (d < -Math.PI) d += 2 * Math.PI;
+    kr.push(d / (ds * (i1 - i0)));
+  }
+  for (let i = 0; i < N; i++) {
+    let sum = 0,
+      c = 0;
+    for (let j = -10; j <= 10; j++) {
+      const q = i + j;
+      q >= 0 && q < N && ((sum += kr[q]), c++);
+    }
+    S[i].k = sum / c;
+  }
+  let wmin = Infinity,
+    wmax = 0;
+  for (const p of S) (wmin = Math.min(wmin, p.w)), (wmax = Math.max(wmax, p.w));
+  return { S, L, N, ds, wmin, wmax };
+}
+// The channel at s (clamped to its ends): position, width, direction and bend, eased between samples.
+function riverAt(ch, s, o = {}) {
+  const f = Math.max(0, Math.min(1, s / ch.L)) * (ch.N - 1),
+    i = Math.min(ch.N - 2, Math.floor(f)),
+    t = f - i,
+    a = ch.S[i],
+    b = ch.S[i + 1];
+  let tx = a.tx + (b.tx - a.tx) * t,
+    tz = a.tz + (b.tz - a.tz) * t;
+  const l = Math.hypot(tx, tz) || 1;
+  (tx /= l), (tz /= l);
+  o.x = a.x + (b.x - a.x) * t;
+  o.z = a.z + (b.z - a.z) * t;
+  o.w = a.w + (b.w - a.w) * t;
+  o.tx = tx;
+  o.tz = tz;
+  o.nx = -tz;
+  o.nz = tx;
+  o.k = a.k + (b.k - a.k) * t;
+  return o;
+}
+function riverXZ(ch, s, u, o = {}) {
+  const p = riverAt(ch, s, RIVER_TMP);
+  o.x = p.x + p.nx * u * p.w * 0.5;
+  o.z = p.z + p.nz * u * p.w * 0.5;
+  return o;
+}
+var RIVER_TMP = {};
+// The sample nearest (x, z), refined along it: s, u (across, as a share of the half-width) and the distance in metres
+// from the middle (d). A grid over the strip remembers the nearest sample to each cell's middle; a query starts there
+// and walks along the channel while the samples come nearer.
+function riverNearest(ch, x, z, o = {}) {
+  const g = ch.grid,
+    S = ch.S,
+    d2 = (i) => (S[i].x - x) * (S[i].x - x) + (S[i].z - z) * (S[i].z - z);
+  let best = 0;
+  const ci = Math.floor((x - g.x0) / g.cell),
+    cj = Math.floor((z - g.z0) / g.cell);
+  if (ci >= 0 && cj >= 0 && ci < g.nx && cj < g.nz) best = g.near[cj * g.nx + ci];
+  else {
+    let bd = Infinity;
+    for (let i = 0; i < ch.N; i += 4) {
+      const d = d2(i);
+      d < bd && ((bd = d), (best = i));
+    }
+  }
+  let bd = d2(best);
+  for (let step = 0; step < 400; step++) {
+    const a = best > 0 ? d2(best - 1) : Infinity,
+      b = best < ch.N - 1 ? d2(best + 1) : Infinity;
+    if (a < bd && a <= b) best--, (bd = a);
+    else if (b < bd) best++, (bd = b);
+    else break;
+  }
+  const p = S[best],
+    along = (x - p.x) * p.tx + (z - p.z) * p.tz,
+    side = (x - p.x) * p.nx + (z - p.z) * p.nz;
+  o.s = p.s + along;
+  o.u = side / (p.w * 0.5);
+  o.d = side;
+  o.i = best;
+  return o;
+}
+// The grid of nearest samples, 2 m cells over the strip and round it.
+function riverGrid(ch, box) {
+  const cell = 2,
+    x0 = box.x0,
+    z0 = box.z0,
+    nx = Math.ceil((box.x1 - x0) / cell),
+    nz = Math.ceil((box.z1 - z0) / cell),
+    near = new Uint16Array(nx * nz);
+  for (let j = 0; j < nz; j++)
+    for (let i = 0; i < nx; i++) {
+      const cx = x0 + (i + 0.5) * cell,
+        cz = z0 + (j + 0.5) * cell;
+      let bd = Infinity,
+        bi = 0;
+      for (let k = 0; k < ch.N; k++) {
+        const p = ch.S[k],
+          d = (p.x - cx) * (p.x - cx) + (p.z - cz) * (p.z - cz);
+        d < bd && ((bd = d), (bi = k));
+      }
+      near[j * nx + i] = bi;
+    }
+  ch.grid = { x0, z0, cell, nx, nz, near };
+}
+var riverSmooth = (a, b, x) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+// A river from its drawing (design ground: x east, z north): the main channel, its blind creeks and ponds, its fences
+// (white water), places, docks, landmarks and slack spots, all in the game's ground (north is -z).
+function riverModel(def) {
+  const flip = (p) => [p[0], -p[1]],
+    main = riverChannel(def.spine.map(flip), def.widths, 600);
+  main.id = "main";
+  main.flow = 1;
+  main.vmax = def.vmax;
+  main.p = def.p;
+  const box = {
+    x0: -RIVER.strip.halfW - 40,
+    x1: RIVER.strip.halfW + 40,
+    z0: -RIVER.strip.halfL - 40,
+    z1: RIVER.strip.halfL + 40,
+  };
+  riverGrid(main, box);
+  const L = main.L,
+    side = (frac, which) => {
+      // the bank on the inside ("in") or outside ("out") of the bend at frac, as the sign of u
+      const k = riverAt(main, frac * L).k,
+        sg = Math.sign(k) || 1;
+      return which === "in" ? sg : -sg;
+    },
+    M = {
+      def,
+      main,
+      L,
+      channels: [main],
+      creeks: [],
+      ponds: [],
+      fences: [],
+      places: [],
+      docks: [],
+      slackSpots: [],
+      side,
+    };
+  // blind creeks: from the main channel's bank out to a pond, draining gently into the river
+  for (const c of def.creeks || []) {
+    const sg = side(c.from, c.side || "out"),
+      at = riverAt(main, c.from * L, {}),
+      edge = riverXZ(main, c.from * L, sg * 0.9),
+      start = riverXZ(main, c.from * L, sg * 0.5),
+      // the pond, as the drawing puts it: out from the bank and a little upstream
+      px = edge.x + at.nx * sg * c.out - at.tx * c.back,
+      pz = edge.z + at.nz * sg * c.out - at.tz * c.back,
+      mid = { x: (edge.x + px) / 2, z: (edge.z + pz) / 2 - 2 },
+      ch = riverChannel(
+        [
+          [start.x, start.z],
+          [edge.x, edge.z],
+          [mid.x, mid.z],
+          [px, pz],
+        ],
+        [c.width, c.width, c.width, c.width],
+        120,
+      );
+    ch.id = c.id;
+    ch.flow = -1;
+    ch.vmax = RIVER.creek.v;
+    ch.p = 0;
+    ch.def = c;
+    ch.side = sg;
+    riverGrid(ch, box);
+    const pond = { id: c.id, x: px, z: pz, r: c.pond / 2, creek: ch };
+    ch.pond = pond;
+    M.creeks.push(ch);
+    M.channels.push(ch);
+    M.ponds.push(pond);
+  }
+  // white water: a foam band across part of the channel at a riffle, leaving a calm side lane by one bank
+  for (const r of def.riffles || []) {
+    const s = r.at * L,
+      inner = side(r.at, r.lane || "in"),
+      w = riverAt(main, s).w,
+      laneU = 1 - (2 * r.laneW) / w,
+      // the fence runs from the far bank to laneW metres short of the lane's bank
+      u0 = inner > 0 ? -1.05 : -laneU,
+      u1 = inner > 0 ? laneU : 1.05;
+    M.fences.push({
+      id: r.id,
+      name: r.name,
+      s0: s - r.len / 2,
+      s1: s + r.len / 2,
+      u0,
+      u1,
+      lane: inner,
+      laneW: r.laneW,
+      s,
+    });
+  }
+  // places, docks and landmarks
+  const spot = (frac, u) => {
+    const p = riverXZ(main, frac * L, u);
+    return { x: p.x, z: p.z, s: frac * L, u };
+  };
+  for (const pl of def.places || []) {
+    let at;
+    if (pl.pond) {
+      const pond = M.ponds.find((q) => q.id === pl.pond);
+      at = { x: pond.x, z: pond.z, s: null, u: null, pond: pond.id };
+    } else {
+      // (an explicit u is the drawing's, across its own ground: the game's ground is its mirror, so u turns over)
+      const u = pl.u !== undefined ? -pl.u : side(pl.at, pl.side) * pl.m;
+      at = spot(pl.at, u);
+    }
+    M.places.push({ ...pl, ...at, r: pl.size / 2 });
+  }
+  for (const d of def.docks || []) {
+    const sg = side(d.at, "in"),
+      p = riverAt(main, d.at * L, {}),
+      reach = d.reach || 7,
+      // the jetty, from the bank out into the water, square to the bank
+      root = riverXZ(main, d.at * L, sg * 1.08, {}),
+      tipU = sg * (1 - reach / (p.w * 0.5)),
+      tip = riverXZ(main, d.at * L, tipU, {});
+    M.docks.push({
+      ...d,
+      side: sg,
+      x: tip.x,
+      z: tip.z,
+      root,
+      tip,
+      s: d.at * L,
+      u: tipU,
+      yaw: Math.atan2(-(tip.x - root.x), -(tip.z - root.z)),
+    });
+  }
+  // slack water: each place and each dock's end sits in an eddy (river-design.md, step 6: "each in slack water")
+  for (const pl of M.places) pl.pond || M.slackSpots.push({ x: pl.x, z: pl.z, r: pl.r + 2, fade: 4 });
+  for (const d of M.docks) M.slackSpots.push({ x: d.tip.x, z: d.tip.z, r: 3.5, fade: 4 });
+  // the landmarks: the footbridge (bank to bank, `over` metres beyond each), its gauge stone, the weir at the top
+  if (def.bridge) {
+    const s = def.bridge.at * L,
+      p = riverAt(main, s, {});
+    M.bridge = {
+      s,
+      x: p.x,
+      z: p.z,
+      w: p.w,
+      tx: p.tx,
+      tz: p.tz,
+      nx: p.nx,
+      nz: p.nz,
+      span: p.w + 2 * def.bridge.over,
+    };
+  }
+  if (def.gauge) {
+    const g = riverXZ(main, def.gauge.at * L, -def.gauge.u, {}),
+      p = riverAt(main, def.gauge.at * L, {}),
+      sg = -Math.sign(def.gauge.u) || 1;
+    M.gauge = { x: g.x + p.nx * sg * def.gauge.out, z: g.z + p.nz * sg * def.gauge.out };
+  }
+  M.weir = def.weir ? { s: def.weir.s, h: def.weir.h } : null;
+  M.meadowZ = riverAt(main, (def.meadowTo ?? 0.5) * L, {}).z;
+  // the start: 42 m from the downstream end, facing upstream
+  const st = riverXZ(main, L - RIVER.start, def.startU || 0, {}),
+    sa = riverAt(main, L - RIVER.start, {});
+  M.start = { x: st.x, z: st.z, yaw: Math.atan2(sa.tx, sa.tz) };
+  M.speedRef = riverAt(main, 0, {}).w;
+  Object.assign(M, riverApi(M));
+  // the jetties' posts standing in the water (the raft rounds them; the validator keeps the safe lane clear of them)
+  M.dockPosts = [];
+  for (const d of M.docks) {
+    const dx = d.tip.x - d.root.x,
+      dz = d.tip.z - d.root.z,
+      l = Math.hypot(dx, dz) || 1;
+    for (const t of [0.5, 0.95])
+      for (const side of [-1, 1]) {
+        const x = d.root.x + dx * t + (-dz / l) * side * 0.95,
+          z = d.root.z + dz * t + (dx / l) * side * 0.95;
+        // (a landing stage at the bank stands on the bank: its posts are never in the water)
+        ((d.reach || 7) > 2 || M.shoreDist(x, z) < 0) && M.dockPosts.push({ x, z, r: 0.35, kind: "post" });
+      }
+  }
+  return M;
+}
+
+// What a river model answers: where the water is, how deep, how fast and which way, the safe lane and the camera.
+function riverApi(M) {
+  const main = M.main,
+    L = M.L,
+    near = {},
+    tmp = {},
+    tmp2 = {};
+  // which channel (or pond) the point belongs to: the one it is furthest inside (or least outside) of; past a
+  // channel's ends it is outside it by as far (a creek opens at its mouth into the river and at its head into its pond)
+  function locate(x, z, o = {}) {
+    let best = null,
+      bestIn = -Infinity;
+    for (const ch of M.channels) {
+      const n = riverNearest(ch, x, z, near),
+        s = Math.max(0, Math.min(ch.L, n.s)),
+        w = riverAt(ch, s, tmp).w,
+        inside = w * 0.5 - Math.abs(n.d) - Math.max(0, -n.s) - Math.max(0, n.s - ch.L);
+      inside > bestIn && ((bestIn = inside), (best = ch), (o.s = n.s), (o.u = n.u), (o.d = n.d), (o.w = w));
+    }
+    o.ch = best;
+    o.pond = null;
+    for (const p of M.ponds) {
+      const d = Math.hypot(x - p.x, z - p.z),
+        inside = p.r - d;
+      inside >= bestIn && ((bestIn = inside), (o.pond = p), (o.ch = p.creek), (o.dp = d));
+    }
+    o.out = Math.max(0, -bestIn);
+    o.inside = bestIn;
+    return o;
+  }
+  // metres to the nearest bank: positive in the water, negative on land; with `o`, also the way away from that bank
+  // (nx, nz: toward deeper water)
+  function shoreDist(x, z, o = null) {
+    let best = -Infinity,
+      bx = 0,
+      bz = 0;
+    for (const ch of M.channels) {
+      const n = riverNearest(ch, x, z, near);
+      const p = riverAt(ch, Math.max(0, Math.min(ch.L, n.s)), tmp);
+      let d = p.w * 0.5 - Math.abs(n.d);
+      // past a channel's open ends it goes on as water (the main one beyond the weir and into the mist; a creek into
+      // the river and its pond); only its bank counts there, but a creek ends where its pond does
+      if (ch !== main && n.s > ch.L) d = Math.min(d, -(n.s - ch.L));
+      if (ch !== main && n.s < 0) d = Math.min(d, n.s);
+      if (d > best) {
+        best = d;
+        const sg = n.d > 0 ? -1 : 1;
+        (bx = p.nx * sg), (bz = p.nz * sg);
+      }
+    }
+    for (const p of M.ponds) {
+      const dd = Math.hypot(x - p.x, z - p.z),
+        d = p.r - dd;
+      d > best && ((best = d), (bx = dd > 1e-6 ? (p.x - x) / dd : 0), (bz = dd > 1e-6 ? (p.z - z) / dd : 0));
+    }
+    o && ((o.nx = bx), (o.nz = bz));
+    return best;
+  }
+  // the fence (white water) at (s, u) on the main channel, with `pad` metres round it
+  function fenceAt(s, u, pad = 0) {
+    for (const f of M.fences) {
+      const w = riverAt(main, s, tmp2).w,
+        pu = (pad * 2) / w;
+      if (s > f.s0 - pad && s < f.s1 + pad && u > f.u0 - pu && u < f.u1 + pu) return f;
+    }
+    return null;
+  }
+  // the current's speed at (s, u) on a channel (m/s), fastest mid-channel and where it narrows
+  function speed(ch, s, u) {
+    if (ch !== main)
+      return (
+        ch.vmax *
+        Math.max(0, 1 - 0.85 * u * u) *
+        riverSmooth(0, 6, s) *
+        (1 - riverSmooth(ch.L - ch.pond.r - 6, ch.L - ch.pond.r, s))
+      );
+    const p = riverAt(main, s, tmp);
+    let v = main.p ? main.vmax * Math.pow(main.wmin / p.w, main.p) : main.vmax;
+    v = Math.max(0.06, Math.min(main.vmax, v));
+    // the dead water: full 40 m from each end, nothing 22 m from it
+    const endD = Math.min(s, L - s);
+    v *= riverSmooth(RIVER.ends.fade[0], RIVER.ends.fade[1], endD);
+    for (const f of M.fences) {
+      const inFence = u > f.u0 && u < f.u1;
+      if (s > f.s0 && s < f.s1) {
+        if (inFence) return RIVER.fence.v;
+      } else if (s > f.s0 - RIVER.fence.head && s <= f.s0) {
+        // the pool head above the white water is slack, down to still water just before the foam, across the fence's
+        // span and the raft's clearance beside it (so a drifting raft rests above the riffle or passes down its lane)
+        const pu = (RIVER.safe * 2) / p.w,
+          across = Math.min(
+            riverSmooth(f.u0 - pu * 1.6, f.u0 - pu * 0.6, u),
+            1 - riverSmooth(f.u1 + pu * 0.6, f.u1 + pu * 1.6, u),
+          );
+        if (across <= 0) continue;
+        const k = riverSmooth(f.s0 - RIVER.fence.head, f.s0 - RIVER.fence.head * 0.6, s) * across,
+          still = 1 - riverSmooth(f.s0 - 6, f.s0 - 3, s) * across;
+        v = (RIVER.fence.headV * k + v * (1 - k)) * still;
+      }
+    }
+    return v * Math.max(0, 1 - 0.85 * u * u);
+  }
+  // the current at (x, z): its velocity (vx, vz, m/s), speed v, and where it is (s, u, ch)
+  const loc = {};
+  function flow(x, z, o = {}) {
+    const q = locate(x, z, loc);
+    o.vx = o.vz = o.v = 0;
+    o.s = q.s;
+    o.u = q.u;
+    o.ch = q.ch;
+    o.pond = q.pond;
+    if (q.pond && q.dp < q.pond.r) return o;
+    const ch = q.ch,
+      s = Math.max(0, Math.min(ch.L, q.s));
+    let v = speed(ch, s, Math.max(-1, Math.min(1, q.u)));
+    if (ch === main)
+      for (const e of M.slackSpots) {
+        const d = Math.hypot(x - e.x, z - e.z);
+        d < e.r + e.fade && (v *= 1 - 0.88 * (1 - riverSmooth(e.r, e.r + e.fade, d)));
+      }
+    const p = riverAt(ch, s, tmp);
+    o.vx = p.tx * v * ch.flow;
+    o.vz = p.tz * v * ch.flow;
+    o.v = v;
+    return o;
+  }
+  // how deep the bed is, 0 (shallow) to 1 (deep): deep outside each bend, shallow inside it, deeper mid-channel
+  function depthSU(ch, s, u) {
+    if (ch !== main) return 0.35 + 0.25 * (1 - u * u);
+    const p = riverAt(main, s, tmp),
+      kn = Math.max(-1, Math.min(1, p.k * (p.w / 2) * 1.8));
+    let d = 0.42 + 0.38 * (1 - u * u) + 0.45 * (-kn * u) - 0.12 * (1 - Math.abs(kn));
+    for (const f of M.fences) {
+      // a riffle is a shallow stony bar across its run
+      const k = 1 - riverSmooth(4, 14, Math.abs(s - f.s));
+      d = d * (1 - 0.75 * k) + 0.05 * k;
+    }
+    return Math.max(0, Math.min(1, d));
+  }
+  function depth(x, z) {
+    const q = locate(x, z, loc);
+    if (q.out > 0) return 0;
+    if (q.pond && q.dp < q.pond.r) return 0.45 + 0.35 * (1 - (q.dp / q.pond.r) ** 2);
+    const u = Math.max(-1, Math.min(1, q.u));
+    return depthSU(q.ch, Math.max(0, Math.min(q.ch.L, q.s)), u) * riverSmooth(0, 1.5, shoreDist(x, z));
+  }
+  // in the water with `pad` metres to spare from every bank, and out of the white water
+  function isWater(x, z, pad = 0) {
+    if (shoreDist(x, z) < pad) return !1;
+    const q = locate(x, z, loc);
+    if (q.ch === main && !q.pond) {
+      if (q.s < RIVER.ends.keep || q.s > L - RIVER.ends.keep) return !1;
+      if (fenceAt(q.s, q.u, pad)) return !1;
+    }
+    return !0;
+  }
+  // the safe lane: the raft's middle kept `r` metres (its size, plus a metre for the lane) from every bank, off the
+  // last metres of each end and out of the white water; moves `pos` there and says how far it moved
+  function clamp(pos, r = RIVER.safe) {
+    let moved = 0;
+    for (let it = 0; it < 3; it++) {
+      const q = locate(pos.x, pos.z, loc);
+      let x = pos.x,
+        z = pos.z;
+      if (q.pond && q.dp > 1e-6) {
+        const lim = q.pond.r - r;
+        if (q.dp > lim && shoreDist(x, z) < r) {
+          x = q.pond.x + ((x - q.pond.x) / q.dp) * lim;
+          z = q.pond.z + ((z - q.pond.z) / q.dp) * lim;
+        }
+      } else {
+        const ch = q.ch;
+        let s = q.s,
+          u = q.u;
+        if (ch === main) s = Math.max(RIVER.ends.keep, Math.min(L - RIVER.ends.keep, s));
+        else s = Math.max(-2, Math.min(ch.L + 2, s));
+        const p = riverAt(ch, Math.max(0, Math.min(ch.L, s)), tmp),
+          lu = Math.max(0.02, 1 - r / (p.w * 0.5));
+        // a creek's mouth opens into the river and its head into its pond: there the lane is the wider water's
+        const open = ch !== main && (s < 3 || s > ch.L - 3);
+        open || (u = Math.max(-lu, Math.min(lu, u)));
+        let fenced = !1;
+        if (ch === main) {
+          const f = fenceAt(s, u, r);
+          if (f) {
+            // out of the white water by the nearest way: back up above it, down below it, or across to its side lane
+            const pu = (r * 2) / p.w,
+              ways = [
+                [Math.abs(s - (f.s0 - r)), f.s0 - r, u],
+                [Math.abs(s - (f.s1 + r)), f.s1 + r, u],
+              ];
+            f.u0 > -1 && ways.push([Math.abs(u - (f.u0 - pu)) * p.w * 0.5, s, f.u0 - pu]);
+            f.u1 < 1 && ways.push([Math.abs(u - (f.u1 + pu)) * p.w * 0.5, s, f.u1 + pu]);
+            // (beside the fence, the side lane is the way out unless backing up is clearly nearer)
+            for (const w of ways) w[1] === s && (w[0] -= 1.5);
+            ways.sort((a, b) => a[0] - b[0]);
+            (s = ways[0][1]), (u = ways[0][2]), (fenced = !0);
+          }
+        }
+        // only a raft outside the lane is moved (back to its edge); one inside it is left exactly where it is
+        if (fenced || s !== q.s || u !== q.u) {
+          const xz = riverXZ(ch, Math.max(0, Math.min(ch.L, s)), u, tmp2);
+          // outside a creek's ends the clamp leaves it to the wider water (the river, the pond)
+          if (!(ch !== main && (s < 0 || s > ch.L))) (x = xz.x), (z = xz.z);
+        }
+      }
+      if (Math.abs(x - pos.x) < 1e-6 && Math.abs(z - pos.z) < 1e-6) break;
+      moved += Math.hypot(x - pos.x, z - pos.z);
+      pos.x = x;
+      pos.z = z;
+    }
+    return moved;
+  }
+  // the camera looks at the point 20 m up the channel from the raft, no more than 60 degrees off north
+  function viewYaw(x, z) {
+    const q = locate(x, z, loc);
+    let ax, az;
+    if (q.ch === main && !q.pond) {
+      const a = riverAt(main, Math.max(0, Math.min(L, q.s - RIVER.camera.ahead)), tmp);
+      (ax = a.x), (az = a.z);
+    } else {
+      // up a creek or in its pond the camera looks back out along the creek to the river
+      const ch = q.ch,
+        a = riverAt(ch, Math.max(0, Math.min(ch.L, (q.pond ? ch.L : q.s) - RIVER.camera.ahead)), tmp);
+      (ax = a.x), (az = a.z);
+      return Math.atan2(-(ax - x), -(az - z));
+    }
+    let yaw = Math.atan2(-(ax - x), -(az - z));
+    const c = (RIVER.camera.clamp * Math.PI) / 180;
+    return Math.max(-c, Math.min(c, yaw));
+  }
+  // the nearest slack water to (x, z) that the raft can reach without crossing white water, preferring water downstream
+  const cand = [];
+  function slackTarget(x, z, o = {}) {
+    const here = locate(x, z, {});
+    cand.length = 0;
+    const pa = riverAt(main, Math.max(0, Math.min(L, riverNearest(main, x, z, {}).s)), {});
+    for (const p of M.slackCells) {
+      let cost = Math.hypot(p.x - x, p.z - z);
+      if (cost < 0.5) continue;
+      if (pa) {
+        // the drift carries the raft downstream as the nudge takes it across: slack water upstream of it, or more
+        // across than down, is dearer (the current is against it, or carries the raft past it)
+        const down = (p.x - x) * pa.tx + (p.z - z) * pa.tz,
+          across = Math.abs((p.x - x) * pa.nx + (p.z - z) * pa.nz);
+        cost += down < 0 ? -down * 3 : Math.max(0, across - down) * 1.5;
+      }
+      cand.push([cost, p]);
+    }
+    cand.sort((a, b) => a[0] - b[0]);
+    for (let i = 0; i < Math.min(cand.length, 24); i++) {
+      const p = cand[i][1];
+      if (crossesFence(x, z, p.x, p.z)) continue;
+      o.x = p.x;
+      o.z = p.z;
+      o.d = Math.hypot(p.x - x, p.z - z);
+      return o;
+    }
+    return null;
+  }
+  function crossesFence(x0, z0, x1, z1) {
+    const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 1.5);
+    for (let i = 1; i <= n; i++) {
+      const t = i / n,
+        q = riverNearest(main, x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, near);
+      if (fenceAt(q.s, q.u, 2)) return !0;
+    }
+    return !1;
+  }
+  return {
+    locate,
+    shoreDist,
+    fenceAt,
+    speed,
+    flow,
+    depthSU,
+    depth,
+    isWater,
+    clamp,
+    viewYaw,
+    slackTarget,
+    crossesFence,
+  };
+}
+// The slack water the nudge looks for: points of the safe lane where the current is slack, kept off white water.
+function riverSlackCells(M) {
+  const out = [];
+  for (const ch of M.channels) {
+    const step = 2;
+    for (
+      let s = ch === M.main ? RIVER.ends.keep : 0;
+      s <= (ch === M.main ? M.L - RIVER.ends.keep : ch.L);
+      s += step
+    ) {
+      const p = riverAt(ch, s, {}),
+        lu = 1 - RIVER.safe / (p.w * 0.5);
+      if (lu <= 0) continue;
+      for (let u = -lu; u <= lu + 1e-6; u += Math.max(0.08, lu / 6)) {
+        const xz = riverXZ(ch, s, u, {});
+        if (ch === M.main && M.fenceAt(s, u, 3)) continue;
+        // (out of the bank's push, where a resting raft is left alone; a creek's slack well inside it, not at its mouth)
+        if (M.shoreDist(xz.x, xz.z) < 1.6 + RIVER.bank + 0.1 || (ch !== M.main && s < 10)) continue;
+        const f = M.flow(xz.x, xz.z, {});
+        f.v <= RIVER.slack && out.push({ x: xz.x, z: xz.z, s: ch === M.main ? s : -1, ch });
+      }
+    }
+  }
+  for (const p of M.ponds) out.push({ x: p.x, z: p.z, s: -1, ch: p.creek });
+  M.slackCells = out;
+  return out;
+}
+
+// ---- the design's validator (river-design.md, step 7) ------------------------------------------------------------
+// The safe lane is the water less the raft's size and a metre each side. It must be one connected piece reaching the
+// start, both docks and every place; no water may flow hard into a fence (the raft is never carried into white water:
+// the water above it is slack); and every dock has room. Also the design's own limits: the strip, the points, the
+// widths, the turn, the bends, the lanes' speed, the side lanes, the places' size, gaps and slack water, the ends.
+function riverValidate(M) {
+  const problems = [],
+    note = (ok, what) => (ok || problems.push(what), ok),
+    def = M.def,
+    main = M.main,
+    L = M.L,
+    stats = {};
+  // the strip and the line
+  note(
+    def.spine.length >= RIVER.points[0] && def.spine.length <= RIVER.points[1],
+    `the line has ${def.spine.length} points`,
+  );
+  let turn = 0,
+    tight = Infinity,
+    inStrip = !0;
+  for (const p of main.S) {
+    Math.abs(p.x) + p.w / 2 > RIVER.strip.halfW + 1e-6 && (inStrip = !1);
+    Math.abs(p.z) > RIVER.strip.halfL + 1e-6 && (inStrip = !1);
+    const R = Math.abs(p.k) > 1e-9 ? 1 / Math.abs(p.k) : Infinity,
+      need = RIVER.bend.k * (p.w / 2) + RIVER.bend.add;
+    tight = Math.min(tight, R / need);
+  }
+  // (the turn off the strip's line: the flow's direction against +z, the line downstream)
+  for (const p of main.S) turn = Math.max(turn, (Math.acos(Math.max(-1, Math.min(1, p.tz))) * 180) / Math.PI);
+  stats.turn = Math.round(turn);
+  stats.bend = Math.round(tight * 100) / 100;
+  note(inStrip, "the water leaves the strip");
+  note(turn <= RIVER.maxTurn, `a stretch turns ${turn.toFixed(0)} degrees off the strip's line`);
+  note(tight >= 1, `a bend is tighter than 1.5 x the half-width + 3 m (${tight.toFixed(2)} of it)`);
+  note(main.wmin >= RIVER.widths[0] && main.wmax <= RIVER.widths[1], `widths ${main.wmin}-${main.wmax}`);
+  stats.length = Math.round(L);
+  stats.widths = [Math.round(main.wmin), Math.round(main.wmax)];
+  // the lanes' speed: nowhere in the safe lane does the water outside white water run faster than 1.2 m/s
+  let vmax = 0,
+    vmid = [Infinity, 0];
+  for (let s = 0; s <= L; s += 1) {
+    const p = riverAt(main, s, {}),
+      lu = 1 - RIVER.safe / (p.w * 0.5);
+    for (let u = -lu; u <= lu; u += lu / 8) {
+      if (M.fenceAt(s, u, 0.5)) continue;
+      const xz = riverXZ(main, s, u, {}),
+        v = M.flow(xz.x, xz.z, {}).v;
+      vmax = Math.max(vmax, v);
+    }
+    if (Math.min(s, L - s) > RIVER.ends.fade[1] && !M.fenceAt(s, 0, 12)) {
+      const v = M.flow(p.x, p.z, {}).v;
+      (vmid[0] = Math.min(vmid[0], v)), (vmid[1] = Math.max(vmid[1], v));
+    }
+  }
+  stats.laneMax = Math.round(vmax * 100) / 100;
+  stats.runs = vmid.map((v) => Math.round(v * 100) / 100);
+  note(vmax <= RIVER.lane.max + 1e-6, `a sailing lane runs ${vmax.toFixed(2)} m/s`);
+  // white water: each fence leaves a side lane at least 5.2 m wide, and the water above it is slack
+  stats.sideLanes = [];
+  for (const f of M.fences) {
+    const p = riverAt(main, f.s, {}),
+      lane = f.u0 > -1 ? (f.u0 + 1) * p.w * 0.5 : (1 - f.u1) * p.w * 0.5;
+    stats.sideLanes.push(Math.round(lane * 10) / 10);
+    note(lane >= RIVER.sideLane - 1e-6, `${f.name}'s side lane is ${lane.toFixed(1)} m`);
+    // no water flows hard into a fence: just above it, inside its span, the current is slack
+    let hard = 0;
+    for (let u = f.u0 + 0.05; u < f.u1 - 0.05; u += 0.05) {
+      if (u < -1 || u > 1) continue;
+      const xz = riverXZ(main, f.s0 - 2.5, u, {});
+      hard = Math.max(hard, M.flow(xz.x, xz.z, {}).v);
+    }
+    note(hard <= RIVER.slack + 1e-6, `water runs ${hard.toFixed(2)} m/s into ${f.name}`);
+  }
+  // the ends are dead water
+  for (const s of [RIVER.ends.dead - 8, L - RIVER.ends.dead + 8]) {
+    const p = riverAt(main, s, {}),
+      v = M.flow(p.x, p.z, {}).v;
+    note(
+      v <= RIVER.slack,
+      `the water ${Math.round(Math.min(s, L - s))} m from an end runs ${v.toFixed(2)} m/s`,
+    );
+  }
+  // places: 5 to 8 m across, 35 to 50 m apart along the river, each in slack water and none in white water
+  const onRiver = M.places.filter((p) => !p.pond).sort((a, b) => a.s - b.s);
+  stats.placeGaps = [];
+  for (let i = 1; i < onRiver.length; i++) {
+    const g = onRiver[i].s - onRiver[i - 1].s;
+    stats.placeGaps.push(Math.round(g));
+    note(
+      g >= RIVER.places.gap[0] && g <= RIVER.places.gap[1],
+      `places ${onRiver[i - 1].name} and ${onRiver[i].name} are ${g.toFixed(0)} m apart`,
+    );
+  }
+  stats.placeFlow = {};
+  for (const pl of M.places) {
+    note(
+      pl.size >= RIVER.places.size[0] && pl.size <= RIVER.places.size[1],
+      `${pl.name} is ${pl.size} m across`,
+    );
+    const v = M.flow(pl.x, pl.z, {}).v;
+    stats.placeFlow[pl.id] = Math.round(v * 100) / 100;
+    note(v <= RIVER.slack, `${pl.name} sits in water running ${v.toFixed(2)} m/s`);
+    pl.pond || note(!M.fenceAt(pl.s, pl.u, pl.r), `${pl.name} sits in white water`);
+  }
+  for (const p of M.ponds) note(p.r * 2 >= RIVER.creek.pond, `a pond is ${p.r * 2} m across`);
+  for (const c of M.creeks) note(c.wmin >= RIVER.creek.width, `a creek is ${c.wmin} m wide`);
+  // the safe lane, rasterised on a 1 m grid: one connected piece reaching the start, both docks and every place
+  const cell = 0.5,
+    x0 = -RIVER.strip.halfW,
+    z0 = -RIVER.strip.halfL,
+    nx = (RIVER.strip.halfW * 2) / cell,
+    nz = (RIVER.strip.halfL * 2) / cell,
+    lane = new Uint8Array(nx * nz),
+    lab = new Int32Array(nx * nz).fill(-1),
+    pt = {};
+  let laneCells = 0;
+  for (let j = 0; j < nz; j++)
+    for (let i = 0; i < nx; i++) {
+      const x = x0 + (i + 0.5) * cell,
+        z = z0 + (j + 0.5) * cell;
+      if (
+        M.isWater(x, z, RIVER.safe) &&
+        !M.dockPosts.some((o) => Math.hypot(x - o.x, z - o.z) < o.r + RIVER.safe)
+      ) {
+        // and the raft's own clamp leaves it there (the lane is where the raft may rest)
+        (pt.x = x), (pt.z = z);
+        if (M.clamp(pt) < 0.25) (lane[j * nx + i] = 1), (laneCells += cell * cell);
+      }
+    }
+  let pieces = 0,
+    sizes = [];
+  for (let k = 0; k < lane.length; k++) {
+    if (!lane[k] || lab[k] >= 0) continue;
+    const stack = [k];
+    lab[k] = pieces;
+    let n = 0;
+    while (stack.length) {
+      const c = stack.pop(),
+        ci = c % nx,
+        cj = (c - ci) / nx;
+      n++;
+      for (const [di, dj] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        const a = ci + di,
+          b = cj + dj;
+        if (a < 0 || b < 0 || a >= nx || b >= nz) continue;
+        const q = b * nx + a;
+        lane[q] && lab[q] < 0 && ((lab[q] = pieces), stack.push(q));
+      }
+    }
+    sizes.push(n * cell * cell);
+    pieces++;
+  }
+  stats.laneCells = laneCells;
+  stats.lanePieces = pieces;
+  note(pieces === 1, `the safe lane is in ${pieces} pieces (${sizes.join(", ")} m2)`);
+  // reaching a spot: a lane cell of the main piece within its reach (a place's own water, a dock's end, the start)
+  const big = sizes.indexOf(Math.max(...sizes)),
+    reaches = (x, z, r) => {
+      for (let j = Math.floor((z - r - z0) / cell); j <= Math.ceil((z + r - z0) / cell); j++)
+        for (let i = Math.floor((x - r - x0) / cell); i <= Math.ceil((x + r - x0) / cell); i++) {
+          if (i < 0 || j < 0 || i >= nx || j >= nz) continue;
+          const cx = x0 + (i + 0.5) * cell,
+            cz = z0 + (j + 0.5) * cell;
+          if (Math.hypot(cx - x, cz - z) <= r && lab[j * nx + i] === big) return !0;
+        }
+      return !1;
+    };
+  note(reaches(M.start.x, M.start.z, 1), "the safe lane does not reach the start");
+  for (const pl of M.places) note(reaches(pl.x, pl.z, pl.r), `the safe lane does not reach ${pl.name}`);
+  // every dock has room: a raft's berth beside its end, in the lane
+  stats.docks = [];
+  for (const d of M.docks) {
+    const p = riverAt(main, d.s, {}),
+      // a berth for the raft: off the jetty's end, or alongside its outer half above or below it
+      gap = RIVER.safe + 0.6,
+      berths = [
+        riverXZ(main, d.s, d.u - d.side * (gap / (p.w * 0.5)), {}),
+        riverXZ(main, d.s - gap, d.u + d.side * (1.5 / (p.w * 0.5)), {}),
+        riverXZ(main, d.s + gap, d.u + d.side * (1.5 / (p.w * 0.5)), {}),
+      ],
+      ok = berths.some((b) => reaches(b.x, b.z, 1));
+    stats.docks.push(ok);
+    note(ok, `${d.name} has no room for the raft`);
+  }
+  return { ok: problems.length === 0, problems, stats };
+}
+
+// ---- the raft on moving water (river-design.md, "The raft on moving water"), the river's share of the raft's code ----
+// The player's controller calls this each step with the raft's state and gets back what the river does to it: the
+// current's velocity to add (cx, cz), a scale on the raft's own sailing (ends), the bank's soft push (the raft's own
+// velocity loses what heads into the bank; pushX, pushZ is added) and, drifting, the heading to turn toward.
+// `st` is the raft's river state, kept by the player: idle time, time in fast water, the nudge and the current's
+// velocity now (eased, so the raft never jerks as it changes from sailing to drifting or to holding).
+function riverRaftState() {
+  return {
+    idle: 0,
+    fast: 0,
+    nudge: null,
+    nudgeT: 0,
+    cx: 0,
+    cz: 0,
+    mode: "idle",
+    held: !1,
+    flow: null,
+    shore: 99,
+    s: 0,
+  };
+}
+var RIVER_FLOW = {},
+  RIVER_NUDGE = {},
+  RIVER_BANK = { nx: 0, nz: 0 };
+function riverRaftStep(M, st, { x, z, inputX = 0, inputZ = 0, busy = !1, dt = 0, radius = 1.6 }) {
+  const out =
+      st.out ||
+      (st.out = {
+        cx: 0,
+        cz: 0,
+        sailK: 1,
+        pushX: 0,
+        pushZ: 0,
+        bankX: 0,
+        bankZ: 0,
+        bankK: 0,
+        turnTo: null,
+        turnRate: 0,
+      }),
+    sailing = Math.hypot(inputX, inputZ) > 0.15,
+    f = M.flow(x, z, RIVER_FLOW);
+  st.flow = f.v;
+  st.s = f.s;
+  // fishing holds the raft still: the Wick has dropped a stone over the side (held), and the current does nothing
+  st.held = busy;
+  sailing || busy ? (st.idle = 0) : (st.idle += dt);
+  let tx = 0,
+    tz = 0;
+  if (busy) (st.mode = "held"), (st.fast = 0), (st.nudge = null);
+  else if (sailing)
+    (st.mode = "sailing"),
+      (tx = f.vx * RIVER.sail.share),
+      (tz = f.vz * RIVER.sail.share),
+      (st.fast = 0),
+      (st.nudge = null);
+  else if (st.idle < RIVER.drift.idle)
+    (st.mode = "easing"), (tx = f.vx * RIVER.sail.share), (tz = f.vz * RIVER.sail.share);
+  else {
+    // drifting: half the local flow, never more than 0.8 m/s; in fast water for 2 s, a nudge toward the nearest slack
+    st.mode = "drift";
+    (tx = f.vx * RIVER.drift.share), (tz = f.vz * RIVER.drift.share);
+    f.v >= RIVER.fast ? (st.fast += dt) : f.v <= RIVER.slack && ((st.fast = 0), (st.nudge = null));
+    if (st.fast >= RIVER.drift.fastFor || st.nudge) {
+      if ((st.nudgeT -= dt) <= 0 || !st.nudge) {
+        st.nudgeT = 0.5;
+        const t = M.slackTarget(x, z, RIVER_NUDGE);
+        st.nudge = t ? { x: t.x, z: t.z } : null;
+      }
+      if (st.nudge) {
+        const dx = st.nudge.x - x,
+          dz = st.nudge.z - z,
+          d = Math.hypot(dx, dz);
+        if (d > 0.3) {
+          const k = (RIVER.drift.nudge * Math.min(1, d / 0.8)) / d;
+          (tx += dx * k), (tz += dz * k);
+        } else st.nudge = null;
+      }
+    }
+    const m = Math.hypot(tx, tz);
+    m > RIVER.drift.max && ((tx *= RIVER.drift.max / m), (tz *= RIVER.drift.max / m));
+  }
+  const ease = 1 - Math.exp(-2.5 * dt);
+  st.cx += (tx - st.cx) * ease;
+  st.cz += (tz - st.cz) * ease;
+  busy && ((st.cx = 0), (st.cz = 0));
+  out.cx = st.cx;
+  out.cz = st.cz;
+  // the ends: sailing toward the nearer end inside its last 15 m, the raft goes at 40%
+  out.sailK = 1;
+  if (f.ch === M.main && !f.pond && sailing) {
+    const endD = Math.min(f.s, M.L - f.s),
+      p = riverAt(M.main, Math.max(0, Math.min(M.L, f.s)), RIVER_TMP),
+      toward = (inputX * p.tx + inputZ * p.tz) * (f.s < M.L / 2 ? -1 : 1);
+    endD < RIVER.ends.slow && toward > 0 && (out.sailK = RIVER.ends.slowK);
+  }
+  // the bank: within 2.5 m of it (the raft's edge), a soft push away, and what heads into it is taken off the raft's
+  // own velocity, so it turns to slide along the bank and never bounces
+  const sd = M.shoreDist(x, z, RIVER_BANK),
+    gap = sd - radius;
+  st.shore = sd;
+  out.pushX = out.pushZ = out.bankK = 0;
+  const beside = f.ch === M.main && !f.pond && M.fences.some((e) => f.s > e.s0 - 3 && f.s < e.s1 + 3);
+  if (gap < RIVER.bank && !beside) {
+    const k = 1 - Math.max(0, gap - (RIVER.safe - radius)) / (RIVER.bank - (RIVER.safe - radius));
+    out.bankX = RIVER_BANK.nx;
+    out.bankZ = RIVER_BANK.nz;
+    out.bankK = Math.max(0, Math.min(1, k));
+    out.pushX = out.bankX * 0.6 * out.bankK * out.bankK;
+    out.pushZ = out.bankZ * 0.6 * out.bankK * out.bankK;
+  }
+  // against white water's head or tail, the raft is turned across toward its side lane, never into the white water
+  out.laneX = out.laneZ = 0;
+  if (f.ch === M.main && !f.pond)
+    for (const e of M.fences) {
+      const s = f.s,
+        r = RIVER.safe + 1.2;
+      if (!((s > e.s0 - r - 1 && s < e.s0) || (s > e.s1 && s < e.s1 + r + 1)) || f.u <= e.u0 || f.u >= e.u1)
+        continue;
+      const p = riverAt(M.main, s, RIVER_TMP),
+        k = (sailing ? 0.9 : 0.35) * riverSmooth(r + 1, r - 0.6, s < e.s0 ? e.s0 - s : s - e.s1);
+      (out.laneX = p.nx * e.lane * k), (out.laneZ = p.nz * e.lane * k);
+    }
+  // drifting, the raft turns slowly with the current
+  out.turnTo = null;
+  if (st.mode === "drift") {
+    const vx = st.cx + out.pushX,
+      vz = st.cz + out.pushZ;
+    Math.hypot(vx, vz) > 0.05 && ((out.turnTo = Math.atan2(-vx, -vz)), (out.turnRate = RIVER.drift.turn));
+  }
+  return out;
+}
+
+// The Flourwater's strip, exactly as drawn (flourwater-strip.svg, from the plan's strip): 9 points and their widths, in
+// the design's ground (x east, z north, the old mill weir at the top); its three riffles, each leaving a calm lane 6 m
+// wide on the inside of its bend (the rule is at least 5.2 m); its five places; both docks on the inner banks; the
+// footbridge and its gauge stone; Alder's blind creek and pond. Its current: up to 0.7 m/s in the runs, fastest
+// where it narrows.
+var FLOURWATER_STRIP = Object.freeze({
+  id: "flourwater_strip",
+  name: "The Flourwater: the river test strip",
+  spine: [
+    [6, 132],
+    [16, 100],
+    [4, 64],
+    [-14, 30],
+    [-18, -6],
+    [-2, -42],
+    [14, -76],
+    [8, -108],
+    [0, -132],
+  ],
+  widths: [24, 26, 22, 26, 28, 24, 26, 22, 20],
+  vmax: 0.8,
+  p: 1.2,
+  riffles: [
+    { id: "bends_riffle", name: "the Bends Riffle", at: 0.27, len: 8, laneW: 6, lane: "in" },
+    { id: "bridge_riffle", name: "the Bridge Riffle", at: 0.43, len: 8, laneW: 6, lane: "in" },
+    { id: "root_riffle", name: "the Root Riffle", at: 0.59, len: 8, laneW: 6, lane: "in" },
+  ],
+  places: [
+    { id: "weir_pool", name: "the Weir Pool", kind: "night", at: 0.16, u: 0.62, size: 7 },
+    { id: "flower_bends", name: "the Flower Bends", kind: "day", at: 0.31, side: "in", m: 0.5, size: 7 },
+    { id: "footbridge", name: "the Footbridge", kind: "old", at: 0.47, side: "in", m: 0.5, size: 7 },
+    { id: "root_pool", name: "the Root Pool", kind: "crown", at: 0.63, side: "out", m: 0.55, size: 7 },
+    { id: "alders_backwater", name: "Alder's Backwater", kind: "hidden", pond: "alders_creek", size: 7 },
+  ],
+  docks: [
+    // (a landing stage at the bank, as drawn: a longer jetty there would close the Bridge Riffle's side lane)
+    { id: "bridge_dock", name: "the dock by the footbridge", at: 0.45, reach: 0.9 },
+    { id: "lower_dock", name: "the lower dock", at: 0.86 },
+  ],
+  creeks: [{ id: "alders_creek", from: 0.76, side: "out", out: 28, back: 6, width: 11, pond: 18 }],
+  bridge: { at: 0.47, over: 4 },
+  // the old mill weir at the top: its sill across the river, the water above it standing 1.1 m higher
+  weir: { s: 1.5, h: 1.1 },
+  gauge: { at: 0.48, u: -1, out: 6 },
+  // the meadow above the footbridge, the cedar wood below it
+  meadowTo: 0.47,
+});
+
+// ---- a river's scene: the ground, the water's own pieces and the plants, built for the world in place of a lake's ----
+// The river's world (river-design.md, "What it costs": a lush river's world fits in 72 draw calls on high, 58 on
+// medium, 48 on low). One ground mesh makes the banks and the bed; the meadow's grass and flowers, the reeds and the
+// ferns are one mesh; the trees, the stones, the stonework and the wood are one mesh each. The current's small
+// things, the fireflies, the riffles' foam, the weir's fall, the mist, the places' rings and the float's wake are
+// each one more. Nothing here is built for a lake.
+var RIVER_KIND = Object.freeze({
+  day: 0xe8c27a,
+  old: 0xd8956a,
+  night: 0xb6a8f0,
+  crown: 0xf3dc8c,
+  hidden: 0xcfcfcf,
+});
+var RIVER_COL = Object.freeze({
+  bed: 0x8a7a58,
+  bedDeep: 0x34443e,
+  mud: 0x5a4632,
+  pebble: 0x857a68,
+  sand: 0xb49a68,
+  meadow: 0x8e9640,
+  meadowGold: 0xb89e48,
+  meadowDry: 0xa88e56,
+  forest: 0x2e4a3a,
+  forestMoss: 0x456238,
+  forestDark: 0x243a32,
+  path: 0xc4a672,
+  stone: 0x8c8a82,
+  stoneDark: 0x5e5c58,
+  moss: 0x5a7836,
+  wood: 0x7a5a3c,
+  woodDark: 0x4c3828,
+  bark: 0x4e3e30,
+  cedarBark: 0x5c4032,
+  leaf: 0x8a9a3c,
+  leaf2: 0xa6a24a,
+  cedar: 0x2a4e44,
+  cedar2: 0x3a6250,
+  grass: 0x8c9a3a,
+  grassTip: 0xd0b45a,
+  fern: 0x3a5e36,
+  fernTip: 0x6a8a44,
+});
+var RIVER_LOC = {};
+// The ground's height at (x, z) and its colour: the bed under the water (deep outside each bend), soft banks of mud,
+// pebble and sand, the meadow's rolling gold-green above the footbridge and the cedar wood's dark moss below it, a sandy
+// path down the meadow to the bridge, and the water above the weir standing higher.
+function riverGround(M, x, z, o = {}) {
+  const sd = M.shoreDist(x, z),
+    q = M.locate(x, z, RIVER_LOC),
+    nm = riverNearest(M.main, x, z, {}),
+    // the meadow above the footbridge, the cedar wood below it; at the bridge the meadow comes down the west bank and
+    // the cedars close in on the east (the concept picture), so the line between them runs down and across the river
+    west = riverSmooth(12, -12, x - riverAt(M.main, Math.max(0, Math.min(M.L, nm.s)), RIVER_TMP).x),
+    edge = M.meadowZ - 22 + 50 * west,
+    meadow = riverSmooth(edge + 12, edge - 12, z),
+    lift = M.weir ? M.weir.h * riverSmooth(M.weir.s + 0.8, M.weir.s - 0.8, nm.s) : 0,
+    n1 = Sg(x * 0.06 + 3.1, 0.7, z * 0.06 - 1.3, 2),
+    n2 = Sg(x * 0.021 - 7.7, 2.1, z * 0.021 + 5.3, 2);
+  let y, c;
+  if (sd >= 0) {
+    const d = M.depth(x, z);
+    y = -(0.25 + 2.3 * d) * (1 - Math.exp(-sd / 1.1));
+    c = Jn(Xo(RIVER_COL.bed), Xo(RIVER_COL.bedDeep), Math.min(1, d * 1.2));
+    c = Jn(c, Xo(RIVER_COL.pebble), (1 - riverSmooth(0, 2, sd)) * 0.6);
+  } else {
+    const e = -sd,
+      p = riverAt(M.main, Math.max(0, Math.min(M.L, nm.s)), {}),
+      kn = Math.max(-1, Math.min(1, p.k * (p.w / 2) * 1.8)),
+      outer = q.ch === M.main ? Math.max(0, Math.min(1, -kn * Math.sign(nm.u))) : 0.3,
+      bankH = 0.5 + 0.35 * (1 - meadow) + 0.5 * outer,
+      hills = (meadow * (2.6 * n2 + 0.2) + (1 - meadow) * (1.2 * n2 + 0.3)) * riverSmooth(2, 18, e),
+      far =
+        riverSmooth(85, 200, Math.abs(x)) * (6 + 5 * n1) + riverSmooth(175, 300, Math.abs(z)) * (4 + 4 * n2);
+    y =
+      bankH * (1 - Math.exp(-e / 1.3)) +
+      hills +
+      far * riverSmooth(10, 30, e) +
+      (n1 - 0.5) * 0.25 * riverSmooth(1, 6, e);
+    const grassC = Jn(
+        Jn(Xo(RIVER_COL.meadow), Xo(RIVER_COL.meadowGold), riverSmooth(0.35, 0.7, n1)),
+        Xo(RIVER_COL.meadowDry),
+        riverSmooth(0.6, 0.85, n2) * 0.5,
+      ),
+      woodC = Jn(
+        Jn(Xo(RIVER_COL.forest), Xo(RIVER_COL.forestMoss), riverSmooth(0.4, 0.75, n1)),
+        Xo(RIVER_COL.forestDark),
+        riverSmooth(0.55, 0.8, n2) * 0.6,
+      ),
+      land = Jn(woodC, grassC, meadow),
+      bank = Jn(
+        Jn(Xo(RIVER_COL.mud), Xo(RIVER_COL.pebble), n1),
+        Xo(RIVER_COL.sand),
+        (1 - outer) * 0.5 * meadow,
+      );
+    c = Jn(bank, land, riverSmooth(0.6, 2.6 + 1.5 * (1 - outer), e));
+    // the sandy path down the meadow's west bank to the footbridge's foot
+    if (M.bridge && meadow > 0.2 && x < p.x && nm.s < M.bridge.s + 2 && nm.s > 18) {
+      const k = 1 - riverSmooth(0.5, 1.1, Math.abs(e - 8.6 - 1.2 * Math.sin(nm.s * 0.05)));
+      k > 0 && (c = Jn(c, Xo(RIVER_COL.path), k * meadow * riverSmooth(18, 30, nm.s)));
+    }
+  }
+  o.y = y + lift;
+  o.c = c;
+  o.sd = sd;
+  o.meadow = meadow;
+  o.s = nm.s;
+  return o;
+}
+// The ground mesh over the strip and round it: closer rows and columns near the river, wider ones far off.
+function riverTerrainGeo(M, tier) {
+  const k = tier === "low" ? 2 : tier === "medium" ? 1.45 : 1,
+    axis = (lim, near, mid, nearStep, midStep, farStep) => {
+      const v = [];
+      for (let a = -lim; a <= lim + 1e-6; ) {
+        v.push(a);
+        const m = Math.abs(a + 0.01);
+        a += m < near ? nearStep : m < mid ? midStep : farStep;
+      }
+      return v;
+    },
+    xs = axis(260, 46, 80, 1.5 * k, 3 * k, 12 * k),
+    zs = axis(330, 158, 182, 1.6 * k, 4 * k, 14 * k),
+    nx = xs.length,
+    nz = zs.length,
+    pos = new Float32Array(nx * nz * 3),
+    col = new Float32Array(nx * nz * 3),
+    o = {};
+  for (let j = 0; j < nz; j++)
+    for (let i = 0; i < nx; i++) {
+      riverGround(M, xs[i], zs[j], o);
+      const v = (j * nx + i) * 3;
+      (pos[v] = xs[i]), (pos[v + 1] = o.y), (pos[v + 2] = zs[j]);
+      (col[v] = o.c[0]), (col[v + 1] = o.c[1]), (col[v + 2] = o.c[2]);
+    }
+  const idx = [];
+  for (let j = 0; j < nz - 1; j++)
+    for (let i = 0; i < nx - 1; i++) {
+      const a = j * nx + i,
+        b = a + 1,
+        c = a + nx,
+        d = c + 1;
+      // the far rows under the water are never seen: they are left out
+      const under =
+        pos[a * 3 + 1] < -0.6 && pos[b * 3 + 1] < -0.6 && pos[c * 3 + 1] < -0.6 && pos[d * 3 + 1] < -0.6;
+      if (under) continue;
+      (i + j) % 2 ? idx.push(a, c, b, b, c, d) : idx.push(a, c, d, a, d, b);
+    }
+  const g = new lo();
+  g.setAttribute("position", new Kn(pos, 3)), g.setAttribute("color", new Kn(col, 3)), g.setIndex(idx);
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  return g;
+}
+// A rounded, faceted canopy: a few low-poly blobs (the stones' own faceted ball) in the leaf's greens.
+function riverTreeParts(out, rnd, x, y, z, kind, lod) {
+  const cedar = kind === "cedar",
+    h = cedar ? rnd.range(9, 14) : rnd.range(5, 7.5),
+    lean = rnd.range(-0.06, 0.06),
+    yaw = rnd() * Math.PI * 2,
+    tr = cedar ? rnd.range(0.34, 0.5) : rnd.range(0.22, 0.32),
+    bark = Xo(cedar ? RIVER_COL.cedarBark : RIVER_COL.bark),
+    moss = Xo(RIVER_COL.moss),
+    trunk = new Xn(tr * 0.7, tr, cedar ? h * 0.82 : h * 0.62, cedar ? 6 : 5, 2, !0);
+  trunk.translate(0, (cedar ? h * 0.82 : h * 0.62) / 2, 0);
+  out.push(
+    Gn(trunk, {
+      matrix: co(x, y - 0.15, z, lean, yaw, lean * 0.6),
+      colorFn: (_x, py) => Jn(moss, bark, riverSmooth(0.3, 2.2, py - y)),
+    }),
+  );
+  // the meadow's trees fork into two or three rounded crowns; the cedars carry theirs high, in stacked rounds
+  const crowns = cedar ? 4 + ((rnd() * 2) | 0) : 2 + ((rnd() * 2) | 0),
+    leafA = Xo(cedar ? RIVER_COL.cedar : RIVER_COL.leaf),
+    leafB = Xo(cedar ? RIVER_COL.cedar2 : RIVER_COL.leaf2);
+  for (let c = 0; c < crowns; c++) {
+    const r = cedar ? rnd.range(1.9, 2.5) * (1 - c * 0.2) : rnd.range(1.4, 2.2),
+      a = rnd() * Math.PI * 2,
+      off = cedar ? rnd.range(0.1, 0.5) * (1 - c * 0.2) : rnd.range(0.6, 1.4),
+      cy = cedar ? h * (0.5 + 0.14 * c) : h * rnd.range(0.66, 0.86),
+      blob = Gd(rnd, { r, h: r * (cedar ? 0.9 : 0.82), detail: lod, rough: 0.22, flare: 0.1, squash: 0.75 }),
+      tint = rnd.range(0.85, 1.12);
+    out.push(
+      Gn(blob, {
+        matrix: co(x + Math.cos(a) * off + lean * cy, y + cy, z + Math.sin(a) * off, 0, rnd() * 6, 0),
+        colorFn: (_x, _y, _z, _nx, ny) =>
+          ko(Jn(leafA, leafB, riverSmooth(-0.2, 0.8, ny)), tint * (0.82 + 0.18 * Math.max(0, ny))),
+      }),
+    );
+  }
+  return h;
+}
+// A big stylised wildflower on a tall stem: five or six petals round a yellow heart, its face tipped to the light.
+function riverFlower(sh, rnd, x, y, z) {
+  const h = rnd.range(0.7, 1.25),
+    petals = [0xc4cfe6, 0xb4584c, 0xe8e2d2, 0x8c76b6, 0xd88a74][(rnd() * 5) | 0],
+    pc = Xo(petals),
+    heart = Xo(0xe0bc4c),
+    stem = Xo(0x5a7432),
+    lean = rnd() * Math.PI * 2;
+  const s0 = sh.pos.length;
+  gwBlade(sh, x, z, h, 0.05, 0.1, lean, 1, (t) => ko(stem, 0.8 + 0.4 * t));
+  riverLift(sh, s0, y + 0.02);
+  const cx = x + Math.cos(lean) * 0.1 * h,
+    cz = z + Math.sin(lean) * 0.1 * h,
+    cy = y + h - 0.1,
+    n = 5 + ((rnd() * 2) | 0),
+    r = rnd.range(0.26, 0.42),
+    tilt = 0.5,
+    b0 = sh.pos.length / 3;
+  sh.pos.push(cx, cy + 0.02, cz), sh.nor.push(0, 1, 0), sh.col.push(heart);
+  for (let i = 0; i < n * 2; i++) {
+    const a = (i / (n * 2)) * Math.PI * 2,
+      rr = i % 2 ? r : r * 0.35,
+      px = cx + Math.cos(a) * rr,
+      pz = cz + Math.sin(a) * rr;
+    sh.pos.push(px, cy + Math.cos(a - lean) * rr * tilt, pz),
+      sh.nor.push(0, 1, 0),
+      sh.col.push(i % 2 ? pc : Jn(pc, heart, 0.4));
+  }
+  for (let i = 0; i < n * 2; i++) sh.idx.push(b0, b0 + 1 + i, b0 + 1 + ((i + 1) % (n * 2)));
+}
+// gwBlade stands a blade on the water's line: lift the vertices it just added onto their ground
+function riverLift(sh, from, dy) {
+  for (let k = from + 1; k < sh.pos.length; k += 3) sh.pos[k] += dy;
+}
+// The sway of the long grass and the flowers (in the meadow's wind; the reeds and ferns barely stir).
+function riverSway(mat, u) {
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    prev?.call(mat, sh, r);
+    sh.uniforms.uRiverT = u;
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform float uRiverT;")
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+{ float h = max(position.y - 0.05, 0.0); vec4 wp = modelMatrix * vec4(position, 1.0);
+  float sw = sin(uRiverT * 1.6 + wp.x * 0.21 + wp.z * 0.13) + 0.45 * sin(uRiverT * 2.7 + wp.z * 0.37);
+  transformed.x += sw * 0.07 * h * h; transformed.z += sw * 0.04 * h * h; }`,
+      );
+  };
+  const key = mat.customProgramCacheKey?.bind(mat);
+  mat.customProgramCacheKey = () => `${key ? key() : ""}|riverSway`;
+  return mat;
+}
+// The flowing water's map for the water's shader (GW_RIVER): over the strip and round it, the current's velocity
+// (rg, plus or minus 2 m/s), the white water (b) and the distance to the bank (a, from 4 m on land to 12 m out).
+function riverFlowTexture(M) {
+  const W = 128,
+    H = 320,
+    box = { x0: -70, z0: -175, w: 140, h: 350 },
+    data = new Uint8Array(W * H * 4),
+    f = {},
+    q = {};
+  for (let j = 0; j < H; j++)
+    for (let i = 0; i < W; i++) {
+      const x = box.x0 + ((i + 0.5) / W) * box.w,
+        z = box.z0 + ((j + 0.5) / H) * box.h,
+        sd = M.shoreDist(x, z),
+        k = (j * W + i) * 4;
+      let vx = 0,
+        vz = 0,
+        white = 0;
+      if (sd > -1) {
+        M.flow(x, z, f);
+        // the water beyond the strip's ends goes on running as at the ends (above the weir it runs to the fall)
+        M.locate(x, z, q);
+        if (q.ch === M.main && !q.pond) {
+          const fe = M.fenceAt(q.s, q.u, 0);
+          if (fe) {
+            const edge = Math.min(
+              q.s - fe.s0,
+              fe.s1 - q.s,
+              ((q.u - fe.u0) * q.w) / 2,
+              ((fe.u1 - q.u) * q.w) / 2,
+            );
+            white = riverSmooth(-0.6, 2.2, edge + (Sg(x * 0.45 + 1.7, 0.3, z * 0.45 - 2.9, 2) - 0.5) * 3.2);
+            // the white water runs fast, but its streaks are its foam's: the map holds the run's speed
+            const p = riverAt(M.main, q.s, RIVER_TMP);
+            (f.vx = p.tx * 0.9), (f.vz = p.tz * 0.9);
+          }
+          if (M.weir && q.s < M.weir.s + 5) {
+            // the fall's foam spreads at the weir's foot, and above it the higher water runs toward the sill
+            white = Math.max(
+              white,
+              (1 - riverSmooth(M.weir.s, M.weir.s + 5, q.s)) *
+                riverSmooth(M.weir.s - 0.5, M.weir.s + 0.6, q.s),
+            );
+            const p = riverAt(M.main, Math.max(0, q.s), RIVER_TMP),
+              v = q.s < M.weir.s ? 0.45 : 0.6 * (1 - riverSmooth(M.weir.s, M.weir.s + 12, q.s));
+            (f.vx = p.tx * v), (f.vz = p.tz * v);
+          }
+        }
+        (vx = f.vx), (vz = f.vz);
+      }
+      data[k] = Math.round(Math.max(0, Math.min(1, 0.5 + vx / 4)) * 255);
+      data[k + 1] = Math.round(Math.max(0, Math.min(1, 0.5 + vz / 4)) * 255);
+      data[k + 2] = Math.round(white * 255);
+      data[k + 3] = Math.round(Math.max(0, Math.min(1, (sd + 4) / 16)) * 255);
+    }
+  const tex = new hl(data, W, H, Zr, Dc);
+  tex.minFilter = tex.magFilter = Cs;
+  tex.wrapS = tex.wrapT = fl;
+  tex.generateMipmaps = !1;
+  tex.needsUpdate = !0;
+  tex.name = "gw.river";
+  return { tex, box: [box.x0, box.z0, 1 / box.w, 1 / box.h] };
+}
+// Small shaders of the river's own (fog-aware, unlit: their light is set by the hour from the world's mood).
+var RIVER_VS = `
+#include <fog_pars_vertex>
+varying vec2 vUv; varying vec3 vW; varying vec4 vC;
+attribute vec4 aC;
+void main() {
+  vUv = uv; vC = aC;
+  vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz;
+  vec4 mvPosition = viewMatrix * wp;
+  gl_Position = projectionMatrix * mvPosition;
+  #include <fog_vertex>
+}`;
+var RIVER_NOISE = `
+float rHash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float rNoise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(rHash(i), rHash(i + vec2(1.0, 0.0)), u.x), mix(rHash(i + vec2(0.0, 1.0)), rHash(i + vec2(1.0, 1.0)), u.x), u.y); }`;
+function riverShader(frag, uniforms, opts = {}) {
+  const decl = Object.entries(uniforms)
+    .map(([k, u]) => {
+      const v = u.value;
+      return `uniform ${typeof v == "number" ? "float" : v?.isColor || v?.isVector3 ? "vec3" : v?.isVector4 ? "vec4" : v?.isVector2 ? "vec2" : "sampler2D"} ${k};`;
+    })
+    .join("\n");
+  const m = new Wo({
+    uniforms: Cl.merge([
+      Io.fog,
+      { uTime: { value: 0 }, uLight: { value: 1 }, uTint: { value: new Vt(1, 1, 1) }, ...uniforms },
+    ]),
+    vertexShader: opts.vs || RIVER_VS,
+    fragmentShader: `#include <common>
+#include <fog_pars_fragment>
+uniform float uTime; uniform float uLight; uniform vec3 uTint;
+${decl}
+varying vec2 vUv; varying vec3 vW; varying vec4 vC;
+${RIVER_NOISE}
+${frag}`,
+    transparent: opts.transparent !== !1,
+    depthWrite: !!opts.depthWrite,
+    fog: opts.fog !== !1,
+    side: opts.side ?? bc,
+  });
+  return m;
+}
+// A strip of quads over the river between s0 and s1 and across u0 to u1 (a channel's own ground), at height y(s, u);
+// uv is (across 0..1, along in metres), aC a colour and alpha per vertex.
+function riverStripGeo(M, ch, s0, s1, u0, u1, ns, nu, y, col) {
+  const pos = [],
+    uv = [],
+    c = [],
+    idx = [],
+    q = {};
+  for (let i = 0; i <= ns; i++)
+    for (let j = 0; j <= nu; j++) {
+      const s = s0 + ((s1 - s0) * i) / ns,
+        u = u0 + ((u1 - u0) * j) / nu,
+        a = riverAtFar(ch, s, q),
+        p = { x: a.x + a.nx * u * a.w * 0.5, z: a.z + a.nz * u * a.w * 0.5 },
+        cc = col ? col(s, u, i / ns, j / nu) : [1, 1, 1, 1];
+      pos.push(p.x, y(s, u, i / ns, j / nu), p.z), uv.push(j / nu, s), c.push(cc[0], cc[1], cc[2], cc[3]);
+    }
+  for (let i = 0; i < ns; i++)
+    for (let j = 0; j < nu; j++) {
+      const a = i * (nu + 1) + j,
+        b = a + nu + 1;
+      idx.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+  const g = new lo();
+  g.setAttribute("position", new eo(pos, 3)),
+    g.setAttribute("uv", new eo(uv, 2)),
+    g.setAttribute("aC", new eo(c, 4));
+  g.setIndex(idx);
+  g.computeBoundingSphere();
+  return g;
+}
+// The footbridge: one mossy stone arch from bank to bank. A clear round arch (half an ellipse, springing just under the
+// water, high enough over the safe lane for the raft and its lantern), its ring of wedge stones standing a hand proud
+// of the faces with a keystone at the crown, the deck humped over it and coming down to the banks, a stone parapet each
+// side under a coping, and moss on the copings, creeping down the faces and dark at the waterline. Built in stone
+// courses, each block a little different, with its own normals and colours (it is not welded, so the blocks show).
+function riverArchGeo(b, groundAt, tier = "high") {
+  const H = b.span / 2,
+    A = b.w / 2 + 0.6,
+    ys = -0.5,
+    rise = 6,
+    ring = 0.85,
+    hw = 1.45,
+    par = 0.95,
+    inner = hw - 0.4,
+    step = tier === "low" ? 1.6 : tier === "medium" ? 1.1 : 0.8,
+    nV = tier === "low" ? 15 : 23,
+    pos = [],
+    nor = [],
+    col = [],
+    idx = [],
+    light = Xo(0xaeb0a3),
+    mid = Xo(0x8f9488),
+    dark = Xo(0x5c6159),
+    moss = Xo(0x6e8f3c),
+    mossDeep = Xo(0x4d6a2c),
+    algae = Xo(0x3c4f31),
+    hash = (i, j) => Wh(i | 0, j | 0, 77),
+    P = (a, y, w) => [b.x + b.nx * a + b.tx * w, y, b.z + b.nz * a + b.tz * w],
+    W = (na, ny, nw) => [b.nx * na + b.tx * nw, ny, b.nz * na + b.tz * nw],
+    intra = (a) => ys + rise * Math.sqrt(Math.max(0, 1 - (a / A) ** 2)),
+    extra = (a) =>
+      Math.abs(a) >= A + ring ? -9 : ys + (rise + ring) * Math.sqrt(Math.max(0, 1 - (a / (A + ring)) ** 2)),
+    yEnd = [
+      groundAt(...P(-H, 0, 0).filter((_, i) => i !== 1)),
+      groundAt(...P(H, 0, 0).filter((_, i) => i !== 1)),
+    ],
+    crown = ys + rise + ring + 0.55,
+    deck = (a) => {
+      const e = yEnd[a < 0 ? 0 : 1] + 0.1,
+        f = Math.pow(Math.max(0, 0.5 + 0.5 * Math.cos((Math.PI * Math.abs(a)) / H)), 0.25);
+      return Math.max(e + (crown - e) * f, extra(a) + 0.35);
+    },
+    // moss: thick on the copings and the deck, in patches creeping down the faces from the top, dark at the waterline
+    mossAt = (x, y, z, top, up) => {
+      const patch = riverSmooth(0.5, 0.68, Sg(x * 0.33 + 5.1, y * 0.42, z * 0.33 - 2.7, 3)),
+        hang = riverSmooth(top - 2.6 - 1.6 * Sg(x * 0.9, 1.3, z * 0.9, 2), top - 0.3, y);
+      return Math.min(1, up * (0.55 + 0.45 * patch) + (1 - up) * patch * hang * 0.95);
+    },
+    quad = (q, want, base, top, up = 0) => {
+      // (each quad faces the way asked; its own four corners, so each block keeps its colour)
+      const [p0, p1, p2, p3] = q,
+        ux = p1[0] - p0[0],
+        uy = p1[1] - p0[1],
+        uz = p1[2] - p0[2],
+        vx = p2[0] - p0[0],
+        vy = p2[1] - p0[1],
+        vz = p2[2] - p0[2],
+        cx = uy * vz - uz * vy,
+        cy = uz * vx - ux * vz,
+        cz = ux * vy - uy * vx,
+        flip = cx * want[0] + cy * want[1] + cz * want[2] < 0,
+        k = pos.length / 3,
+        l = Math.hypot(...want) || 1;
+      for (const p of flip ? [p0, p3, p2, p1] : q) {
+        const m = mossAt(p[0], p[1], p[2], top, up),
+          wet = riverSmooth(1.1, 0.2, p[1]) * (1 - up),
+          c = Jn(Jn(base, m > 0.5 ? mossDeep : moss, m), algae, wet * 0.8);
+        pos.push(...p), nor.push(want[0] / l, want[1] / l, want[2] / l), col.push(...c);
+      }
+      idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
+    },
+    block = (i, j, k = 1) => {
+      const h = hash(i, j),
+        h2 = hash(j + 101, i - 37);
+      return ko(Jn(mid, light, h), (0.86 + 0.16 * h2) * k);
+    };
+  // the columns along the bridge, with a break at each springing so the arch's foot falls on one
+  const cols = [];
+  for (const [a0, a1] of [
+    [-H, -A],
+    [-A, A],
+    [A, H],
+  ]) {
+    const n = Math.max(1, Math.round((a1 - a0) / step));
+    for (let i = 0; i < n; i++) cols.push([a0 + ((a1 - a0) * i) / n, a0 + ((a1 - a0) * (i + 1)) / n]);
+  }
+  const bottom = (a, w) =>
+    Math.abs(a) < A - 1e-6 ? intra(a) : groundAt(...P(a, 0, w).filter((_, i) => i !== 1)) - 1.2;
+  cols.forEach(([a0, a1], ci) => {
+    const d0 = deck(a0),
+      d1 = deck(a1);
+    for (const side of [-1, 1]) {
+      const w = side * hw,
+        out = W(0, 0, side),
+        b0 = bottom(a0 + 1e-4, w),
+        b1 = bottom(a1 - 1e-4, w),
+        t0 = d0 + par,
+        t1 = d1 + par,
+        rows = Math.max(1, Math.round(Math.max(t0 - b0, t1 - b1) / 0.5));
+      // the face (the spandrel and its parapet's outer side), in courses that follow the arch and the deck
+      for (let r = 0; r < rows; r++) {
+        const v0 = r / rows,
+          v1 = (r + 1) / rows,
+          y00 = b0 + (t0 - b0) * v0,
+          y10 = b1 + (t1 - b1) * v0,
+          y01 = b0 + (t0 - b0) * v1,
+          y11 = b1 + (t1 - b1) * v1;
+        if (Math.max(y01, y11) < -0.6) continue;
+        quad(
+          [P(a0, y00, w), P(a1, y10, w), P(a1, y11, w), P(a0, y01, w)],
+          out,
+          block(ci * 2 + side, r + (ci % 2) * 7),
+          (d0 + d1) / 2 + par,
+        );
+      }
+      // the string course: a ledge of stone along the face at the deck, under the parapet
+      const sw = side * (hw + 0.1),
+        sb = block(ci + 400, side * 5, 1.06);
+      quad(
+        [P(a0, d0 - 0.12, sw), P(a1, d1 - 0.12, sw), P(a1, d1 + 0.12, sw), P(a0, d0 + 0.12, sw)],
+        out,
+        sb,
+        d0 + 1,
+        0.3,
+      );
+      quad(
+        [P(a0, d0 + 0.12, w), P(a1, d1 + 0.12, w), P(a1, d1 + 0.12, sw), P(a0, d0 + 0.12, sw)],
+        [0, 1, 0],
+        sb,
+        d0 + 0.3,
+        0.7,
+      );
+      quad(
+        [P(a0, d0 - 0.12, w), P(a1, d1 - 0.12, w), P(a1, d1 - 0.12, sw), P(a0, d0 - 0.12, sw)],
+        [0, -1, 0],
+        ko(sb, 0.7),
+        d0 + 1,
+        0,
+      );
+      // the parapet's inner side
+      quad(
+        [
+          P(a0, d0, side * inner),
+          P(a1, d1, side * inner),
+          P(a1, d1 + par, side * inner),
+          P(a0, d0 + par, side * inner),
+        ],
+        W(0, 0, -side),
+        block(ci + 300, side, 0.92),
+        (d0 + d1) / 2 + par,
+      );
+      // the coping: its top, its outer and inner edges
+      const o = side * (hw + 0.07),
+        ii = side * (inner - 0.07),
+        cTop = (y) => y + par + 0.16,
+        cb = block(ci + 500, side * 3, 1.08);
+      quad(
+        [P(a0, cTop(d0), o), P(a1, cTop(d1), o), P(a1, cTop(d1), ii), P(a0, cTop(d0), ii)],
+        [0, 1, 0],
+        cb,
+        cTop(Math.max(d0, d1)),
+        1,
+      );
+      quad(
+        [P(a0, d0 + par, o), P(a1, d1 + par, o), P(a1, cTop(d1), o), P(a0, cTop(d0), o)],
+        out,
+        cb,
+        cTop(Math.max(d0, d1)),
+        0.6,
+      );
+      quad(
+        [P(a0, d0 + par, ii), P(a1, d1 + par, ii), P(a1, cTop(d1), ii), P(a0, cTop(d0), ii)],
+        W(0, 0, -side),
+        cb,
+        cTop(Math.max(d0, d1)),
+        0.6,
+      );
+    }
+    // the deck between the parapets, worn and mossy
+    const dn = W(-(d1 - d0) / (a1 - a0), 1, 0);
+    quad(
+      [P(a0, d0, -inner), P(a1, d1, -inner), P(a1, d1, inner), P(a0, d0, inner)],
+      dn,
+      block(ci + 700, 5, 0.95),
+      d0 + 1,
+      0.8,
+    );
+  });
+  // the ends of the parapets and copings, and of the bridge's body, on the banks
+  for (const e of [-1, 1]) {
+    const a = e * H,
+      d = deck(a),
+      out = W(e, 0, 0),
+      gb = Math.min(yEnd[e < 0 ? 0 : 1], d) - 1.2;
+    quad([P(a, gb, -hw), P(a, gb, hw), P(a, d, hw), P(a, d, -hw)], out, block(900, e), d);
+    for (const side of [-1, 1])
+      quad(
+        [
+          P(a, d, side * (hw + 0.07)),
+          P(a, d, side * (inner - 0.07)),
+          P(a, d + par + 0.16, side * (inner - 0.07)),
+          P(a, d + par + 0.16, side * (hw + 0.07)),
+        ],
+        out,
+        block(910, e * side),
+        d + par + 0.16,
+        0.5,
+      );
+  }
+  // the arch: its underside (dark and damp, darker toward the crown's shadow) and its ring of wedge stones each side
+  for (let k = 0; k < nV; k++) {
+    const th0 = -Math.PI / 2 + (Math.PI * k) / nV,
+      th1 = -Math.PI / 2 + (Math.PI * (k + 1)) / nV,
+      key = k === (nV - 1) / 2 ? 0.22 : 0,
+      ip = (th, r = 0) => [(A + r) * Math.sin(th), ys + (rise + r) * Math.cos(th)],
+      [ia0, iy0] = ip(th0),
+      [ia1, iy1] = ip(th1),
+      [oa0, oy0] = ip(th0, ring + key),
+      [oa1, oy1] = ip(th1, ring + key),
+      thm = (th0 + th1) / 2,
+      inN = W(-Math.sin(thm) * rise, -Math.cos(thm) * A, 0),
+      soffit = ko(block(k + 1100, 1), 0.62);
+    quad([P(ia0, iy0, -hw), P(ia1, iy1, -hw), P(ia1, iy1, hw), P(ia0, iy0, hw)], inN, soffit, iy0, 0);
+    const vb = block(k + 1200, 2, k % 2 ? 1.1 : 0.97);
+    for (const side of [-1, 1]) {
+      const w = side * (hw + 0.09),
+        out = W(0, 0, side);
+      quad([P(ia0, iy0, w), P(ia1, iy1, w), P(oa1, oy1, w), P(oa0, oy0, w)], out, vb, oy0 + 1.5, 0);
+      // its lips: the stone's edge round the opening and along its back
+      quad(
+        [P(ia0, iy0, side * hw), P(ia1, iy1, side * hw), P(ia1, iy1, w), P(ia0, iy0, w)],
+        inN,
+        vb,
+        oy0 + 1.5,
+        0,
+      );
+      quad(
+        [P(oa0, oy0, side * hw), P(oa1, oy1, side * hw), P(oa1, oy1, w), P(oa0, oy0, w)],
+        W(Math.sin(thm) * (rise + ring), Math.cos(thm) * (A + ring), 0),
+        vb,
+        oy0 + 1.5,
+        0,
+      );
+    }
+    // the joints' sides, so each wedge stone stands out
+    for (const side of [-1, 1]) {
+      const w = side * (hw + 0.09);
+      quad(
+        [P(ia0, iy0, side * hw), P(oa0, oy0, side * hw), P(oa0, oy0, w), P(ia0, iy0, w)],
+        W(-Math.cos(th0), Math.sin(th0), 0),
+        vb,
+        oy0 + 1.5,
+        0,
+      );
+    }
+  }
+  const g = new lo();
+  g.setAttribute("position", new eo(pos, 3)),
+    g.setAttribute("normal", new eo(nor, 3)),
+    g.setAttribute("color", new eo(col, 3));
+  g.setIndex(idx);
+  return g;
+}
+// riverAt beyond the channel's ends: the river goes on straight past them, as the water's map has it
+function riverAtFar(ch, s, o = {}) {
+  const c = Math.max(0, Math.min(ch.L, s));
+  riverAt(ch, c, o);
+  const d = s - c;
+  return d && ((o.x += o.tx * d), (o.z += o.tz * d)), o;
+}
+function riverScene(e, M, { tier = "high", far = 500 } = {}) {
+  const low = tier === "low",
+    med = tier === "medium",
+    group = new fo(),
+    keep = { geos: new Set(), mats: new Set(), texs: new Set() },
+    G = (g) => (g && keep.geos.add(g), g),
+    Ma = (m) => (m && keep.mats.add(m), m),
+    rnd = Dr(4747),
+    ground = (x, z) => riverGround(M, x, z, {}).y,
+    t0 = performance.now(),
+    info = { tier, parts: {} };
+  group.name = "river:" + M.def.id;
+  const cut = Ek(),
+    seeList = [],
+    addMesh = (name, geo, mat, { cast = !1, reflect = !0, seeCut = !1, order = 0 } = {}) => {
+      if (!geo) return null;
+      const m = new An(G(geo), Ma(mat));
+      m.name = "river:" + name;
+      m.renderOrder = order;
+      m.userData.noCast = !cast;
+      m.userData.noReflect = !reflect;
+      seeCut && ((m.onBeforeRender = cut.setCut), cut.add(mat, !0));
+      group.add(m);
+      info.parts[name] = geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3;
+      return m;
+    },
+    toon = (o, fog) =>
+      el(
+        { color: 0xffffff, vertexColors: !0, rim: 0.28, rimColor: 0xd8c8a0, rimPower: 0.56, steps: 3, ...o },
+        fog || { fogScale: 1, fogMax: 1 },
+      );
+  // ---- the ground: banks and bed in one mesh ----
+  const terrain = addMesh(
+    "ground",
+    riverTerrainGeo(M, tier),
+    toon({ flatShading: !0, detail: "none", rim: 0.001, wet: 0.1, gloss: 0.02 }),
+  );
+  terrain && (terrain.receiveShadow = !0);
+  // ---- where things grow: never in the water, never on the path, never in the camera's foreground over the water ----
+  const L = M.L,
+    main = M.main,
+    pt = {},
+    place = (minE, maxE, test) => {
+      for (let tries = 0; tries < 40; tries++) {
+        const x = rnd.range(-105, 105),
+          z = rnd.range(-200, 200),
+          sd = M.shoreDist(x, z);
+        if (-sd < minE || -sd > maxE) continue;
+        riverGround(M, x, z, pt);
+        if (test && !test(x, z, pt)) continue;
+        return { x, z, y: pt.y, e: -sd, meadow: pt.meadow, s: pt.s };
+      }
+      return null;
+    },
+    nearLandmark = (x, z, r) =>
+      (M.bridge && Math.hypot(x - M.bridge.x, z - M.bridge.z) < M.bridge.span / 2 + r) ||
+      M.docks.some((d) => Math.hypot(x - d.root.x, z - d.root.z) < r + 3) ||
+      (M.gauge && Math.hypot(x - M.gauge.x, z - M.gauge.z) < r);
+  // ---- trees: round faceted crowns in the meadow, tall cedars in the wood ----
+  const treeParts = [],
+    trees = [],
+    nMeadow = low ? 14 : med ? 22 : 30,
+    nCedar = low ? 80 : med ? 115 : 220;
+  for (let i = 0; i < nMeadow; i++) {
+    const p = place(5, 70, (x, z, q) => q.meadow > 0.7 && !nearLandmark(x, z, 6));
+    if (!p || trees.some((t) => Math.hypot(t.x - p.x, t.z - p.z) < 9)) continue;
+    riverTreeParts(treeParts, rnd, p.x, p.y, p.z, "meadow", low ? 0 : 1),
+      trees.push({ x: p.x, z: p.z, r: 2.4 });
+  }
+  for (let i = 0; i < nCedar; i++) {
+    const near = i < nCedar * 0.45,
+      p = place(near ? 3.5 : 6, near ? 16 : 95, (x, z, q) => q.meadow < 0.25 && !nearLandmark(x, z, 5));
+    if (!p || trees.some((t) => Math.hypot(t.x - p.x, t.z - p.z) < (near ? 5 : 7))) continue;
+    riverTreeParts(treeParts, rnd, p.x, p.y, p.z, "cedar", low || !near ? 0 : 1),
+      trees.push({ x: p.x, z: p.z, r: 2 });
+  }
+  // the wood's undergrowth: low round bushes along its banks
+  for (let i = 0, n = low ? 30 : med ? 60 : 90; i < n; i++) {
+    const p = place(1.5, 14, (x, z, q) => q.meadow < 0.3 && !nearLandmark(x, z, 3));
+    if (!p) continue;
+    const r = rnd.range(0.7, 1.4);
+    treeParts.push(
+      Gn(Gd(rnd, { r, h: r * 0.7, detail: 0, rough: 0.25, flare: 0.1, squash: 0.6 }), {
+        matrix: co(p.x, p.y + r * 0.25, p.z, 0, rnd() * 6, 0),
+        colorFn: (_x, _y, _z, _nx, ny) =>
+          ko(
+            Jn(Xo(RIVER_COL.forestDark), Xo(RIVER_COL.cedar2), riverSmooth(-0.3, 0.9, ny)),
+            rnd.range(0.95, 1.1),
+          ),
+      }),
+    );
+  }
+  const treeMat = toon({ flatShading: !0, rim: 0.22, rimColor: 0xd8d0a0, detail: "none" });
+  addMesh("trees", ml(treeParts), treeMat, { cast: !0, seeCut: !0 });
+  seeList.push(...trees);
+  // ---- stone: boulders and bank stones, the riffles' stones, the weir, the footbridge and its gauge stone ----
+  const stoneParts = [],
+    stoneC = Xo(RIVER_COL.stone),
+    stoneD = Xo(RIVER_COL.stoneDark),
+    mossC = Xo(RIVER_COL.moss),
+    mossy = (k) => (_x, _y, _z, _nx, ny) =>
+      Jn(Jn(stoneD, stoneC, riverSmooth(-0.6, 0.5, ny)), mossC, riverSmooth(0.35, 0.8, ny) * k),
+    obstacles = [];
+  for (let i = 0, n = low ? 18 : 34; i < n; i++) {
+    const p = place(0.5, 30, (x, z, q) => !nearLandmark(x, z, 3) && (q.meadow < 0.5 || rnd() < 0.35));
+    if (!p) continue;
+    const r = rnd.range(0.6, 1.6) * (p.meadow < 0.5 ? 1.2 : 0.8);
+    stoneParts.push(
+      Gn(Gd(rnd, { r, h: r * 0.75, detail: low ? 0 : 1, rough: 0.3 }), {
+        matrix: co(p.x, p.y - r * 0.25, p.z, 0, rnd() * 6, 0),
+        colorFn: mossy(p.meadow < 0.5 ? 1 : 0.5),
+      }),
+    );
+  }
+  // the riffles: stones standing out of the white water and lying under it, the foam band over them
+  const foamGeos = [];
+  for (const f of M.fences) {
+    const p = riverAt(main, f.s, {});
+    for (let i = 0, n = low ? 7 : 13; i < n; i++) {
+      const s = rnd.range(f.s0 + 0.5, f.s1 - 0.5),
+        u = rnd.range(Math.max(-0.95, f.u0 + 0.06), Math.min(0.95, f.u1 - 0.06)),
+        q = riverXZ(main, s, u, {}),
+        r = rnd.range(0.35, 0.8),
+        out = rnd() < 0.6;
+      stoneParts.push(
+        Gn(Gd(rnd, { r, h: r * 0.7, detail: 0, rough: 0.25 }), {
+          matrix: co(q.x, out ? 0.05 : -0.35, q.z, 0, rnd() * 6, 0),
+          colorFn: mossy(0.35),
+        }),
+      );
+      out && obstacles.push({ x: q.x, z: q.z, r: r * 0.9, kind: "riffleStone" });
+    }
+    foamGeos.push(
+      riverStripGeo(
+        M,
+        main,
+        f.s0 - 1.5,
+        f.s1 + 4,
+        Math.max(-1.02, f.u0 - 0.04),
+        Math.min(1.02, f.u1 + 0.04),
+        12,
+        10,
+        () => 0.12,
+        (s, u) => {
+          const along = Math.min(
+              riverSmooth(f.s0 - 1.5, f.s0 + 1, s),
+              1 - riverSmooth(f.s1 + 0.5, f.s1 + 4, s),
+            ),
+            across = Math.min(
+              riverSmooth(f.u0 - 0.04, f.u0 + 0.12, u),
+              1 - riverSmooth(f.u1 - 0.12, f.u1 + 0.04, u),
+            );
+          return [1, 1, 1, along * across];
+        },
+      ),
+    );
+  }
+  // the old mill weir: a sill of mossy blocks across the river and into both banks, the higher water behind it
+  if (M.weir) {
+    const s = M.weir.s,
+      p = riverAt(main, s, {}),
+      half = p.w / 2 + 3;
+    for (let a = -half; a < half; a += 1.4) {
+      const bx = p.x + p.nx * (a + 0.7),
+        bz = p.z + p.nz * (a + 0.7),
+        top = M.weir.h + 0.12 + (rnd() - 0.5) * 0.12,
+        box = new Eo(1.35, top + 2.6, 1.7);
+      box.translate(0, (top + 2.6) / 2 - 2.6, 0);
+      stoneParts.push(
+        Gn(box, {
+          matrix: co(bx, 0, bz, 0, Math.atan2(p.tx, p.tz), (rnd() - 0.5) * 0.04),
+          colorFn: mossy(0.9),
+        }),
+      );
+    }
+  }
+  // the footbridge: one mossy stone arch from bank to bank, a parapet each side, its ends on the banks
+  if (M.bridge) {
+    const b = M.bridge;
+    stoneParts.push(riverArchGeo(b, ground, tier));
+    seeList.push({ x: b.x, z: b.z, r: 1.5 });
+  }
+  // the gauge stone at the bridge's west foot, notched with the foresters' old counts
+  if (M.gauge) {
+    const g = M.gauge,
+      gy = ground(g.x, g.z),
+      slab = new Eo(0.55, 1.9, 0.32, 1, 8, 1);
+    slab.translate(0, 0.75, 0);
+    stoneParts.push(
+      Gn(slab, {
+        matrix: co(g.x, gy, g.z, 0.04, rnd() * 6, -0.03),
+        colorFn: (_x, y) => {
+          const k = Math.floor((y - gy) * 6.5);
+          return y - gy > 0.4 && k % 2 ? stoneD : Jn(stoneC, mossC, riverSmooth(1.3, 1.7, y - gy) * 0.6);
+        },
+      }),
+    );
+  }
+  const stoneMat = toon({
+    flatShading: !0,
+    detail: "none",
+    rim: 0.22,
+    rimColor: 0xc8d0b8,
+    wet: 0.4,
+    gloss: 0.06,
+  });
+  addMesh("stone", ml(stoneParts), stoneMat, { cast: !0, seeCut: !0 });
+  // ---- wood: both docks, fallen logs at the wood's banks, the places' pennant poles ----
+  const woodParts = [],
+    woodC = Xo(RIVER_COL.wood),
+    woodD = Xo(RIVER_COL.woodDark);
+  for (const d of M.docks) {
+    const dx = d.tip.x - d.root.x,
+      dz = d.tip.z - d.root.z,
+      len = Math.hypot(dx, dz) + 2.5,
+      yaw = Math.atan2(dx, dz),
+      cx = (d.tip.x + d.root.x) / 2 - (dx / len) * 1.1,
+      cz = (d.tip.z + d.root.z) / 2 - (dz / len) * 1.1;
+    for (let k = 0; k < len / 0.42; k++) {
+      const plank = new Eo(2.0, 0.08, 0.36);
+      woodParts.push(
+        Gn(plank, {
+          matrix: co(
+            cx + (dx / len) * (k * 0.42 - len / 2),
+            0.45,
+            cz + (dz / len) * (k * 0.42 - len / 2),
+            0,
+            yaw + Math.PI / 2 + Math.PI / 2,
+            (rnd() - 0.5) * 0.04,
+          ),
+          color: ko(woodC, rnd.range(0.85, 1.1)),
+        }),
+      );
+    }
+    // its posts: the model's in the water (the raft's obstacles), one more pair at the bank
+    for (const t of [0.08])
+      for (const side of [-1, 1]) {
+        const px = cx + (dx / len) * ((t - 0.5) * len) + (-dz / len) * side * 0.95,
+          pz = cz + (dz / len) * ((t - 0.5) * len) + (dx / len) * side * 0.95;
+        woodParts.push(
+          Gn(new Xn(0.11, 0.13, 2.4, 6, 1), { matrix: co(px, -0.6, pz, 0, 0, 0), color: woodD }),
+        );
+      }
+  }
+  for (const o of M.dockPosts) {
+    woodParts.push(Gn(new Xn(0.11, 0.13, 2.4, 6, 1), { matrix: co(o.x, -0.6, o.z, 0, 0, 0), color: woodD }));
+    M.shoreDist(o.x, o.z) > 0 && obstacles.push({ ...o });
+  }
+  for (let i = 0, n = low ? 4 : 7; i < n; i++) {
+    const p = place(0.2, 1.4, (x, z, q) => q.meadow < 0.3 && !nearLandmark(x, z, 4));
+    if (!p) continue;
+    const q = M.locate(p.x, p.z, {}),
+      a = riverAt(q.ch, Math.max(0, Math.min(q.ch.L, q.s)), {}),
+      sg = q.u > 0 ? 1 : -1,
+      len = rnd.range(4, 6.5),
+      log = new Xn(0.26, 0.32, len, 7, 1);
+    log.rotateZ(Math.PI / 2);
+    // lying from the bank out into the edge of the water, never into the safe lane
+    const ang = Math.atan2(a.nz * -sg, a.nx * -sg) + rnd.range(-0.5, 0.5);
+    woodParts.push(
+      Gn(log, {
+        matrix: co(
+          p.x + Math.cos(ang) * (len / 2 - 1.2),
+          0.05,
+          p.z + Math.sin(ang) * (len / 2 - 1.2),
+          0,
+          -ang,
+          0.08,
+        ),
+        colorFn: (_x, _y, _z, _nx, ny) => Jn(Xo(RIVER_COL.bark), mossC, riverSmooth(0.2, 0.9, ny) * 0.7),
+      }),
+    );
+  }
+  // the places, marked plainly: a pale ring on the water the size of the place, and a pole with a pennant in the place's
+  // colour on the nearest bank
+  const ringGeos = [];
+  for (const pl of M.places) {
+    const col = new Vt(RIVER_KIND[pl.kind] ?? 0xffffff),
+      ring = new mu(pl.r - 0.18, pl.r, 48, 1);
+    ring.rotateX(-Math.PI / 2), ring.translate(pl.x, 0.06, pl.z);
+    const c = [];
+    for (let i = 0; i < ring.attributes.position.count; i++) c.push(col.r, col.g, col.b, 0.6);
+    ring.setAttribute("aC", new eo(c, 4)), ring.deleteAttribute("normal");
+    ringGeos.push(ring);
+    // the pole: on the bank nearest the place
+    const q = M.locate(pl.x, pl.z, {}),
+      a = riverAt(q.ch, Math.max(0, Math.min(q.ch.L, q.s)), {});
+    let px, pz;
+    if (pl.pond) {
+      const pd = M.ponds.find((p) => p.id === pl.pond),
+        ang = Math.atan2(pd.z - q.ch.S[0].z, pd.x - q.ch.S[0].x);
+      (px = pd.x + Math.cos(ang) * (pd.r + 1.2)), (pz = pd.z + Math.sin(ang) * (pd.r + 1.2));
+    } else {
+      const sg = q.u > 0 ? 1 : -1;
+      (px = a.x + a.nx * sg * (a.w / 2 + 1.2)), (pz = a.z + a.nz * sg * (a.w / 2 + 1.2));
+    }
+    const gy = ground(px, pz),
+      pole = new Xn(0.05, 0.06, 2.6, 5, 1),
+      flag = new lo();
+    pole.translate(0, 1.3, 0);
+    woodParts.push(Gn(pole, { matrix: co(px, gy, pz, 0, 0, 0), color: woodD }));
+    flag.setAttribute("position", new eo([0, 2.55, 0, 0, 2.05, 0, 0.75, 2.3, 0.05], 3)),
+      flag.setIndex([0, 1, 2]);
+    woodParts.push(Gn(flag, { matrix: co(px, gy, pz, 0, rnd() * 6, 0), color: [col.r, col.g, col.b] }));
+  }
+  const woodMat = toon({ flatShading: !0, detail: "wood", detailAmount: 0.6, rim: 0.3, side: ca });
+  addMesh("wood", ml(woodParts), woodMat, { cast: !0 });
+  // ---- the meadow's long grass and big wildflowers, the reeds at its edges, the wood's ferns ----
+  const fine = [],
+    sh = gwSheaf(),
+    gTip = Xo(RIVER_COL.grassTip),
+    gMid = Xo(RIVER_COL.grass),
+    gFoot = Xo(0x4a5a2a),
+    fMid = Xo(RIVER_COL.fern),
+    fTip = Xo(RIVER_COL.fernTip),
+    nTuft = low ? 650 : med ? 1250 : 3000,
+    nFlower = low ? 110 : med ? 260 : 420,
+    nFern = low ? 160 : med ? 420 : 620;
+  for (let i = 0; i < nTuft; i++) {
+    // thick along the banks, thinner out in the meadow
+    const nearBank = i < nTuft * 0.55,
+      p = place(
+        nearBank ? 0.7 : 3,
+        nearBank ? 9 : 60,
+        (x, z, q) => q.meadow > 0.55 && !nearLandmark(x, z, 1.5),
+      );
+    if (!p) continue;
+    const blades = low ? 3 : med ? 5 + ((rnd() * 2) | 0) : 6 + ((rnd() * 3) | 0),
+      h = rnd.range(0.7, 1.35) * (nearBank ? 1 : 0.8),
+      lean = rnd() * Math.PI * 2;
+    for (let b = 0; b < blades; b++) {
+      const a = rnd() * Math.PI * 2,
+        d = rnd() * 0.25,
+        v = rnd.range(0.85, 1.15);
+      const b0 = sh.pos.length;
+      gwBlade(
+        sh,
+        p.x + Math.cos(a) * d,
+        p.z + Math.sin(a) * d,
+        h * rnd.range(0.65, 1.1),
+        0.1,
+        rnd.range(0.12, 0.5),
+        lean + rnd.range(-0.7, 0.7),
+        low ? 0 : 1,
+        (t) => ko(t < 0.3 ? Jn(gFoot, gMid, t / 0.3) : Jn(gMid, gTip, (t - 0.3) / 0.7), v),
+      );
+      riverLift(sh, b0, p.y + 0.06);
+    }
+  }
+  for (let i = 0; i < nFlower; i++) {
+    const p = place(1, i % 3 ? 14 : 45, (x, z, q) => q.meadow > 0.6 && !nearLandmark(x, z, 2));
+    p && riverFlower(sh, rnd, p.x, p.y, p.z);
+  }
+  for (let i = 0; i < nFern; i++) {
+    const p = place(0.6, 30, (x, z, q) => q.meadow < 0.35 && !nearLandmark(x, z, 1.5));
+    if (!p) continue;
+    const fronds = low ? 4 : 6 + ((rnd() * 3) | 0),
+      h = rnd.range(0.5, 0.95);
+    for (let b = 0; b < fronds; b++) {
+      const a = (b / fronds) * Math.PI * 2 + rnd() * 0.4,
+        v = rnd.range(0.8, 1.15);
+      const b0 = sh.pos.length;
+      gwBlade(sh, p.x, p.z, h, 0.22, 0.75, a, low ? 0 : 1, (t) => ko(Jn(fMid, fTip, t), v));
+      riverLift(sh, b0, p.y + 0.06);
+    }
+  }
+  gwSheafOut(fine, sh);
+  // the reeds stand in the shallows at the meadow's edges and in Alder's pond, outside the safe lane
+  for (let i = 0, n = low ? 14 : 34; i < n; i++) {
+    const p = place(
+      -1.6,
+      -0.3,
+      (x, z, q) =>
+        (q.meadow > 0.4 && q.s > (M.weir?.s ?? 0) + 4) ||
+        M.ponds.some((pd) => Math.hypot(x - pd.x, z - pd.z) < pd.r + 1),
+    );
+    p &&
+      (low
+        ? gwLowClump(fine, Dr(i * 7 + 3), p.x, p.z, 4, 1.4)
+        : gwReedClump(fine, gwReedRng(p.x, p.z), p.x, p.z, 4 + ((rnd() * 3) | 0), 1.5, 0.6));
+  }
+  const swayU = { value: 0 },
+    fineMat = riverSway(
+      toon({ rim: 0.22, rimColor: 0xf0dc9a, side: ca, wet: 0, gloss: 0.04, detail: "none" }),
+      swayU,
+    );
+  addMesh("plants", ml(fine), fineMat, { reflect: !1 });
+  // ---- the riffles' foam: white water running down over the stones ----
+  const foamMat = riverShader(
+    `void main() {
+  float a = vC.a;
+  float x = vUv.x, s = vUv.y;
+  float n = rNoise(vec2(x * 14.0, s * 1.4 - uTime * 2.2)) * 0.6 + rNoise(vec2(x * 31.0 + 7.0, s * 3.1 - uTime * 3.4)) * 0.4;
+  float f = smoothstep(0.35, 0.75, n) * 0.85 + 0.25;
+  float m = smoothstep(0.25, 0.6, rNoise(vW.xz * 0.55 + 3.1) * 0.7 + rNoise(vW.xz * 1.6) * 0.3);
+  float alpha = clamp(a * f * m, 0.0, 1.0) * 0.7;
+  vec3 col = mix(vec3(0.8, 0.86, 0.88), vec3(1.0), f) * uTint * uLight;
+  gl_FragColor = vec4(col, alpha);
+  #include <fog_fragment>
+}`,
+    {},
+  );
+  for (const [i, g] of foamGeos.entries()) addMesh(`riffle${i}`, g, foamMat, { reflect: !1, order: 2 });
+  // ---- the weir's fall, and the water above it ----
+  let fallMat = null,
+    poolMat = null;
+  if (M.weir) {
+    const s = M.weir.s,
+      h = M.weir.h;
+    fallMat = riverShader(
+      `void main() {
+  float down = vUv.y;
+  float n = rNoise(vec2(vUv.x * 40.0, down * 2.0 - uTime * 3.0)) * 0.7 + rNoise(vec2(vUv.x * 90.0, down * 5.0 - uTime * 5.0)) * 0.3;
+  vec3 water = uWater;
+  vec3 col = mix(water, vec3(0.95), smoothstep(0.3, 0.8, n) * 0.8 + smoothstep(0.55, 1.0, (down - (uWeirS - 0.6)) / 1.8) * 0.5);
+  gl_FragColor = vec4(col * uLight, 0.92);
+  #include <fog_fragment>
+}`,
+      { uWater: { value: new Vt(0.2, 0.36, 0.38) }, uWeirS: { value: s } },
+      { side: ca },
+    );
+    addMesh(
+      "fall",
+      riverStripGeo(M, main, s - 0.75, s + 1.4, -1.25, 1.25, 8, 24, (ss) => {
+        const t = Math.max(0, Math.min(1, (ss - (s - 0.75)) / 2.15));
+        return h + 0.1 - (h + 0.1) * Math.pow(t, 1.6);
+      }),
+      fallMat,
+      { reflect: !0, order: 1 },
+    );
+    poolMat = riverShader(
+      `void main() {
+  float s = vUv.y;
+  float n = rNoise(vec2(vUv.x * 12.0, s * 0.25 - uTime * 0.18)) ;
+  float st = smoothstep(0.62, 0.8, rNoise(vec2(vUv.x * 9.0, s * 0.12 - uTime * 0.09)));
+  vec3 col = mix(uDeep, uWater, 0.55 + 0.25 * n) + vec3(0.6) * st * 0.35;
+  gl_FragColor = vec4(col * uLight, 1.0);
+  #include <fog_fragment>
+}`,
+      { uWater: { value: new Vt(0.2, 0.36, 0.38) }, uDeep: { value: new Vt(0.06, 0.14, 0.16) } },
+      { transparent: !1, depthWrite: !0 },
+    );
+    addMesh(
+      "upperPool",
+      riverStripGeo(M, main, -70, s - 0.6, -1.35, 1.35, 30, 6, () => h),
+      poolMat,
+      { reflect: !0 },
+    );
+  }
+  // ---- mist: standing mist in the bend at the bottom, spray mist over the weir at the top ----
+  const mistMat = riverShader(
+      `void main() {
+  float n = rNoise(vW.xz * 0.06 + vec2(uTime * 0.02, -uTime * 0.015)) * 0.6 + rNoise(vW.xz * 0.17 - uTime * 0.03) * 0.4;
+  float a = vC.a * smoothstep(0.15, 0.85, n) * uMist;
+  gl_FragColor = vec4(uMistC, a);
+}`,
+      { uMist: { value: 1 }, uMistC: { value: new Vt(0.8, 0.82, 0.85) } },
+      { fog: !1 },
+    ),
+    mistGeos = [];
+  for (const [s0, s1, k] of [
+    [L - 26, L + 40, 1],
+    [-40, (M.weir?.s ?? 0) + 7, 0.75],
+  ]) {
+    for (const y of [0.25, 1.1, 2.3, 3.8]) {
+      const dn = s0 > L / 2;
+      mistGeos.push(
+        riverStripGeo(
+          M,
+          main,
+          s0,
+          s1,
+          -3.2,
+          3.2,
+          16,
+          8,
+          () => y,
+          (s, u) => {
+            const along = dn ? riverSmooth(s0, s0 + 22, s) : 1 - riverSmooth(s1 - 7, s1, s);
+            return [1, 1, 1, along * (1 - riverSmooth(2.2, 3.2, Math.abs(u))) * k * (1 - y / 5.5) * 0.55];
+          },
+        ),
+      );
+    }
+  }
+  for (const [i, g] of mistGeos.entries()) addMesh(`mist${i}`, g, mistMat, { reflect: !1, order: 4 });
+  // ---- the places' rings ----
+  const ringMat = riverShader(
+    `void main() {
+  float p = 0.75 + 0.25 * sin(uTime * 1.3 + vW.x * 0.3);
+  gl_FragColor = vec4(vC.rgb * uLight, vC.a * p);
+  #include <fog_fragment>
+}`,
+    {},
+  );
+  for (const [i, g] of ringGeos.entries()) addMesh(`place${i}`, g, ringMat, { reflect: !1, order: 3 });
+  // ---- what rides the current: leaves, petals, seed fluff and twigs, from the weir's mist down to the bend's ----
+  const nDrift = low ? 40 : med ? 90 : 130,
+    leafGeo = new lo();
+  leafGeo.setAttribute("position", new eo([-0.11, 0, 0, 0, 0, 0.06, 0.11, 0, 0, 0, 0, -0.06], 3));
+  leafGeo.setAttribute("normal", new eo([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+  leafGeo.setIndex([0, 1, 2, 0, 2, 3]);
+  const driftMat = el({ color: 0xffffff, rim: 0.1, steps: 3, side: ca }),
+    drift = new Xi(G(leafGeo), Ma(driftMat), nDrift),
+    drifters = [],
+    kinds = [
+      [0x8a9a3a, 1, 1], // a green leaf
+      [0xc09a3a, 1, 1], // a gold leaf
+      [0x8a5a34, 1.1, 1], // a brown leaf
+      [0xe8b8c0, 0.45, 0.8], // a petal
+      [0xe8e4d8, 0.4, 0.7], // a white petal
+      [0xf4f2ea, 0.25, 0.25], // seed fluff
+      [0x5a4230, 1.6, 0.18], // a twig
+    ];
+  drift.name = "river:drift";
+  drift.frustumCulled = !1;
+  for (let i = 0; i < nDrift; i++) {
+    const k = kinds[(rnd() * kinds.length) | 0];
+    drifters.push({
+      s: rnd.range(-20, L + 20),
+      u: rnd.range(-0.8, 0.8),
+      rot: rnd() * 6.28,
+      spin: rnd.range(-0.3, 0.3),
+      sx: k[1],
+      sz: k[2],
+      ph: rnd() * 6.28,
+    });
+    drift.setColorAt(i, new Vt(k[0]));
+  }
+  drift.userData.noCast = !0;
+  group.add(drift);
+  info.parts.drift = nDrift * 2;
+  // ---- fireflies along the banks, at dusk and after dark ----
+  const nFly = low ? 90 : med ? 180 : 260,
+    flyPos = [],
+    flyPh = [];
+  for (let i = 0; i < nFly; i++) {
+    const p = place(0.5, 18);
+    p && (flyPos.push(p.x, p.y + rnd.range(0.4, 2.6), p.z), flyPh.push(rnd() * 6.28));
+  }
+  const flyGeo = new lo();
+  flyGeo.setAttribute("position", new eo(flyPos, 3)), flyGeo.setAttribute("aPh", new eo(flyPh, 1));
+  const flyMat = new Wo({
+      uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uScale: { value: 400 } },
+      vertexShader: `attribute float aPh; uniform float uTime; uniform float uScale; varying float vA;
+void main() { vec3 p = position + vec3(sin(uTime * 0.4 + aPh) * 0.6, sin(uTime * 0.7 + aPh * 2.0) * 0.3, cos(uTime * 0.35 + aPh) * 0.6);
+  vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+  vA = 0.5 + 0.5 * sin(uTime * 2.1 + aPh * 5.0); gl_PointSize = max(2.0, uScale * 0.22 / -mv.z); }`,
+      fragmentShader: `uniform float uK; varying float vA;
+void main() { vec2 d = gl_PointCoord - 0.5; float r = dot(d, d); float a = smoothstep(0.25, 0.0, r) * vA * uK;
+  gl_FragColor = vec4(vec3(1.0, 0.82, 0.45) * a, a); }`,
+      transparent: !0,
+      depthWrite: !1,
+      blending: 2,
+    }),
+    flies = new cs(G(flyGeo), Ma(flyMat));
+  flies.name = "river:fireflies";
+  flies.frustumCulled = !1;
+  group.add(flies);
+  // ---- the float's V of wake: two thin arms opening downstream from it ----
+  const vGeo = new lo(),
+    vPos = [],
+    vUvA = [],
+    vIdx = [];
+  for (const side of [-1, 1]) {
+    const b = vPos.length / 3;
+    for (let k = 0; k <= 6; k++) {
+      const t = k / 6,
+        along = 0.06 + t * 1.1,
+        across = side * (0.05 + t * 0.42);
+      vPos.push(across - side * 0.025, 0, along, across + side * 0.025, 0, along), vUvA.push(t, 0, t, 1);
+      k < 6 &&
+        vIdx.push(b + k * 2, b + k * 2 + 1, b + k * 2 + 2, b + k * 2 + 1, b + k * 2 + 3, b + k * 2 + 2);
+    }
+  }
+  vGeo.setAttribute("position", new eo(vPos, 3)),
+    vGeo.setAttribute("uv", new eo(vUvA, 2)),
+    vGeo.setAttribute("aC", new eo(new Array((vPos.length / 3) * 4).fill(1), 4));
+  vGeo.setIndex(vIdx);
+  const vMat = riverShader(
+      `void main() { float t = vUv.x; float edge = 1.0 - abs(vUv.y * 2.0 - 1.0);
+  float br = 0.55 + 0.45 * rNoise(vec2(t * 9.0 - uTime * 4.0, vUv.y * 3.0));
+  float a = uK * edge * (1.0 - t) * smoothstep(0.0, 0.12, t) * br;
+  gl_FragColor = vec4(vec3(0.95) * uLight, a);
+  #include <fog_fragment>
+}`,
+      { uK: { value: 0 } },
+      { side: ca },
+    ),
+    vee = new An(G(vGeo), Ma(vMat));
+  vee.name = "river:floatWake";
+  vee.visible = !1;
+  vee.renderOrder = 5;
+  vee.frustumCulled = !1;
+  group.add(vee);
+  // ---- the sky over the strip, and the Spine's snowy peaks behind the meadow ----
+  const skyMat = new Wo({
+      uniforms: {
+        uHor: { value: new Vt(0.8, 0.7, 0.5) },
+        uZen: { value: new Vt(0.3, 0.4, 0.55) },
+        uSun: { value: new He(-0.4, 0.5, -0.7) },
+        uSunC: { value: new Vt(1, 0.85, 0.6) },
+        uNight: { value: 0 },
+        uTime: { value: 0 },
+      },
+      vertexShader: `varying vec3 vD; void main() { vD = normalize(position); vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_Position.z = gl_Position.w * 0.9999; }`,
+      fragmentShader: `uniform vec3 uHor; uniform vec3 uZen; uniform vec3 uSun; uniform vec3 uSunC; uniform float uNight; uniform float uTime; varying vec3 vD;
+${RIVER_NOISE}
+void main() { float h = max(vD.y, 0.0); vec3 c = mix(uHor, uZen, pow(h, 0.55));
+  float sd = max(dot(normalize(vD), normalize(uSun)), 0.0); c += uSunC * (pow(sd, 18.0) * 0.6 + pow(sd, 3.0) * 0.18) * (1.0 - uNight);
+  vec2 sp = vD.xz / max(vD.y, 0.08) * 60.0; float st = step(0.995, rHash(floor(sp))) * smoothstep(0.08, 0.3, vD.y);
+  c += vec3(0.9, 0.92, 1.0) * st * uNight * (0.6 + 0.4 * sin(uTime * 2.0 + rHash(floor(sp) + 3.0) * 30.0));
+  gl_FragColor = vec4(c, 1.0); }`,
+      side: Rs,
+      depthWrite: !1,
+      fog: !1,
+    }),
+    sky = new An(G(new Ao(Math.min(far * 0.8, 420), 24, 12)), Ma(skyMat));
+  sky.name = "river:sky";
+  sky.renderOrder = -20;
+  sky.frustumCulled = !1;
+  sky.userData.noCast = !0;
+  group.add(sky);
+  // two ridges in the haze all round: the Spine's far snowy peaks, their snow a soft cap on the tallest, and nearer,
+  // lower blue hills in front of them; both fade into the horizon's colour toward their feet, as far land does in air
+  const peaks = [],
+    pTop = [],
+    pNear = [],
+    pIdx = [];
+  for (const [layer, R, n, base, amp] of [
+    [0, Math.min(far * 0.78, 390), 160, 22, 46],
+    [1, Math.min(far * 0.7, 350), 120, 8, 16],
+  ]) {
+    const first = peaks.length / 3,
+      seed = layer * 7.3;
+    for (let i = 0; i <= n; i++) {
+      // (round the whole sky, the ring closing on itself: its noise is read round a circle)
+      const a = -Math.PI / 2 + (2 * Math.PI * i) / n,
+        u = i / n,
+        cu = Math.cos(2 * Math.PI * u),
+        su = Math.sin(2 * Math.PI * u),
+        ridge = Sg(cu * (layer ? 1.5 : 1) + seed, su * (layer ? 1.5 : 1) + 0.3, 1.7, 4),
+        sharp =
+          1 -
+          Math.abs(2 * Sg(cu * (layer ? 2.8 : 2.1) + 4.1 + seed, su * (layer ? 2.8 : 2.1) + 2.2, 0.6, 2) - 1),
+        hgt = base + amp * Math.pow(riverSmooth(0.28, 0.72, ridge), 1.2) + amp * 0.35 * sharp * sharp,
+        x = Math.cos(a) * R,
+        z = Math.sin(a) * R;
+      peaks.push(x, -10, z, x, hgt, z);
+      pTop.push(hgt, hgt), pNear.push(layer, layer);
+      i < n &&
+        pIdx.push(
+          first + i * 2,
+          first + i * 2 + 2,
+          first + i * 2 + 1,
+          first + i * 2 + 1,
+          first + i * 2 + 2,
+          first + i * 2 + 3,
+        );
+    }
+  }
+  const peakGeo = new lo();
+  peakGeo.setAttribute("position", new eo(peaks, 3)),
+    peakGeo.setAttribute("aTop", new eo(pTop, 1)),
+    peakGeo.setAttribute("aNear", new eo(pNear, 1)),
+    peakGeo.setIndex(pIdx);
+  const peakMat = new Wo({
+      uniforms: {
+        uRock: { value: new Vt(0.35, 0.38, 0.45) },
+        uSnow: { value: new Vt(0.85, 0.86, 0.9) },
+        uHor: { value: new Vt(0.8, 0.7, 0.5) },
+      },
+      vertexShader: `attribute float aTop; attribute float aNear; varying float vTop; varying float vNear; varying float vY; void main() { vTop = aTop; vNear = aNear; vY = position.y; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_Position.z = gl_Position.w * 0.9998; }`,
+      fragmentShader: `uniform vec3 uRock; uniform vec3 uSnow; uniform vec3 uHor; varying float vTop; varying float vNear; varying float vY;
+void main() {
+  float snow = smoothstep(vTop - 12.0, vTop - 2.0, vY) * smoothstep(50.0, 68.0, vTop) * (1.0 - vNear);
+  vec3 rock = mix(uRock, uHor, 0.25 * vNear);
+  vec3 c = mix(rock, uSnow, snow * 0.6);
+  float haze = mix(0.38, 0.26, vNear) + 0.45 * (1.0 - smoothstep(-10.0, 0.75 * vTop, vY));
+  gl_FragColor = vec4(mix(c, uHor, clamp(haze, 0.0, 1.0)), 1.0);
+}`,
+      depthWrite: !1,
+      fog: !1,
+      side: ca,
+    }),
+    peaksMesh = new An(G(peakGeo), Ma(peakMat));
+  peaksMesh.name = "river:peaks";
+  peaksMesh.renderOrder = -19;
+  peaksMesh.frustumCulled = !1;
+  peaksMesh.userData.noCast = !0;
+  group.add(peaksMesh);
+  // every piece is mirrored in the water and casts as it was asked; the far sky and peaks are mirrored too
+  Ws(group, { cast: !0, receive: !0, reflect: !0 });
+  for (const m of group.children) m.userData.noReflect && m.layers.disable(us);
+  info.buildMs = Math.round(performance.now() - t0);
+  info.obstacles = obstacles.length;
+  // ---- each frame ----
+  const mtx = new Lo(),
+    quat = new ea(),
+    scl = new He(),
+    pos = new He(),
+    eul = new Ai(),
+    tmpA = {},
+    tmpB = {},
+    flowO = {},
+    mood = { night: 0, fog: new Vt(0.6, 0.6, 0.6), horizon: null, dusk: 0 };
+  let tick = 0;
+  function update(dt, t, raft, S) {
+    const cam = e.render?.camera;
+    S &&
+      ((mood.night = S.night || 0),
+      (mood.dusk = S.dusk || 0),
+      S.fog && mood.fog.copy(S.fog),
+      (mood.horizon = S.horizon || null));
+    const light = 1 - 0.62 * mood.night,
+      wu = e.water && !e.water.isStub ? e.water.material?.uniforms : null;
+    swayU.value = t;
+    for (const m of [foamMat, fallMat, poolMat, mistMat, ringMat, vMat])
+      if (m) (m.uniforms.uTime.value = t), (m.uniforms.uLight.value = light);
+    flyMat.uniforms.uTime.value = t;
+    flyMat.uniforms.uK.value = riverSmooth(0.25, 0.7, mood.night) * 1.4 + mood.dusk * 0.25;
+    const rr = e.render?.renderer;
+    rr && (flyMat.uniforms.uScale.value = (rr.getDrawingBufferSize?.(pos)?.y || 400) * 1.0);
+    if (wu?.uShallow) {
+      fallMat && fallMat.uniforms.uWater.value.copy(wu.uShallow.value);
+      poolMat &&
+        (poolMat.uniforms.uWater.value.copy(wu.uShallow.value),
+        poolMat.uniforms.uDeep.value.copy(wu.uDeep.value));
+    }
+    mistMat.uniforms.uMistC.value
+      .copy(mood.fog)
+      .lerp(new Vt(0.92, 0.92, 0.95), 0.35 * (1 - mood.night))
+      .multiplyScalar(0.85 + 0.3 * (1 - mood.night));
+    mistMat.uniforms.uMist.value = 0.75 + 0.35 * mood.dusk + 0.2 * mood.night;
+    // the sky by the hour: the horizon's colour (or the fog's) low down, a deeper colour overhead, the sun by day
+    const hor = skyMat.uniforms.uHor.value.copy(mood.horizon || mood.fog);
+    mood.horizon && hor.lerp(mood.fog, 0.35);
+    skyMat.uniforms.uZen.value
+      .copy(mood.fog)
+      .multiplyScalar(0.6)
+      .lerp(new Vt(0.3, 0.5, 0.74), 0.7 * (1 - mood.night) * (1 - 0.5 * mood.dusk));
+    skyMat.uniforms.uNight.value = riverSmooth(0.3, 0.8, mood.night);
+    skyMat.uniforms.uTime.value = t;
+    keyDir && skyMat.uniforms.uSun.value.copy(keyDir);
+    peakMat.uniforms.uHor.value.copy(hor);
+    peakMat.uniforms.uRock.value
+      .copy(mood.fog)
+      .multiplyScalar(0.5)
+      .lerp(new Vt(0.36, 0.42, 0.55), 0.6 * (1 - mood.night));
+    peakMat.uniforms.uSnow.value
+      .setRGB(0.86, 0.87, 0.92)
+      .lerp(hor, 0.3 + 0.3 * mood.dusk)
+      .multiplyScalar((0.18 + 0.82 * (1 - mood.night)) * 0.9);
+    if (cam)
+      sky.position.set(cam.position.x, 0, cam.position.z),
+        peaksMesh.position.set(cam.position.x, 0, cam.position.z);
+    // what rides the current (at least a crawl through the dead water, so it goes from one mist to the other)
+    const wh = e.water?.getHeight;
+    for (let i = 0; i < drifters.length; i++) {
+      const d = drifters[i],
+        p = riverAtFar(main, d.s, tmpA);
+      let v = 0.2;
+      if (d.s > 0 && d.s < L) {
+        const x = p.x + p.nx * d.u * p.w * 0.5,
+          z = p.z + p.nz * d.u * p.w * 0.5;
+        v = Math.max(0.2, Math.min(1.4, M.flow(x, z, flowO).v));
+      }
+      d.s += v * dt;
+      d.u += Math.sin(t * 0.3 + d.ph) * 0.006 * dt;
+      d.rot += d.spin * dt;
+      d.s > L + 40 && ((d.s = rnd.range(-30, -5)), (d.u = rnd.range(-0.75, 0.75)));
+      const x = p.x + p.nx * d.u * p.w * 0.5,
+        z = p.z + p.nz * d.u * p.w * 0.5,
+        y =
+          (d.s < (M.weir?.s ?? -99) ? M.weir.h : typeof wh == "function" ? wh.call(e.water, x, z) || 0 : 0) +
+          0.02;
+      eul.set(0, d.rot, 0),
+        quat.setFromEuler(eul),
+        scl.set(d.sx, 1, d.sz),
+        mtx.compose(pos.set(x, y, z), quat, scl);
+      drift.setMatrixAt(i, mtx);
+    }
+    drift.instanceMatrix.needsUpdate = !0;
+    // the float's V of wake, while it is out on moving water
+    const f = e.fishing,
+      st = f && !f.isStub ? f.state : null,
+      bob = f?.bobberPos;
+    let k = 0;
+    if ((st === "waiting" || st === "bite") && bob && Number.isFinite(bob.x)) {
+      M.flow(bob.x, bob.z, flowO);
+      k = riverSmooth(0.05, 0.4, flowO.v);
+      if (k > 0) {
+        vee.position.set(
+          bob.x,
+          (typeof wh == "function" ? wh.call(e.water, bob.x, bob.z) || 0 : 0) + 0.025,
+          bob.z,
+        );
+        vee.rotation.set(0, Math.atan2(flowO.vx, flowO.vz), 0);
+        vee.scale.setScalar(0.7 + 0.8 * Math.min(1, flowO.v / 0.6));
+      }
+    }
+    vee.visible = k > 0.01;
+    vMat.uniforms.uK.value = k;
+    // the see-through cut: a tree or the bridge between the eye and the raft
+    if (raft && Number.isFinite(raft.x)) {
+      cut.focus.set(raft.x, 0.9, raft.z);
+      if ((tick -= dt) <= 0 && cam) {
+        tick = 0.1;
+        cut.block = Ak(seeList, cam.position.x, cam.position.z, raft.x, raft.z, 1);
+      }
+      const want = cut.block ? 1 : 0,
+        cur = cut.u.uCutK.value;
+      cut.u.uCutK.value = cur < want ? Math.min(want, cur + dt / 0.35) : Math.max(want, cur - dt / 0.35);
+    }
+  }
+  const keyDir = new He(-0.72, 0.58, 0.3).normalize();
+  function dispose() {
+    group.parent?.remove(group);
+    drift.dispose?.();
+    for (const g of keep.geos) g.dispose();
+    for (const m of keep.mats) m.dispose();
+    for (const x of keep.texs) x.dispose();
+    keep.geos.clear(), keep.mats.clear(), keep.texs.clear();
+  }
+  return {
+    group,
+    update,
+    applyMood: (S) =>
+      S &&
+      ((mood.night = S.night || 0),
+      S.fog && mood.fog.copy(S.fog),
+      (mood.horizon = S.horizon || null),
+      (mood.dusk = S.dusk || 0)),
+    dispose,
+    setGate: () => {},
+    keyDir,
+    anchors: [],
+    halos: { setColor() {}, touchColors() {} },
+    dockBuoys: [],
+    lampPosts: [],
+    slits: [],
+    capLamps: [],
+    sky: null,
+    stems: null,
+    slitFx: null,
+    indoor: null,
+    library: null,
+    lush: null,
+    redress: !1,
+    gateAnchor: null,
+    obstacles,
+    river: M,
+    stats: () => ({
+      river: M.def.id,
+      ...info,
+      triangles: Object.values(info.parts).reduce((a, b) => a + b, 0),
+    }),
+  };
+}
+
+// ---- the river test strip (flourwater-plan.md, order of work step 1; decisions.md, "The Flourwater's river test
+// strip"): the river engine on the Flourwater's strip with no fish, for the designer to sail and approve. A test, not a
+// level: its own zone (never one of the waters, never on the chart, never shipped), reached only by its way in (the
+// title's "River test strip" button, shown only when the page is opened with ?strip or #strip, or
+// __gw.debug.loop.riverStrip()). It sails on a temporary kit and purse and never reads or writes the player's save;
+// leaving it returns to the title.
+var riverStrip = { on: !1, stash: null, held: !1, since: 0 };
+var riverStripZone = Object.freeze({
+  id: FLOURWATER_STRIP.id,
+  index: 99,
+  name: "The Flourwater",
+  subtitle: "The river test strip",
+  river: FLOURWATER_STRIP,
+  gateName: null,
+  legendary: null,
+  warden: null,
+  arena: Object.freeze({
+    radius: 160,
+    seed: 4747,
+    islands: Object.freeze([]),
+    pillars: Object.freeze([]),
+    gate: null,
+    legendPool: Object.freeze({ x: 0, z: 420, r: 1 }),
+  }),
+  // the meadow's gold and the wood's teal, a clear blue-teal river (the designer's concept picture)
+  palette: Object.freeze({
+    fog: 0x7a8c88,
+    fogDensity: 0.0042,
+    water: 0x2e6a6c,
+    waterDeep: 0x0e2c32,
+    foam: 0xe8ecea,
+    glow: 0xf0c878,
+    accent: 0xd8c890,
+    lamp: 0xf0c070,
+    candle: 0xf4b860,
+    ambient: 0x6a7a68,
+    ink: 0x0a1410,
+    far: 0x9aa8a0,
+    light: 0xf4e0b0,
+    nebula: 0x8a90b8,
+    stars: 1,
+  }),
+  grade: Object.freeze({
+    exposure: 1.06,
+    bloomStrength: 0.4,
+    bloomRadius: 0.3,
+    bloomThreshold: 0.9,
+    tint: 0x4a5a4a,
+    tintAmount: 0.08,
+    vignette: 0.22,
+    saturation: 1.06,
+    grain: 0.01,
+  }),
+});
+// The strip's light by the hour (the world reads a water's look from ZONE_LOOKS): gold in the meadow by day, amber at
+// dusk, moonlit at night, the water clear blue-teal.
+var RIVER_STRIP_LOOK = Object.freeze({
+  river: !0,
+  air: Object.freeze({
+    lights: Object.freeze({
+      day: Object.freeze({
+        fog: 0x8a9a8c,
+        horizon: 0xf2d6a0,
+        key: 0xffe0a8,
+        keyI: 3.0,
+        amb: 0x8a9488,
+        ambI: 0.92,
+        water: 0x2f7a78,
+        deep: 0x0c3238,
+        tint: 0x5a6a50,
+        tintAmt: 0.05,
+        exposure: 1.1,
+        sat: 1.08,
+        stars: 0,
+        neb: 0.1,
+        glow: 0.4,
+        elev: 0.75,
+        leaf: 1,
+        fogK: 0.75,
+      }),
+      dusk: Object.freeze({
+        fog: 0x6a5a6a,
+        horizon: 0xf0a070,
+        key: 0xffa868,
+        keyI: 2.2,
+        amb: 0x6a5a78,
+        ambI: 0.78,
+        water: 0x2a5a66,
+        deep: 0x0a2030,
+        tint: 0x6a4a5a,
+        tintAmt: 0.12,
+        exposure: 1.04,
+        sat: 1.06,
+        stars: 0.4,
+        neb: 0.6,
+        glow: 0.85,
+        elev: 0.5,
+        leaf: 1,
+        fogK: 0.95,
+      }),
+      night: Object.freeze({
+        fog: 0x1a2438,
+        horizon: 0x2c3c5a,
+        key: 0x9ab4e8,
+        keyI: 1.2,
+        amb: 0x2c3c60,
+        ambI: 0.55,
+        water: 0x163a4a,
+        deep: 0x04101c,
+        tint: 0x1e2c58,
+        tintAmt: 0.24,
+        exposure: 0.96,
+        sat: 0.94,
+        stars: 1.3,
+        neb: 1,
+        glow: 1.1,
+        elev: 1,
+        leaf: 1,
+        fogK: 1.05,
+      }),
+    }),
+  }),
+});
+var riverModels = new Map();
+// A river's model, built once (the slack water the nudge looks for with it).
+function riverModelOf(zone) {
+  const def = zone?.river;
+  if (!def) return null;
+  let M = riverModels.get(def.id);
+  if (!M) {
+    M = riverModel(def);
+    riverSlackCells(M);
+    riverModels.set(def.id, M);
+  }
+  return M;
+}
+// The page's address names the strip's way in (?strip or #strip).
+function riverStripWay() {
+  try {
+    const q = new URLSearchParams(globalThis.location?.search || ""),
+      h = String(globalThis.location?.hash || "").replace(/^#/, "");
+    return q.has("strip") || h.split(/[&,;]/).includes("strip");
+  } catch {
+    return !1;
+  }
+}
+
 var Jr = ds.size;
 function ak(e, t = null) {
   let n = e.size.L50;
@@ -78312,6 +81034,7 @@ function Pg(e, t) {
 // A lake's own look (ZONE_LOOKS), lush or not: its light by the hour and its mist (Glasswater's, which has no plants of
 // Sporewood's kind, so Pg leaves it out).
 function lakeLookOf(e, t) {
+  if (t === FLOURWATER_STRIP.id) return e?.LOOP_ENABLED === !0 ? RIVER_STRIP_LOOK : null;
   return Pg(e, t) || (e?.LOOP_ENABLED === !0 ? (e?.ZONE_LOOKS?.[t] ?? null) : null);
 }
 function py(e, t, n = Il(e?.albedo, 1.5)) {
@@ -80265,6 +82988,12 @@ uniform vec3 uGlassShelf;
 uniform vec4 uShelfA[8];
 uniform vec2 uShelfB[8];
 #endif
+#ifdef GW_RIVER
+// (a river: river-design.md) the flowing water: uRiverTex over uRiverBox (x0, z0, 1 / width, 1 / depth) holds the
+// current's velocity (rg, plus or minus 2 m/s), its white water (b) and the distance to the bank (a, -4 to 12 m)
+uniform sampler2D uRiverTex;
+uniform vec4 uRiverBox;
+#endif
 // <gwLibW> (the Drowned Library's light on its water: glassLibGLSL, put here when its water is first drawn)
 uniform vec2 uMood;           // the night 0..1 and the dawn's warmth 0..1 (world's mood)
 #ifdef GW_REFL
@@ -80609,6 +83338,34 @@ void signMark(vec4 r, vec2 xz, vec2 dX, vec2 dY, inout vec2 g, inout float foam,
 }
 #endif
 
+#ifdef GW_RIVER
+// (a river) the white flow streaks: soft, short strokes, tapered at both ends and a little curved, lying along the
+// current. One may sit in each 3.2 m cell of the water (dens: the share of cells that have one); each is turned to the
+// flow where it is drawn, so the strokes follow the river round its bends. Where a pixel spans more than a stroke's
+// width (fw: metres a pixel) it is widened and dimmed, so far ones fade softly rather than flicker.
+float riverStreak(vec2 p, vec2 fd, float fw, float dens) {
+  vec2 fn = vec2(-fd.y, fd.x);
+  vec2 base = floor(p / 3.2 - 0.5);
+  float v = 0.0;
+  for (int i = 0; i < 2; i++) {
+    for (int j = 0; j < 2; j++) {
+      vec2 cell = base + vec2(float(i), float(j));
+      float h0 = wHash(cell + 0.37), h1 = wHash(cell + 11.3), h2 = wHash(cell + 23.9), h3 = wHash(cell + 41.7);
+      if (h0 > dens) continue;
+      vec2 d = p - (cell + 0.5 + (vec2(h1, h2) - 0.5) * 0.3) * 3.2;
+      float len = mix(0.9, 1.6, h3);
+      float t = dot(d, fd) / len;
+      if (abs(t) >= 1.0) continue;
+      float x = dot(d, fn) - 0.16 * len * sin(t * 2.6 + h1 * 6.28);
+      float env = (1.0 - t * t) * (1.0 - t * t);
+      float w = mix(0.05, 0.095, h2) * (0.3 + 0.7 * env);
+      float ww = sqrt(w * w + fw * fw * 0.5);
+      v = max(v, exp(-x * x / (ww * ww)) * (w / ww) * env * mix(0.6, 1.0, h0 / max(dens, 0.01)));
+    }
+  }
+  return v;
+}
+#endif
 void main() {
   vec3 P = vWorld;
   vec2 xz = P.xz;
@@ -80661,6 +83418,18 @@ void main() {
     depthAt = texture2D(uDepthTex, xz * uDepthScale + 0.5).r;
     shallow = max(shallow * 0.6, (1.0 - depthAt) * 0.85);
   }
+#ifdef GW_RIVER
+  // (a river) its banks from its own finer map, and its current
+  vec2 rvTc = (xz - uRiverBox.xy) * uRiverBox.zw;
+  vec4 rvTex = vec4(0.5, 0.5, 0.0, 1.0);
+  float rvFw = length(fwidth(xz));
+  float rvWhite = 0.0;
+  if (rvTc.x > 0.0 && rvTc.y > 0.0 && rvTc.x < 1.0 && rvTc.y < 1.0) {
+    rvTex = texture2D(uRiverTex, rvTc);
+    dShore = rvTex.a * 16.0 - 4.0;
+    shallow = max((1.0 - smoothstep(0.0, 9.0, dShore)) * 0.75, (1.0 - depthAt) * 0.8);
+  }
+#endif
 #ifdef GW_REFL
   // (water pass: on the mirror the bank's foam is a breath, so the mirrored shore meets the water softly, not on a pale line)
   if (dShore < 4.0 && dShore > -2.0) foam += edgeFoam(dShore, xz, 0.0) * 0.3 * smoothstep(-2.0, -0.6, dShore);
@@ -80895,6 +83664,34 @@ void main() {
   // <<< WC-3
 #endif
 
+#ifdef GW_RIVER
+  // (a river) white flow streaks drawn along the current and carried down it (two phases of the streaks, advected by
+  // the current and crossfaded, so they never stretch), the riffles' and the fall's white water, and the chop carried
+  // down with them
+  {
+    vec2 vel = (rvTex.rg - 0.5) * 4.0;
+    float sp = length(vel);
+    vec2 fd = sp > 1e-3 ? vel / sp : vec2(0.0, 1.0);
+    vec2 fn = vec2(-fd.y, fd.x);
+    float T = 4.0;
+    float ph0 = fract(uTime / T), ph1 = fract(uTime / T + 0.5);
+    float w0 = 1.0 - abs(ph0 * 2.0 - 1.0);
+    vec2 p0 = xz - vel * ph0 * T, p1 = xz - vel * ph1 * T + vec2(17.3, 5.1);
+    // (more of them in the runs and over the riffles, none in the pools)
+    float dens = clamp(smoothstep(0.14, 0.6, sp) * 0.8 + rvTex.b * 0.5, 0.0, 0.92);
+    float st = riverStreak(p0, fd, rvFw, dens) * w0 + riverStreak(p1, fd, rvFw, dens) * (1.0 - w0);
+    float inW = smoothstep(0.6, 2.2, dShore);
+    st *= inW * (1.0 - smoothstep(60.0, 150.0, camD) * 0.5) * (1.0 - 0.45 * uMood.x);
+    // the white water: churned, its edges broken, running down
+    float wn = wNoise(xz * 1.3 - fd * uTime * 2.2) * 0.6 + wNoise(xz * 3.7 - fd * uTime * 3.1) * 0.4;
+    float wh = smoothstep(0.15, 0.55, rvTex.b - (wn - 0.5) * 0.5) * inW * (0.6 + 0.4 * smoothstep(0.35, 0.65, wn));
+    rvWhite = clamp(st * 0.75 + wh, 0.0, 1.0);
+    foam += rvWhite * 0.3;
+    // (the chop rides the current too: the same two phases, so it never stretches into long bands round a bend)
+    vec2 ch0 = vec2(wNoise(p0 * 1.2), wNoise(p0 * 1.2 + 7.3)), ch1 = vec2(wNoise(p1 * 1.2), wNoise(p1 * 1.2 + 7.3));
+    g += (mix(ch1, ch0, w0) - 0.5) * 0.045 * smoothstep(0.1, 0.6, sp) * near;
+  }
+#endif
   vec3 N = normalize(vec3(-g.x, 1.0, -g.y));
   vec3 V = normalize(cameraPosition - P);
   float ndv = clamp(dot(N, V), 0.0, 1.0);
@@ -81225,19 +84022,27 @@ void main() {
   // near the horizon, deepening toward the zenith, so the near water reads deep and the stars show
   float skyUp = smoothstep(0.12, 0.75, reflect(-V, N).y);
   vec3 skyC = uSky * mix(1.0, 0.42, skyUp);
+#ifdef GW_RIVER
+  fb = fres;
+#endif
   vec3 col = mix(base, skyC, clamp(0.03 + fb * 0.9, 0.0, 0.92));
   // mirrored silhouettes show where the surface reflects most (grazing, far water)
   col = mix(col, uDeep * 0.25, refl * clamp(0.18 + fb * 1.4, 0.0, 0.88));
   // painterly mist strokes: long view-perpendicular brush marks where the fresnel lifts
   float stroke = wNoise(vec2(dot(xz, vp) * 0.09, dot(xz, vd) * 0.75 + uTime * 0.03));
   stroke = smoothstep(0.62, 0.82, stroke) * smoothstep(0.02, 0.25, fres) * (1.0 - smoothstep(60.0, 140.0, camD));
+#ifdef GW_RIVER
+  stroke = 0.0;
+#endif
   // sheen: the mist colour lifted toward the lake's foam (silver on slate, ice on indigo), scaled by
   // the mist's own brightness so night water stays ink
   vec3 sheen = mix(uSky, uFoam * dot(uSky, vec3(0.2126, 0.7152, 0.0722)) * 2.6, 0.4);
   col += sheen * stroke * 0.5;
   // swell crests catch the mist: thin pale ink strokes on the faces turned to the eye
   float crest = smoothstep(0.62, 0.88, wNoise(xz * vec2(0.35, 0.9) + vGradH.z * 6.0 + uTime * 0.05));
+#ifndef GW_RIVER
   col += sheen * crest * smoothstep(0.0, 0.25, vGradH.z + 0.08) * 0.26 * near * (1.0 - refl);
+#endif
 #endif
 #endif
 #ifdef GW_V3
@@ -81480,6 +84285,10 @@ void main() {
   const float STROKE = 1.0;
 #endif
   col += (uFoam * (0.09 + 0.4 * poolLum) + pool * 0.6) * clamp(lines, 0.0, 1.6) * STROKE;
+#ifdef GW_RIVER
+  // (a river) its streaks and white water are lit white by the hour's sky (a lake's foam is a dim ink-pale)
+  col = mix(col, mix(vec3(0.93, 0.96, 0.95), uSky * 1.25, 0.3) * (1.0 - 0.62 * uMood.x) + pool * 0.5, rvWhite * 0.85);
+#endif
 
 #ifdef GW_V3
   // ---- v3 signs: ink where a fish turned, rose or struck (over everything the surface shows, so it
@@ -82488,6 +85297,15 @@ function $ae(e) {
         }
       }
       O("GW_GLASS", !!Gt.glass);
+      // (a river) its flowing water's map, made once for each river (riverFlowTexture); a lake compiles none of it
+      Gt.river = u && typeof bt.river == "function" ? bt.river() : null;
+      if (Gt.river) {
+        Gt.river.flowTex || (Gt.river.flowTex = riverFlowTexture(Gt.river));
+        g.uRiverTex ||
+          Object.assign(g, { uRiverTex: { value: null }, uRiverBox: { value: new Ko(0, 0, 0, 0) } });
+        (g.uRiverTex.value = Gt.river.flowTex.tex), g.uRiverBox.value.set(...Gt.river.flowTex.box);
+      }
+      O("GW_RIVER", !!Gt.river);
       // (the Drowned Library) its light on its water (the library's shared uniforms), and on medium and best its clear
       // water drawn over the floor under it (GW_SEE, with GW_REFL; on low the shader keeps its alpha at 1)
       {
@@ -83046,8 +85864,14 @@ function $ae(e) {
           (nn.y = 0),
           nn.lengthSq() < 1e-6 && nn.set(0, 0, -1),
           nn.normalize(),
-          fn.set($e.position.x + nn.x * 50, 0, $e.position.z + nn.z * 50),
-          b.position.set(Math.round(fn.x / y) * y, 0, Math.round(fn.z / y) * y),
+          fn.set($e.position.x + nn.x * (Gt.river ? 95 : 50), 0, $e.position.z + nn.z * (Gt.river ? 95 : 50)),
+          // (a river: a longer view up the channel, so the plane reaches further and stands a little wider)
+          b.scale.setScalar(Gt.river ? 1.4 : 1),
+          b.position.set(
+            Math.round(fn.x / (y * b.scale.x)) * y * b.scale.x,
+            0,
+            Math.round(fn.z / (y * b.scale.x)) * y * b.scale.x,
+          ),
           b.updateMatrix(),
           b.updateMatrixWorld(!0));
         let Fe = 1 - Math.exp(-1.4 * vt);
@@ -100995,6 +103819,8 @@ function qie(e) {
     l = null,
     i = null,
     c = null,
+    // (a river: river-design.md) its model, which answers for its water, current and safe lane (riverModelOf)
+    rvM = null,
     d = [],
     f = [],
     u = null,
@@ -101193,6 +104019,17 @@ function qie(e) {
       for (let ct of dt.circles) i.obstacles.push({ x: ct.x, z: ct.z, r: ct.r, kind: ct.kind });
     }
     for (let We of d9(e.data, re.id)) i.obstacles.push(We);
+    // (a river) its own start and docks, and no mooring posts of a lake's
+    if ((rvM = re.river ? riverModelOf(re) : null)) {
+      i.obstacles = i.obstacles.filter((We) => We.kind !== "post");
+      i.spawn = { x: rvM.start.x, z: rvM.start.z, yaw: rvM.start.yaw };
+      i.docks = rvM.docks.map((We) => ({ x: We.tip.x, z: We.tip.z, yaw: We.yaw, posts: [] }));
+      // in debug, the design's validator runs on every river as it is built; a fault goes into the game's error log
+      if (kp && !rvM.validation) {
+        rvM.validation = riverValidate(rvM);
+        rvM.validation.ok || e.errors?.push?.(`river ${re.id}: ${rvM.validation.problems.join("; ")}`);
+      }
+    }
     // (Sporewood's Drowned Greenhouse) the raft keeps out of its glasshouses and off the step at its door.
     if (e.data?.LOOP_ENABLED === !0)
       for (let We of e.data.loopPlaceIds?.(re.id) || [])
@@ -101223,14 +104060,22 @@ function qie(e) {
       try {
         let De = new Set(d.filter((St) => St.kind === "buoy" && St.dock != null).map((St) => St.dock)),
           We = g() && e.data?.LOOP?.redress === !0;
-        (c = aN(e, i, {
-          quality: Ne(),
-          far: e.render?.camera?.far || 500,
-          ...(De.size ? { watchDocks: De } : {}),
-          ...(We ? { redress: !0 } : {}),
-          ...(g() ? { loop: !0 } : {}),
-        })),
+        (c = rvM
+          ? riverScene(e, rvM, {
+              tier:
+                Ne() === "low" ? "low" : e.state?.meta?.settings?.quality === "medium" ? "medium" : "high",
+              far: e.render?.camera?.far || 500,
+            })
+          : aN(e, i, {
+              quality: Ne(),
+              far: e.render?.camera?.far || 500,
+              ...(De.size ? { watchDocks: De } : {}),
+              ...(We ? { redress: !0 } : {}),
+              ...(g() ? { loop: !0 } : {}),
+            })),
           t.add(c.group);
+        // (a river) its jetties' and riffles' stones are obstacles the raft rounds and the water foams round
+        rvM && c.obstacles && (i.obstacles.push(...c.obstacles), _e());
         let at = d.filter((St) => St.kind === "buoy"),
           ct = tt() && i.legendPool ? i.legendPool : null;
         if (at.length || ct)
@@ -101757,11 +104602,14 @@ function qie(e) {
     }
     (w.night = kt), (w.fogDensity = S.fogDensity), (w.legendK = It), u.update(re, De, w);
   }
-  let en = (re) => (i ? (i.notch?.open ? CI(i.notch, re, i.shoreR(re)) : i.shoreR(re)) : y.radius);
+  let en = (re) =>
+    rvM ? y.radius : i ? (i.notch?.open ? CI(i.notch, re, i.shoreR(re)) : i.shoreR(re)) : y.radius;
   function On(re, De, We = 1) {
+    if (rvM) return rvM.isWater(re, De, We) && !v.some((at) => Math.hypot(re - at.x, De - at.z) < at.r + We);
     return i ? bE(i, v, re, De, We) : Math.hypot(re, De) <= y.radius - We;
   }
   function Sn(re, De) {
+    if (rvM) return rvM.depth(re, De);
     return i ? NI(i, re, De) : Dn(1 - Math.hypot(re, De) / y.radius);
   }
   function _t(re, De = 1) {
@@ -101778,6 +104626,11 @@ function qie(e) {
           let et = Math.sqrt(Ie);
           et > 1e-5 ? ((re.x = gn.x + (Mn / et) * Pn), (re.z = gn.z + (kn / et) * Pn)) : (re.x = gn.x + Pn);
         }
+      }
+      // (a river) the safe lane: the raft's size and a metre from every bank, off the ends, out of the white water
+      if (rvM) {
+        rvM.clamp(re, We + 1);
+        continue;
       }
       if (i?.notch?.open && ht(i.notch, re, We)) continue;
       if (i?.outline) {
@@ -101825,6 +104678,8 @@ function qie(e) {
   }
   let Ht = !1;
   function qt(re, De, We = !1) {
+    // (a river) the camera looks 20 m up the channel from the raft (river-design.md, step 1)
+    if (rvM && Number.isFinite(re) && Number.isFinite(De)) return (Ht = !0), rvM.viewYaw(re, De);
     let at = i?.notch;
     if (!at?.open || !Number.isFinite(re) || !Number.isFinite(De)) return (Ht = !1), null;
     let ct = Ou(at, re, De);
@@ -102048,17 +104903,23 @@ function qie(e) {
       library: () => c?.library || null,
       places: () => Ct(),
       getShoreRadius: (re) => en(re),
-      getShoreDist: (re, De) => (i ? RI(i, re, De) : y.radius - Math.hypot(re, De)),
+      getShoreDist: (re, De) =>
+        rvM ? rvM.shoreDist(re, De) : i ? RI(i, re, De) : y.radius - Math.hypot(re, De),
       getFromShore: (re, De) =>
-        i
-          ? i.outline
-            ? Eg(i, re, De)
-            : en(Math.atan2(De, re)) - Math.hypot(re, De)
-          : y.radius - Math.hypot(re, De),
+        rvM
+          ? rvM.shoreDist(re, De)
+          : i
+            ? i.outline
+              ? Eg(i, re, De)
+              : en(Math.atan2(De, re)) - Math.hypot(re, De)
+            : y.radius - Math.hypot(re, De),
       getGround: (re, De) => (i ? _I(i, re, De) : null),
       getShoreAlong: (re, De) => (i ? PI(i, re, De) : null),
       getOutline: () => i?.outline || null,
-      getBakeHalf: () => Math.max(y.radius + 8, i?.notch ? i.notch.end + 3 : 0),
+      getBakeHalf: () =>
+        rvM ? RIVER.strip.halfL + 8 : Math.max(y.radius + 8, i?.notch ? i.notch.end + 3 : 0),
+      // (a river) its model, or null on a lake
+      river: () => rvM,
       getNotch: () => i?.notch || null,
       viewYaw: qt,
       getDocks: () => (i?.docks || []).map((re) => ({ position: new He(re.x, 0, re.z), yaw: re.yaw })),
@@ -140981,7 +143842,26 @@ function xce(e) {
     z = !1,
     Z = null,
     D = null,
-    be = 99;
+    be = 99,
+    // (a river) the raft's river state (riverRaftStep) and the current's velocity it adds
+    rvSt = riverRaftState(),
+    rvV = new He();
+  let rvOn = () => {
+      try {
+        let w = e.world;
+        return w && !w.isStub && typeof w.river == "function" ? w.river() : null;
+      } catch {
+        return null;
+      }
+    },
+    ci2 = (fn, d) => {
+      try {
+        let v2 = fn();
+        return v2 === void 0 || (v2 && v2.isStub) ? d : v2;
+      } catch {
+        return d;
+      }
+    };
   function Se() {
     if (!D || be > 0.25) {
       let Re = null;
@@ -141077,6 +143957,18 @@ function xce(e) {
       let ge = l.x + m.x * 1.3,
         k = l.z + m.z * 1.3;
       if (o() && e.state?.run?.outing === "trip") {
+        if (rvOn()) {
+          // (a river) the Wick drops a stone over the side: a plop and a ripple, no button and no words
+          Y(m);
+          let sx = l.x + m.x * 1.4,
+            sz = l.z + m.z * 1.4;
+          Ye(sx, sz, { size: 0.3, count: 5, ring: !1 }), Te(sx, sz, 0.55);
+          try {
+            e.audio?.play?.("splash_small", { volume: 0.3 });
+          } catch {}
+          e.bus.emit("river:stone", { x: sx, z: sz });
+          return;
+        }
         Ye(ge, k, { size: 0.5, count: 8, ring: !1 });
         return;
       }
@@ -141093,7 +143985,8 @@ function xce(e) {
     let F = c.x * Re + c.z * ge;
     if (F >= 0) return;
     let q = -F;
-    if (q > r("bounceSpeed") && A <= 0) {
+    // (a river: within 2.5 m of a bank a soft push turns the raft to slide along it; it never bounces)
+    if (q > r("bounceSpeed") && A <= 0 && !rvOn()) {
       let $ = 1 + r("bounce");
       (c.x -= $ * F * Re), (c.z -= $ * F * ge), (A = 0.3);
       let de = r("raftRadius"),
@@ -141151,7 +144044,8 @@ function xce(e) {
     let ge = e.world,
       k = dc(ge) && typeof ge.collide == "function",
       F = r("raftRadius");
-    if ((h.set(l.x + (c.x + d.x + f.x) * Re, 0, l.z + (c.z + d.z + f.z) * Re), l.copy(h), !k)) return;
+    if ((h.set(l.x + (c.x + d.x + f.x + rvV.x) * Re, 0, l.z + (c.z + d.z + f.z + rvV.z) * Re), l.copy(h), !k))
+      return;
     try {
       ge.collide(l, F);
     } catch (Be) {
@@ -141231,6 +144125,27 @@ function xce(e) {
       Gt = cn ? 0 : u.x * Nt,
       sn = cn ? 0 : u.z * Nt,
       en;
+    // (a river: river-design.md, "The raft on moving water") what the current does to the raft this step
+    let rvM2 = rvOn(),
+      rvO = null;
+    if (rvM2) {
+      let held = yt || ci2(() => e.fishing?.inShow, !1) === !0 || ci2(() => e.ui?.isCatchOpen?.(), !1) === !0;
+      rvO = riverRaftStep(rvM2, rvSt, {
+        x: l.x,
+        z: l.z,
+        inputX: V && !cn ? u.x : 0,
+        inputZ: V && !cn ? u.z : 0,
+        busy: held,
+        dt: Re,
+        radius: r("raftRadius"),
+      });
+      (Gt *= rvO.sailK), (sn *= rvO.sailK);
+      if (rvO.bankK > 0) {
+        let into = Gt * rvO.bankX + sn * rvO.bankZ;
+        into < 0 && ((Gt -= into * rvO.bankX * rvO.bankK), (sn -= into * rvO.bankZ * rvO.bankK));
+      }
+      rvV.set(rvO.cx + rvO.pushX + rvO.laneX, 0, rvO.cz + rvO.pushZ + rvO.laneZ);
+    } else rvV.set(0, 0, 0);
     if (V && !cn) {
       let it = Math.hypot(c.x, c.z);
       en =
@@ -141242,6 +144157,10 @@ function xce(e) {
     (c.x += (Gt - c.x) * On),
       (c.z += (sn - c.z) * On),
       $ && (d.set(0, 0, 0), (b = 0), (O = !1), c.set(0, 0, 0));
+    if (rvO && rvO.bankK > 0) {
+      let into = c.x * rvO.bankX + c.z * rvO.bankZ;
+      into < 0 && ((c.x -= into * rvO.bankX * rvO.bankK), (c.z -= into * rvO.bankZ * rvO.bankK));
+    }
     let Sn = Math.exp(-y8 * Re);
     if (
       ((d.x *= Sn), (d.z *= Sn), d.x * d.x + d.z * d.z < 1e-4 && d.set(0, 0, 0), f.set(0, 0, 0), O || b > 0)
@@ -141262,7 +144181,9 @@ function xce(e) {
         Ft = r("turnRate") * Re,
         Ct = Dn(Tt * (1 - Math.exp(-9 * Re)), -Ft, Ft);
       Qe.heading = x8(Qe.heading + (Math.abs(Tt) < 1e-4 ? Tt : Ct));
-    }
+    } else if (rvO?.turnTo != null)
+      // (a river) drifting, the raft turns slowly with the current
+      Qe.heading = x8(Qe.heading + x8(rvO.turnTo - Qe.heading) * Math.min(1, Re * rvO.turnRate));
     let qt = r("anchorSpeed");
     if (
       (Qe.anchored ? ht > qt + 0.05 && (V || !yt) && ee(!1) : yt && ht < qt && ee(!0),
@@ -141356,7 +144277,7 @@ function xce(e) {
     pe(Be ? null : $ ? wce : k ? mce : null);
   }
   function dt(Re, ge = 0) {
-    gt(), l.set(Ya(Re?.x, 0), 0, Ya(Re?.z, 0));
+    gt(), l.set(Ya(Re?.x, 0), 0, Ya(Re?.z, 0)), (rvSt = riverRaftState()), rvV.set(0, 0, 0);
     let k = e.world;
     if (P && n()) {
       if (Ne() && dc(k))
@@ -141547,6 +144468,10 @@ function xce(e) {
     get anchorV3() {
       return X();
     },
+    // (a river) the raft's river state: drifting, held by the stone, sailing; the local flow, the bank, the nudge
+    get river() {
+      return rvOn() ? { ...rvSt, out: void 0, vx: rvV.x, vz: rvV.z } : null;
+    },
     init() {
       let Re = e.bus;
       Re.on("zone:change", (ge = {}) => {
@@ -141576,6 +144501,11 @@ function xce(e) {
       let ge = e.state.run;
       if (e.flow !== "playing" || !ge || ge.active === !1) {
         j && n() && !l7(e) && gt(), pe(null);
+        return;
+      }
+      // (a river: arriving, setting out and going home are glides along the river, the current ignored)
+      if (j && rvOn()) {
+        Re > 0 && ve(Math.min(Re, 0.25)), pe(null);
         return;
       }
       Re > 0 && N(Math.min(Re, 0.5)), rt();
@@ -141728,7 +144658,8 @@ function xce(e) {
         : (dt({ x: Re.x, z: Re.z }, Qe.heading), !0);
     },
     knock(Re, ge, k = 4) {
-      if (X()) return;
+      // (a river: while the stone is down the raft stays in its place)
+      if (X() || rvSt.held) return;
       let F = l.x - Ya(Number(Re), l.x),
         q = l.z - Ya(Number(ge), l.z),
         $ = Math.hypot(F, q);
@@ -141737,14 +144668,14 @@ function xce(e) {
       (d.x += (F / $) * de), (d.z += (q / $) * de);
     },
     push(Re, ge, k = 3) {
-      if (X()) return;
+      if (X() || rvSt.held) return;
       let F = Math.hypot(Ya(Re, 0), Ya(ge, 0));
       if (F < 1e-4) return;
       let q = Math.max(0, Ya(Number(k), 3)) * y8;
       (d.x += (Re / F) * q), (d.z += (ge / F) * q);
     },
     pull(Re, ge, k = 3.5, F = 0) {
-      if (X() || !Number.isFinite(Re) || !Number.isFinite(ge)) return;
+      if (X() || rvSt.held || !Number.isFinite(Re) || !Number.isFinite(ge)) return;
       E.set(Re, 0, ge), (L = Math.max(0, Ya(Number(k), 3.5)));
       let q = Ya(Number(F), 0);
       q > 0 ? (b = Math.max(b, q)) : (O = !0);
@@ -155672,6 +158603,30 @@ function Y0e(e) {
     let I = P(),
       Q = Bt(n("cast").minDist, 3),
       Pe = Math.max(Q, R);
+    // (a river) the cast aims along the channel: when its line would come down on a bank, it turns toward the river's
+    // own line (up or down it, the nearer way) before it is shortened, so it lands in open water
+    {
+      let rv = p(() => e.world?.river?.(), null);
+      if (rv && !se(I.x + c.aimDir.x * Pe, I.z + c.aimDir.z * Pe, 1.2)) {
+        let q = rv.locate(I.x, I.z, {}),
+          a = riverAt(q.ch, Math.max(0, Math.min(q.ch.L, q.s)), {}),
+          up = c.aimDir.x * -a.tx + c.aimDir.z * -a.tz >= 0 ? -1 : 1,
+          want = Math.atan2(a.tx * up, a.tz * up),
+          from = Math.atan2(c.aimDir.x, c.aimDir.z);
+        for (let step = 1; step <= 12; step++) {
+          let d = want - from;
+          for (; d > Math.PI; ) d -= 2 * Math.PI;
+          for (; d < -Math.PI; ) d += 2 * Math.PI;
+          let ang = from + Math.sign(d) * Math.min(Math.abs(d), (step * Math.PI) / 36),
+            dx = Math.sin(ang),
+            dz = Math.cos(ang);
+          if (se(I.x + dx * Pe, I.z + dz * Pe, 1.2)) {
+            c.aimDir.set(dx, 0, dz);
+            break;
+          }
+        }
+      }
+    }
     for (let Ke = 0; Ke < 200; Ke++) {
       let At = I.x + c.aimDir.x * Pe,
         Dt = I.z + c.aimDir.z * Pe;
@@ -156141,7 +159096,8 @@ function Y0e(e) {
         (i.podDue = { at: i.clock + 1.2 });
     }
     (i.retrieve = null),
-      Nr() && k() && !i.castBait
+      // (the river test strip: no fish, so nothing bites; a lure still swims back and bait still settles)
+      riverStrip.on
         ? ((i.species = null),
           (i.events = []),
           (i.evIdx = 0),
@@ -156154,8 +159110,24 @@ function Y0e(e) {
           (i.hookTried = !1),
           (i.waitDur = 1 / 0),
           (i.overCap = null),
-          (i.retrieve = { next: 1 }))
-        : zt(),
+          (i.rodDue = null),
+          (i.herRefusalDue = null),
+          (i.podDue = null))
+        : Nr() && k() && !i.castBait
+          ? ((i.species = null),
+            (i.events = []),
+            (i.evIdx = 0),
+            (i.legendCast = !1),
+            (i.taperRule = !1),
+            (i.comeback = null),
+            (i.find = null),
+            (i.zRolled = !1),
+            (i.tell = null),
+            (i.hookTried = !1),
+            (i.waitDur = 1 / 0),
+            (i.overCap = null),
+            (i.retrieve = { next: 1 }))
+          : zt(),
       i.comeback &&
         (Nr() ||
           (o.pulse(R, I, { color: 13657146, r0: 0.2, r1: 1.6, duration: 1.1, width: 0.08, alpha: 0.85 }),
@@ -156891,6 +159863,7 @@ function Y0e(e) {
     } else g("fishing:bite", ue({ sizeClass: Ot(), biteTell: i.tell }));
   }
   function Ut() {
+    if (riverStrip.on) return;
     let R = n("bite"),
       I = n("legend"),
       Q = i.species;
@@ -160303,6 +163276,8 @@ function Y0e(e) {
     return -1;
   }
   function K0({ rare: R = null, untilDusk: I = !1 } = {}) {
+    // (the river test strip has no fish: no feeding spots)
+    if (riverStrip.on) return null;
     let Q = $0();
     if (Q < 0 || !br(e.world)) return null;
     let Pe = n("spots"),
@@ -160532,6 +163507,8 @@ function Y0e(e) {
     };
   }
   function fm(R = null, I = {}) {
+    // (nor signs of fish on the water: rises, boils, bubbles)
+    if (riverStrip.on) return null;
     if (Nr() && !I.chum) return JC(R, I);
     if ((!br(e.world) && !I.at) || (!I.force && Ae())) return null;
     let Q = n("signs");
@@ -200054,10 +203031,17 @@ function YV(e) {
               Ot = !ut && c(() => Oe.introReplayOffered?.(), !1) === !0,
               Yt = OV({ fresh: ut, replay: Ot, D: d() }),
               Jt = () => gn({ titleChild: !0 });
+            // (the river test strip: its button only when the page is opened with ?strip or #strip)
+            let stripBtn = () =>
+              c(() => Oe.riverStripWay?.(), !1) === !0 &&
+              Ue("River test strip", "", () => (e.closeAll(), Oe.riverStrip?.()), {
+                cls: "gw-tbtn gw-tbtn--quiet",
+              });
             if (ut) {
               zt.classList.add("gw-title--fresh"),
                 Ue(o(Yt.words[0]), "", () => Ae(), { autofocus: !0, cls: "gw-tbtn gw-tbtn--main" }),
                 Ue(o(Yt.words[1]), "", Jt, { cls: "gw-tbtn gw-tbtn--quiet" }),
+                stripBtn(),
                 c(() => Oe.prewarmIntro?.(), null);
               return;
             }
@@ -200071,6 +203055,7 @@ function YV(e) {
                 { autofocus: !0, cls: "gw-tbtn gw-tbtn--main" },
               ),
               Ue(o(Yt.words[1]), "", Jt, { cls: "gw-tbtn gw-tbtn--quiet" }),
+              stripBtn(),
               Yt.prologue)
             ) {
               let fn = d().INTRO?.trigger?.replay || {},
@@ -207837,7 +210822,7 @@ var Ba = {
     return Ew.start(e, t);
   },
   save() {
-    if (Ra.sandbox !== null || $t.flow === "intro") return;
+    if (Ra.sandbox !== null || $t.flow === "intro" || riverStrip.on) return;
     let e = $t.state.run && $t.state.run.active ? $t.state.run : null;
     if (cl && e && $t.flow === "playing")
       try {
@@ -208236,8 +211221,13 @@ function wj() {
 var jC = () => !!li && li.gliding() !== null;
 Object.assign(Ba, {
   sail: (e) => (li ? li.sail(e) : !1),
-  canGoHome: (e) => (li ? li.canGoHome(e) : { ok: !1, why: "flow" }),
-  goHome: (e) => (li ? li.goHome(e) : !1),
+  // (the river test strip) home leaves it, back to the title
+  canGoHome: (e) => (riverStrip.on ? riverStripCanLeave() : li ? li.canGoHome(e) : { ok: !1, why: "flow" }),
+  goHome: (e) => (riverStrip.on ? riverStripCanLeave().ok && riverStripLeave() : li ? li.goHome(e) : !1),
+  // (only by its way in: the page opened with ?strip or #strip, or in debug)
+  riverStrip: (e) => (riverStripWay() || kp) && riverStripEnter(e),
+  riverStripWay: () => riverStripWay(),
+  leaveRiverStrip: () => riverStripLeave(),
   toHome: () => GC("title", null),
   atHome: () => ms && !Ba.hasSavedRun(),
   loopFresh: () => ms && JP($t.state.meta, Ba.hasSavedRun()),
@@ -208251,6 +211241,276 @@ Object.assign(Ba, {
 });
 // A lift or the bird at midnight is playing: a press skips it.
 var qC = () => !!li && $t.flow === "playing" && (li.lifting() !== null || li.birdScene() !== null);
+// ---- the river test strip's way in and out (riverStrip; decisions.md, "The Flourwater's river test strip") -------
+// From the title (or home): the player's own state is put aside in memory, a fresh one stands in for it (a temporary
+// kit and purse, the player's picture and sound settings kept), and a trip starts on the strip, the raft gliding out
+// from the lower dock to the start, facing upstream. Nothing is saved while it runs (yS and Ba.save refuse). Leaving it
+// (HOME, or Home on the pause screen) glides the raft back to the lower dock along the river and returns to the title
+// with the player's own state as it was.
+function riverStripEnter({ hour = null } = {}) {
+  if (riverStrip.on || !ms || ($t.flow !== "title" && $t.flow !== "home")) return !1;
+  const zone = riverStripZone,
+    M = riverModelOf(zone);
+  vg.ZONE_BY_ID[zone.id] || (vg.ZONE_BY_ID[zone.id] = zone);
+  WC(), ph();
+  riverStrip.stash = {
+    meta: $t.state.meta,
+    pc,
+    flow: $t.flow,
+    zone: ci(() => $t.world.getZone?.()?.id, null),
+  };
+  const meta = z5();
+  meta.settings = { ...meta.settings, ...($t.state.meta?.settings || {}) };
+  meta.tutorialDone = !0;
+  $t.state.meta = meta;
+  pc = null;
+  riverStrip.on = !0;
+  riverStrip.since = $t.time.t;
+  let run = null;
+  try {
+    run = $t.progression.createRun({
+      startZone: "mossmere",
+      character: null,
+      nightMode: "still",
+      outing: "trip",
+    });
+  } catch (err) {
+    _a("riverStrip.createRun", err);
+  }
+  if (!run || run.isStub || typeof run != "object") return riverStripLeave({ glide: !1 }), !1;
+  Object.assign(run, {
+    zone: zone.id,
+    zonesUnlocked: [zone.id],
+    outing: "trip",
+    nightMode: "still",
+    riverStrip: !0,
+  });
+  // (no guide cards on the strip: it is a test, and its player knows the game)
+  const lp = Cd()?.state?.();
+  lp &&
+    typeof lp == "object" &&
+    ((lp.guide = { on: !1, seen: {} }),
+    lp.tutorial && typeof lp.tutorial == "object" && (lp.tutorial.done = !0));
+  meta.guide = { on: !1, seen: {} };
+  $t.state.run = run;
+  $t.paused = !1;
+  ci(() => $t.ui.closeAll?.(), null);
+  Z0("playing");
+  $t.bus.emit("zone:change", { zone: zone.id, prev: null, sail: !0 });
+  $t.bus.emit("run:start", { continued: !1 });
+  // (no characters on the strip: Murk's barge is not moored there)
+  ci(() => $t.actors.merchant.leave?.({ instant: !0, unmoor: !0 }), null);
+  hour &&
+    ci(() => $t.debug.setPhase?.(hour === "night" ? "gloomtide" : hour === "dusk" ? "dusk" : "calm"), null);
+  // setting out: the raft glides from the lower dock out to the start along the river, the current ignored
+  const dock = M.docks[M.docks.length - 1],
+    path = riverGlidePath(M, dock.x, dock.z, M.start.x, M.start.z);
+  ci(() => $t.player.teleport?.({ x: M.start.x, z: M.start.z }, M.start.yaw), null);
+  ci(() => $t.render.snapCamera?.(), null);
+  path && ci(() => $t.player.glide?.(path, { duration: 2.6, kind: "setout", skippable: !0 }), null);
+  return !0;
+}
+// The glide's path between two points of the river: along the channel's own line (its middle and the side each end
+// is on), never across a bank, every point in the safe lane.
+function riverGlidePath(M, x0, z0, x1, z1) {
+  const a = M.locate(x0, z0, {}),
+    b = M.locate(x1, z1, {});
+  if (a.ch !== M.main || b.ch !== M.main) return null;
+  const n = Math.max(2, Math.ceil(Math.abs(b.s - a.s) / 2)),
+    pts = [];
+  for (let k = 0; k <= n; k++) {
+    const t = k / n,
+      e = t * t * (3 - 2 * t),
+      p = riverXZ(M.main, a.s + (b.s - a.s) * t, a.u + (b.u - a.u) * e, {});
+    M.clamp(p);
+    pts.push([p.x, p.z]);
+  }
+  return pts;
+}
+function riverStripCanLeave() {
+  if (!riverStrip.on) return { ok: !1, why: "flow" };
+  const f = ci(() => $t.fishing.state, "idle");
+  return ci(() => $t.fishing.inShow, !1) === !0 || f === "reeling" || f === "landing"
+    ? { ok: !1, why: "fishing" }
+    : { ok: !0, why: null };
+}
+// Leaving: home is the lower dock (a glide along the river, the current ignored), then the title, with the player's
+// own state put back exactly as it was.
+function riverStripLeave({ glide = !0 } = {}) {
+  if (!riverStrip.on) return !1;
+  if (riverStrip.leaving) return !0;
+  // (from the pause screen: the game runs again for the glide home)
+  $t.paused = !1;
+  const M = riverModelOf(riverStripZone),
+    done = () => {
+      riverStrip.leaving = !1;
+      const st = riverStrip.stash || {};
+      riverStrip.on = !1;
+      riverStrip.stash = null;
+      ci(() => $t.fishing.cancel?.("home"), null);
+      ph();
+      $t.state.run = null;
+      st.meta && ($t.state.meta = st.meta);
+      pc = st.pc ?? null;
+      $t.paused = !1;
+      ci(() => $t.ui.closeAll?.(), null);
+      Z0("title");
+      try {
+        A4(st.zone && st.zone !== riverStripZone.id ? st.zone : Hb);
+      } catch (err) {
+        _a("riverStrip.lake", err);
+      }
+      ci(() => li?.moorMurk?.(), null);
+      $t.bus.emit("run:end", { summary: null, cause: "riverStrip" });
+      ci(() => $t.ui.showTitle?.(), null);
+    };
+  ci(() => $t.fishing.cancel?.("home"), null);
+  const p = ci(() => $t.player.position, null),
+    dock = M?.docks?.[M.docks.length - 1],
+    path = glide && p && dock && $t.flow === "playing" ? riverGlidePath(M, p.x, p.z, dock.x, dock.z) : null;
+  if (path && path.length > 2) {
+    riverStrip.leaving = !0;
+    const pr = ci(
+      () =>
+        $t.player.glide?.(path, {
+          duration: Math.min(4, 1.2 + path.length * 0.08),
+          kind: "home",
+          skippable: !0,
+        }),
+      null,
+    );
+    pr && typeof pr.then == "function" ? pr.then(done, done) : done();
+  } else done();
+  return !0;
+}
+// The strip's debug hooks (__gw.debug.river, with ?debug=1): its state, the design's validator, and its drift test.
+function riverStripDebug() {
+  const model = () => riverModelOf(riverStripZone),
+    raft = () => {
+      const p = ci(() => $t.player.position, null),
+        M = model();
+      if (!p || !M) return null;
+      const f = M.flow(p.x, p.z, {}),
+        q = M.locate(p.x, p.z, {});
+      return {
+        x: +p.x.toFixed(2),
+        z: +p.z.toFixed(2),
+        heading: +(Number($t.player.heading) || 0).toFixed(3),
+        s: +q.s.toFixed(2),
+        u: +q.u.toFixed(3),
+        channel: q.pond ? "pond" : q.ch.id,
+        flow: +f.v.toFixed(3),
+        shore: +M.shoreDist(p.x, p.z).toFixed(2),
+        state: ci(() => $t.player.river, null),
+        speed: +(Number($t.player.speed) || 0).toFixed(3),
+      };
+    };
+  return {
+    on: () => riverStrip.on,
+    model,
+    raft,
+    // the camera's yaw now and the yaw the river asks of it at the raft
+    camera: () => {
+      const p = ci(() => $t.player.position, null),
+        M = model();
+      return { yaw: ci(() => $t.render.getYaw?.(), null), want: p && M ? M.viewYaw(p.x, p.z) : null };
+    },
+    validate: () => riverValidate(model()),
+    // the validator's result as the world ran it when the strip was built
+    built: () => model()?.validation ?? null,
+    flowAt: (x, z) => {
+      const f = model().flow(x, z, {});
+      return { vx: f.vx, vz: f.vz, v: f.v, s: f.s, u: f.u };
+    },
+    // The drift test: the game's real raft code (the player's own update, no input and no line out) from `starts` points
+    // of the safe lane, `seconds` of game time each. An idle raft must never reach an end (the last 15 m) nor sit pinned
+    // against a bank or white water (at the lane's edge, the current running, and not moving, for 5 s).
+    drift({ starts = 200, seconds = 180, dt = 1 / 15, seed = 7 } = {}) {
+      const M = model(),
+        pl = $t.player;
+      if (!riverStrip.on || !M || !pl || pl.isStub) return null;
+      const rnd = Dr(seed),
+        keep = { x: pl.position.x, z: pl.position.z, yaw: pl.heading },
+        mv = $t.input.move.clone(),
+        jy = $t.input.joy.clone(),
+        pts = [],
+        out = { starts: 0, ends: 0, pinned: 0, rests: {}, worst: null, seconds, ms: 0 },
+        t0 = performance.now();
+      ci(() => $t.fishing.cancel?.("moved"), null);
+      $t.input.move.set(0, 0), $t.input.joy.set(0, 0);
+      for (let k = 0; pts.length < starts && k < starts * 60; k++) {
+        const x = rnd.range(-RIVER.strip.halfW, RIVER.strip.halfW),
+          z = rnd.range(-RIVER.strip.halfL, RIVER.strip.halfL);
+        if (!M.isWater(x, z, RIVER.safe)) continue;
+        const q = M.locate(x, z, {});
+        if (q.ch === M.main && !q.pond && (q.s < RIVER.ends.dead || q.s > M.L - RIVER.ends.dead)) continue;
+        const p = { x, z };
+        M.clamp(p) < 0.01 && pts.push(p);
+      }
+      for (const p0 of pts) {
+        pl.teleport(p0, rnd() * Math.PI * 2);
+        let still = 0,
+          end = !1,
+          pin = !1,
+          px = p0.x,
+          pz = p0.z;
+        for (let t = 0; t < seconds; t += dt) {
+          pl.update(dt);
+          const p = pl.position,
+            moved = Math.hypot(p.x - px, p.z - pz) / dt;
+          (px = p.x), (pz = p.z);
+          const q = M.locate(p.x, p.z, {}),
+            onMain = q.ch === M.main && !q.pond;
+          onMain && (q.s < RIVER.ends.slow || q.s > M.L - RIVER.ends.slow) && (end = !0);
+          const edge =
+              M.shoreDist(p.x, p.z) < RIVER.safe + 0.3 || (onMain && !!M.fenceAt(q.s, q.u, RIVER.safe + 0.3)),
+            f = M.flow(p.x, p.z, {}).v;
+          edge && moved < 0.02 && f > RIVER.slack ? (still += dt) : (still = 0);
+          still >= 5 && (pin = !0);
+        }
+        out.starts++;
+        end && out.ends++;
+        if (pin) {
+          out.pinned++;
+          out.worst ||
+            (out.worst = {
+              from: [+p0.x.toFixed(1), +p0.z.toFixed(1)],
+              at: [+px.toFixed(1), +pz.toFixed(1)],
+            });
+        }
+        const q = M.locate(px, pz, {}),
+          pl2 = M.places.find((p) => Math.hypot(p.x - px, p.z - pz) < p.r + 3),
+          key = pl2
+            ? pl2.id
+            : q.pond
+              ? "pond"
+              : q.ch !== M.main
+                ? "creek"
+                : q.s > M.L - 45
+                  ? "still water above the mist"
+                  : M.fences.some((f) => q.s > f.s0 - 14 && q.s < f.s0)
+                    ? "above a riffle"
+                    : "slack water";
+        out.rests[key] = (out.rests[key] || 0) + 1;
+      }
+      $t.input.move.copy(mv), $t.input.joy.copy(jy);
+      pl.teleport({ x: keep.x, z: keep.z }, keep.yaw);
+      out.ms = Math.round(performance.now() - t0);
+      return out;
+    },
+    // a named spot of the strip for the pictures and the scenarios: "start", a place's id, a fence's id, a dock's id
+    spot(name) {
+      const M = model();
+      if (name === "start") return { ...M.start };
+      const p = M.places.find((x) => x.id === name) || M.docks.find((x) => x.id === name);
+      if (p) return { x: p.x, z: p.z, s: p.s };
+      const f = M.fences.find((x) => x.id === name);
+      return f ? { s0: f.s0, s1: f.s1, u0: f.u0, u1: f.u1, s: f.s, lane: f.lane, laneW: f.laneW } : null;
+    },
+    scene: () => ci(() => $t.world.debugInfo?.()?.arena, null),
+  };
+}
+
 function dm() {
   let e = $t.state.meta;
   return (
@@ -209024,7 +212284,11 @@ ms &&
       banks: of(() => $t.debug.world?.places?.()) ?? of(() => $t.world.places?.()) ?? null,
     }),
     chart: (e, t) => ci(() => $t.ui?.loop?.chartDebug?.(e, t), null),
+    // The river test strip (decisions.md, "The Flourwater's river test strip"), from the title or home: { hour: "day",
+    // "dusk" or "night" }. Its state, the validator and the drift test are __gw.debug.river.
+    riverStrip: (e) => riverStripEnter(e || {}),
   });
+ms && kp && ($t.debug.river = riverStripDebug());
 function cj(e) {
   let t = Object.keys(wo?.places || {});
   return e === "all" ? (pg?.("mossmere") ?? t) : t.includes(e) ? [e] : [];

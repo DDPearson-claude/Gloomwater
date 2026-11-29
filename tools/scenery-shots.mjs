@@ -5,8 +5,9 @@
 //
 // Usage: node tools/scenery-shots.mjs --out <dir> [--only name,name] [--quality high|low] [--size 1280x720]
 //          [--rod <rod id>] [--raft top|none|keel:N|lantern:N|oars:N[+...][,...]]
-//          [--lake mossmere|sporewood|glasswater]
-//        node tools/scenery-shots.mjs --speed [--lake mossmere|sporewood|glasswater] [--quality q] [--ab N]
+//          [--lake mossmere|sporewood|glasswater|strip]
+//        node tools/scenery-shots.mjs --speed [--lake mossmere|sporewood|glasswater|strip] [--quality q] [--ab N]
+//        node tools/scenery-shots.mjs --lake strip --clip <dir> [--quality q] [--size WxH]
 //        either may add --page <path/to/built.html> to use another build than the repo's own
 //
 // --lake sporewood: Sporewood Pools' own views (SPOREWOOD_VIEWS) from tools/fixtures/sporewood-crossed.json, a save
@@ -25,6 +26,12 @@
 // `dimming-last` (all six lit, three out, her chandelier the last one lit), on the save's night.
 // (the art round) `close-night`, the water and a drift of books close by the raft at night, and `depth-day`, the clear
 // water looked down into by day.
+//
+// --lake strip: the river test strip (decisions.md, "The Flourwater's river test strip"), entered from the title by its
+// debug path (__gw.debug.loop.riverStrip, on a fresh profile: the strip never reads a save), its scenery built for the
+// --quality asked: the start facing upstream by the hour, the footbridge from the concept picture's view, a riffle and
+// its calm side lane, the float and its V of wake, and the strip from above (no fog). --speed measures the start, the
+// footbridge and a riffle; --clip <dir> writes the frames of about 10 s of the raft drifting idle down a run.
 //
 // --rod: the "found" save owns and fits that Mossmere rod (willow_switch, ashwood_rod, whalebone_rod, or the found
 // lamp_pole), and each picture's name gains "-<rod id>". --raft top: the save has every raft part at its top level
@@ -97,7 +104,8 @@ const raftLevels = (setting) => {
 const suffix = (setting) =>
   (ROD ? `-${ROD}` : "") + (setting ? `-raft-${setting.replace(/:/g, "").replace(/\+/g, "-")}` : "");
 const [SHOT_W, SHOT_H] = option("--size", "1280x720").split("x").map(Number);
-if (!SPEED && !OUT) {
+const CLIP = option("--clip", null);
+if (!SPEED && !OUT && !CLIP) {
   console.error(
     "usage: node tools/scenery-shots.mjs --out <dir> [--only a,b] [--quality high|low] [--size WxH]",
   );
@@ -113,8 +121,8 @@ if (
   );
   process.exit(2);
 }
-if (!["mossmere", "sporewood", "glasswater"].includes(LAKE) || (LAKE !== "mossmere" && ROD)) {
-  console.error("--lake must be mossmere, sporewood or glasswater; --rod is for Mossmere only");
+if (!["mossmere", "sporewood", "glasswater", "strip"].includes(LAKE) || (LAKE !== "mossmere" && ROD)) {
+  console.error("--lake must be mossmere, sporewood, glasswater or strip; --rod is for Mossmere only");
   process.exit(2);
 }
 if (!["high", "medium", "low"].includes(QUALITY) || !(SHOT_W > 0 && SHOT_H > 0)) {
@@ -1368,4 +1376,244 @@ async function speed() {
   }
 }
 
-await (SPEED ? speed() : shots());
+// ---- the river test strip (--lake strip) ----------------------------------------------------------------------------
+
+// Its views: where the raft is put (in the page, from the river's own model) and the hour; `top`, the strip from above.
+const STRIP_VIEWS = [
+  ...["day", "dusk", "night"].map((hour) => ({ name: `start-${hour}`, at: "start", hour })),
+  { name: "footbridge-day", at: "bridgeView", hour: "day" },
+  { name: "footbridge-dusk", at: "bridgeView", hour: "dusk" },
+  { name: "riffle-lane-day", at: "riffleLane", hour: "day" },
+  { name: "float-wake-day", at: "floatRun", hour: "day", act: "cast" },
+  { name: "float-wake-close-day", at: "floatRun", hour: "day", act: "cast", close: true },
+  { name: "above-day", at: "start", hour: "day", top: true },
+];
+
+async function openStrip(browser, quality, size = SETTLE_SIZE) {
+  const s = await GameSession.open(browser, { page: PAGE, debug: true, viewport: size });
+  await s.context.addInitScript(installClock, SEED);
+  await s.page.reload({ waitUntil: "domcontentloaded" });
+  await s.boot();
+  const ok = await s.eval((q) => {
+    const g = window.__gw;
+    g.state.meta.settings.quality = q;
+    g.render.setQuality(q);
+    return g.debug.loop.riverStrip({});
+  }, quality);
+  if (!ok) throw new Error(`the strip did not open: ${JSON.stringify(await s.state())}`);
+  await s.eval(() => window.__gw.player.skipGlide?.());
+  await frames(s, 10);
+  await s.eval(() => window.__gw.render.renderer.domElement.setAttribute("data-scenery-shot", "1"));
+  return s;
+}
+
+// The raft at a view's spot, facing up the river (the camera turns there itself), the hour held.
+async function stageStrip(s, view) {
+  const hour = HOURS[view.hour];
+  await s.eval(
+    ([at, hour, act, close, top]) => {
+      const g = window.__gw,
+        M = g.debug.river.model(),
+        D = g.data,
+        R = D.RIVER;
+      g.render.frameLandmark?.(null);
+      g.render.setIntroCamera?.(null);
+      if (g.fishing?.state && g.fishing.state !== "idle") g.fishing.cancel?.("home");
+      if (g.state.run.phase !== hour.phase) g.debug.setPhase(hour.phase);
+      window.__shot.pin = { t: hour.t };
+      const along = (s, u) => {
+        const a = M.main.S[Math.round((Math.max(0, Math.min(M.L, s)) / M.L) * (M.main.N - 1))];
+        return { x: a.x + a.nx * u * a.w * 0.5, z: a.z + a.nz * u * a.w * 0.5, tx: a.tx, tz: a.tz };
+      };
+      let p;
+      if (at === "start") p = { ...M.start, tx: 0, tz: 1 };
+      else if (at === "bridgeView") p = along(M.bridge.s + 20, -0.3);
+      else if (at === "riffleLane") {
+        const f = M.fences[0],
+          w = M.main.S[Math.round((f.s / M.L) * (M.main.N - 1))].w;
+        p = along(f.s1 + 13, f.lane * (1 - 3 / (w * 0.5)));
+      } else if (at === "floatRun") p = along(M.L * 0.69, 0.15);
+      const yaw = p.yaw ?? Math.atan2(p.tx, p.tz);
+      g.player.teleport({ x: p.x, z: p.z }, yaw);
+      g.render.snapCamera?.();
+      // (the strip from above: from high over its middle, north (upstream) at the top, with no fog)
+      g.render.__own || (g.render.__own = g.render.render);
+      if (top) {
+        g.render.setIntroCamera({ pos: [0, 430, 60], look: [0, 0, 0], fov: 39, w: 1 });
+        g.render.render = () => {
+          g.render.scene.fog && (g.render.scene.fog.density = 0.0001);
+          g.render.__own();
+        };
+      } else g.render.render = g.render.__own;
+    },
+    [view.at, hour, view.act || null, !!view.close, !!view.top],
+  );
+  await frames(s, 10);
+  // (the cast once the raft and its rod have settled where they were put: a line cast from the rod's old place breaks)
+  if (view.act === "cast")
+    await s.eval((close) => {
+      const g = window.__gw,
+        M = g.debug.river.model(),
+        p = g.player.position;
+      {
+        const v = M.viewYaw(p.x, p.z),
+          d = 9,
+          bx = p.x - Math.sin(v) * d,
+          bz = p.z - Math.cos(v) * d;
+        window.__stripCast = g.debug.castAt(bx, bz, 0.6);
+        close &&
+          g.render.frameLandmark(
+            {
+              x: bx,
+              y: 0.1,
+              z: bz,
+              r: 0.5,
+              side: [Math.sin(v) * 0.85 + Math.cos(v) * 0.5, Math.cos(v) * 0.85 - Math.sin(v) * 0.5],
+              elev: 34,
+              dist: 5.5,
+            },
+            { dur: 600 },
+          );
+      }
+    }, !!view.close);
+  await frames(s, 4);
+}
+
+async function stripShots() {
+  mkdirSync(OUT, { recursive: true });
+  const views = ONLY ? STRIP_VIEWS.filter((v) => ONLY.includes(v.name)) : STRIP_VIEWS;
+  const browser = await launchBrowser();
+  const failed = [];
+  try {
+    const s = await openStrip(browser, QUALITY);
+    say(`strip open at ${QUALITY}: ${views.length} views`);
+    for (const view of views)
+      try {
+        await stageStrip(s, view);
+        const file = await shoot(
+          s,
+          { ...view, name: `${view.name}-${QUALITY === "high" ? "best" : QUALITY}` },
+          OUT,
+          null,
+        );
+        const st = await s.eval(() => ({
+          cast: window.__stripCast ?? null,
+          line: window.__gw.fishing.state,
+        }));
+        say(`  ${view.name}: ${file}${view.act ? ` (cast ${st.cast}, the line ${st.line})` : ""}`);
+      } catch (e) {
+        failed.push(view.name);
+        say(`  ${view.name}: FAILED ${String(e.message || e).split("\n")[0]}`);
+        await s.page.setViewportSize(SETTLE_SIZE).catch(() => {});
+      }
+    await s.collectGameErrors();
+    if (s.errors.length) say(`  page errors: ${s.errors.slice(0, 5).join(" | ")}`);
+    await s.close();
+  } finally {
+    await browser.close();
+  }
+  say(failed.length ? `done; not taken: ${failed.join(", ")}` : "done");
+  if (failed.length) process.exitCode = 1;
+}
+
+async function stripSpeed() {
+  const browser = await launchBrowser();
+  try {
+    const q = args.includes("--quality") ? QUALITY : "low";
+    // (at 480x270, or at --size WxH)
+    const size = process.argv.includes("--size")
+      ? { width: SHOT_W, height: SHOT_H }
+      : { width: 480, height: 270 };
+    const s = await openStrip(browser, q, size);
+    const measure = () =>
+      s.eval(
+        () =>
+          new Promise((resolve) => {
+            const clock = window.__shot;
+            let n = 0,
+              start = 0;
+            const f = () => {
+              if (n === 0) start = clock.realNow();
+              if (++n > 60) return resolve((clock.realNow() - start) / 60);
+              requestAnimationFrame(f);
+            };
+            requestAnimationFrame(f);
+          }),
+      );
+    for (const [name, at] of [
+      ["the start", "start"],
+      ["the footbridge", "bridgeView"],
+      ["a riffle", "riffleLane"],
+    ]) {
+      await stageStrip(s, { at, hour: "dusk" });
+      await frames(s, 20);
+      const ms = await measure(),
+        info = await s.eval(() => {
+          const r = window.__gw.render.renderer.info.render;
+          return { calls: r.calls, triangles: r.triangles };
+        });
+      console.log(
+        `${name}: ${ms.toFixed(1)} ms a frame (60 frames, ${size.width}x${size.height}, ${q}); ${info.calls} draw calls, ${info.triangles} triangles`,
+      );
+    }
+    await s.close();
+  } finally {
+    await browser.close();
+  }
+}
+
+// About 10 s of the raft drifting idle down a run, a frame every 0.2 s of the game's clock.
+async function stripClip() {
+  mkdirSync(CLIP, { recursive: true });
+  const browser = await launchBrowser();
+  try {
+    const s = await openStrip(browser, QUALITY);
+    await s.eval(() => {
+      const g = window.__gw,
+        M = g.debug.river.model(),
+        a = M.main.S[Math.round(0.66 * (M.main.N - 1))];
+      g.debug.setPhase("calm");
+      window.__shot.pin = { t: 36 };
+      g.player.teleport(
+        { x: a.x + a.nx * 0.1 * a.w * 0.5, z: a.z + a.nz * 0.1 * a.w * 0.5 },
+        Math.atan2(a.tx, a.tz),
+      );
+      g.render.snapCamera?.();
+    });
+    await setStep(s, 50);
+    await frames(s, 40); // the raft left alone for 2 s: it has begun to drift
+    await s.page.setViewportSize({ width: SHOT_W, height: SHOT_H });
+    await setQuality(s, QUALITY);
+    await s.page.addStyleTag({
+      content:
+        "*{visibility:hidden!important} canvas[data-scenery-shot]{visibility:visible!important} html,body{background:#000!important}",
+    });
+    const log = [];
+    for (let k = 0; k < 50; k++) {
+      await frames(s, 4);
+      await s.page.screenshot({
+        path: join(CLIP, `frame-${String(k).padStart(3, "0")}.png`),
+        timeout: 300_000,
+      });
+      log.push(await s.eval(() => window.__gw.debug.river.raft()));
+    }
+    const a = log[0],
+      b = log[log.length - 1];
+    say(
+      `clip: 50 frames; the raft drifted ${Math.hypot(b.x - a.x, b.z - a.z).toFixed(2)} m (${a.state?.mode} to ${b.state?.mode}, flow ${a.flow} to ${b.flow} m/s)`,
+    );
+    await s.close();
+  } finally {
+    await browser.close();
+  }
+}
+
+await (LAKE === "strip"
+  ? CLIP
+    ? stripClip()
+    : SPEED
+      ? stripSpeed()
+      : stripShots()
+  : SPEED
+    ? speed()
+    : shots());
