@@ -15585,9 +15585,12 @@ const SCENARIOS = [
         for (const q of ["low", "medium", "high"]) {
           g.state.meta.settings.quality = q;
           g.render.setQuality(q);
+          // (the art round: on medium and best the lake's creatures are made on the first frames at that setting)
+          for (let i = 0; i < 8; i++) await frame();
           const passes = [];
           for (let pass = 0; pass < 2; pass++) {
             const kids = g.render.scene.children.length,
+              kidNames = new Set(g.render.scene.children.map((c) => c.name)),
               p = g.player.position,
               shown = [
                 h.show("burr"),
@@ -15610,6 +15613,9 @@ const SCENARIOS = [
               shown,
               counts,
               kidsBack: g.render.scene.children.length === kids,
+              added: g.render.scene.children
+                .filter((c) => !kidNames.has(c.name))
+                .map((c) => c.name || c.type),
               left: [
                 "Burr",
                 "fish:drifting_grove",
@@ -15636,7 +15642,7 @@ const SCENARIOS = [
         );
         check(
           a.kidsBack && b.kidsBack && !a.left.length && !b.left.length,
-          `${q}: left in the scene: ${b.left}`,
+          `${q}: left in the scene: ${b.left} (added: ${a.added} / ${b.added})`,
         );
         check(b.geos <= a.geos, `${q}: geometries grew from ${a.geos} to ${b.geos} after the second clear`);
         lines.push(
@@ -16909,6 +16915,582 @@ const SCENARIOS = [
       );
       check((await record()) === travel, "what travels changed through the tows");
       return `Glasswater ${glass.kit.clams} clams and rod ${glass.kit.tackle.rod}, Sporewood ${spore.kit.clams}, Mossmere ${moss.kit.clams}: each as left`;
+    },
+  },
+  // ---- the art round (Sporewood's parity with Mossmere's graphics passes) --------------------------------------------
+  {
+    name: "Sporewood's art round, built and freed: at low, medium and best the scenery builds its margin beds at all five places (none on low), the five places' props and the moss on Burr's spot, and builds again with nothing left behind; on low it draws as many calls as without them but one (the caps' gills, since its target pictures)",
+    fixture: "sporewood-crossed",
+    debug: true,
+    timeoutMs: 900_000,
+    async run(session, { fixture }) {
+      await continueToPlay(session, fixture);
+      const r = await session.eval(async () => {
+        const g = window.__gw,
+          R = g.render.renderer,
+          frames = async (n) => {
+            for (let i = 0; i < n; i++) await new Promise((res) => requestAnimationFrame(res));
+          },
+          // the scenery's own draws: the meshes the lake's arena group shows, and their triangles (the renderer's own count
+          // wanders from frame to frame with the signs, the wildlife and the shadows)
+          calls = async () => {
+            await frames(3);
+            let arena = null,
+              n = 0,
+              tris = 0;
+            g.render.scene.traverse((o) => /^arena:/.test(o.name || "") && (arena = o));
+            arena?.traverseVisible((o) => {
+              if (!(o.isMesh || o.isPoints) || !o.geometry?.attributes?.position) return;
+              const c = o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count;
+              n++, (tris += (c / 3) * (o.isInstancedMesh ? o.count : 1));
+            });
+            return { calls: n, tris: Math.round(tris) };
+          },
+          art = () => {
+            const lush = g.world.debugInfo().lush;
+            return {
+              margins: lush?.flora?.counts?.margins ?? null,
+              rafts: lush?.flora?.counts?.lilyRafts ?? 0,
+              redress: lush?.art?.redress ?? null,
+              perches: lush?.art?.perches?.length ?? 0,
+            };
+          },
+          out = {};
+        g.player.teleport({ x: 42, z: 20 }, 0.9);
+        for (const q of ["low", "medium", "high"]) {
+          g.state.meta.settings.quality = q;
+          g.render.setQuality(q);
+          g.data.LOOP.sporeArt = !1;
+          g.world.rebuildScenery();
+          const without = await calls();
+          g.data.LOOP.sporeArt = !0;
+          g.world.rebuildScenery();
+          const first = await calls(),
+            geos1 = R.info.memory.geometries;
+          g.world.rebuildScenery();
+          const again = await calls(),
+            geos2 = R.info.memory.geometries;
+          out[q] = { without, first, again, geos1, geos2, art: art() };
+        }
+        return { out, errors: g.errors.slice() };
+      });
+      const lines = [];
+      const places = ["lullaby", "gill_harp", "veilwater", "mothers_cup", "drowned_greenhouse"];
+      for (const [q, o] of Object.entries(r.out)) {
+        const m = o.art.margins || {},
+          items = Object.entries(m)
+            .filter(([k]) => !k.startsWith("beds:"))
+            .reduce((a, [, n]) => a + n, 0),
+          red = o.art.redress;
+        check(o.geos2 <= o.geos1, `${q}: geometries grew from ${o.geos1} to ${o.geos2} on building again`);
+        check(
+          o.first.calls === o.again.calls && o.first.tris === o.again.tris,
+          `${q}: ${JSON.stringify(o.first)}, then ${JSON.stringify(o.again)} built again`,
+        );
+        check(red && red.pieces > 0, `${q}: no props: ${JSON.stringify(red)}`);
+        check(
+          places.every((p) => red.places?.[p] > 0),
+          `${q}: a place has no props: ${JSON.stringify(red.places)}`,
+        );
+        if (q === "low") {
+          check(items === 0, `low has margin plants: ${JSON.stringify(m)}`);
+          // (Sporewood to its target pictures: the caps' gills and spots are one mesh of their own, on every setting)
+          check(
+            o.first.calls <= o.without.calls + 1,
+            `low draws ${o.first.calls} scenery meshes with the art round, ${o.without.calls} without`,
+          );
+        } else
+          check(
+            places.every((p) => m[`beds:${p}`] >= 2) && items > (q === "high" ? 250 : 120),
+            `${q}: margin beds ${JSON.stringify(m)}`,
+          );
+        lines.push(
+          `${q}: ${items} margin plants, ${red.pieces} props (${Math.round(red.tris)} triangles), ${o.art.rafts} pads; scenery meshes ${o.without.calls} -> ${o.first.calls}, triangles ${o.without.tris} -> ${o.first.tris}`,
+        );
+      }
+      check(r.out.low.art.redress.pieces < r.out.high.art.redress.pieces, "low draws as many props as best");
+      check(!r.errors.length, `game errors: ${r.errors.join("; ")}`);
+      return lines.join("; ");
+    },
+  },
+
+  // ---- Sporewood to its target pictures ---------------------------------------------------------------------------
+  {
+    name: "Sporewood to its target pictures, built and freed: at low, medium and best its banks step in terraces of blocks with plants on them, its canopy of cap trees stands with gills and spots in their own mesh (the Mother Cap's gold its own on medium and best), its lantern floats in the Veilwater (its light on the water on medium and best), and it builds again with nothing left behind; without its art none of it is made; Mossmere has none of it",
+    fixture: "sporewood-crossed",
+    debug: true,
+    timeoutMs: 900_000,
+    async run(session, { fixture, page, browser }) {
+      await continueToPlay(session, fixture);
+      const probe = () =>
+        session.eval(async () => {
+          const g = window.__gw,
+            R = g.render.renderer,
+            frames = async (n) => {
+              for (let i = 0; i < n; i++) await new Promise((res) => requestAnimationFrame(res));
+            },
+            look = async () => {
+              await frames(3);
+              let arena = null,
+                calls = 0,
+                tris = 0;
+              const named = {};
+              g.render.scene.traverse((o) => /^arena:/.test(o.name || "") && (arena = o));
+              arena?.traverseVisible((o) => {
+                if (!(o.isMesh || o.isPoints) || !o.geometry?.attributes?.position) return;
+                const c = o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count;
+                calls++, (tris += (c / 3) * (o.isInstancedMesh ? o.count : 1));
+                /^cap(Gills|Gold)$/.test(o.name) && (named[o.name] = Math.round(c / 3));
+              });
+              const a = g.world.debugInfo().lush?.art || {};
+              return {
+                calls,
+                tris: Math.round(tris),
+                named,
+                terraces: a.terraces || 0,
+                plants: a.terracePlants || 0,
+                capTrees: a.capTrees || 0,
+                lanterns: a.lanterns || 0,
+                lanternLights: (g.world.getLampSpots?.() || []).filter((l) => /^lantern/.test(l.key)).length,
+                geos: R.info.memory.geometries,
+              };
+            },
+            out = {};
+          g.player.teleport({ x: 42, z: 20 }, 0.9);
+          for (const q of ["low", "medium", "high"]) {
+            g.state.meta.settings.quality = q;
+            g.render.setQuality(q);
+            g.data.LOOP.sporeArt = !1;
+            g.world.rebuildScenery();
+            const without = await look();
+            g.data.LOOP.sporeArt = !0;
+            g.world.rebuildScenery();
+            const first = await look();
+            g.world.rebuildScenery();
+            const again = await look();
+            out[q] = { without, first, again };
+          }
+          return { out, errors: g.errors.slice() };
+        });
+      const r = await probe(),
+        lines = [];
+      for (const [q, o] of Object.entries(r.out)) {
+        const { without: w, first: a, again: b } = o;
+        check(a.terraces > 100 && a.plants > 0, `${q}: terraces ${a.terraces}, plants ${a.plants}`);
+        check(a.named.capGills > 0, `${q}: no caps' gills: ${JSON.stringify(a.named)}`);
+        check(
+          q === "low" ? !a.named.capGold : a.named.capGold > 0,
+          `${q}: the Mother Cap's gold: ${JSON.stringify(a.named)}`,
+        );
+        check(a.capTrees >= (q === "low" ? 8 : 20), `${q}: only ${a.capTrees} cap trees`);
+        check(
+          a.lanterns === 1 && a.lanternLights === (q === "low" ? 0 : 1),
+          `${q}: ${a.lanterns} floating lanterns, ${a.lanternLights} lights on the water`,
+        );
+        check(
+          !w.named.capGills && !w.named.capGold && !w.terraces && !w.lanterns,
+          `${q}: without its art: ${JSON.stringify(w)}`,
+        );
+        check(
+          a.calls === b.calls && a.tris === b.tris,
+          `${q}: ${JSON.stringify(a)}, then ${JSON.stringify(b)}`,
+        );
+        check(b.geos <= a.geos, `${q}: geometries grew from ${a.geos} to ${b.geos} on building again`);
+        q === "low" &&
+          check(a.calls <= w.calls + 1, `low: ${a.calls} scenery meshes with its art, ${w.calls} without`);
+        lines.push(
+          `${q}: ${a.terraces} terrace blocks, ${a.plants} plants on them, ${a.capTrees} cap trees, gills ${a.named.capGills} triangles` +
+            (a.named.capGold ? ` (gold ${a.named.capGold})` : "") +
+            `; scenery meshes ${w.calls} -> ${a.calls}, triangles ${w.tris} -> ${a.tris}`,
+        );
+      }
+      check(!r.errors.length, `game errors: ${r.errors.join("; ")}`);
+      // Mossmere: none of it
+      const save = readFixture("legend-sold");
+      save.meta.settings.quality = "high";
+      const m = await GameSession.open(browser, {
+        page,
+        save: JSON.stringify(save),
+        debug: true,
+        viewport: VIEWPORT,
+      });
+      try {
+        await m.boot();
+        await m.sail();
+        const mo = await m.eval(async () => {
+          for (let i = 0; i < 4; i++) await new Promise((res) => requestAnimationFrame(res));
+          const g = window.__gw,
+            found = [];
+          g.render.scene.traverse((o) => /^cap(Gills|Gold)$/.test(o.name || "") && found.push(o.name));
+          return {
+            found,
+            lush: !!g.world.debugInfo().lush,
+            lanterns: (g.world.getLampSpots?.() || []).filter((l) => /^lantern/.test(l.key)).length,
+            errors: g.errors.slice(),
+          };
+        });
+        check(!mo.found.length && !mo.lush && !mo.lanterns, `Mossmere: ${JSON.stringify(mo)}`);
+        check(!mo.errors.length, `Mossmere game errors: ${mo.errors.join("; ")}`);
+        await m.collectGameErrors();
+        check(!m.errors.length, `errors in Mossmere: ${m.errors.join("; ")}`);
+      } finally {
+        await m.close();
+      }
+      return lines.join("; ") + "; Mossmere none";
+    },
+  },
+
+  {
+    name: "Sporewood's art round, its creatures and debris: on medium the capcrest stalks the shallows and flies off when the raft comes near, roosting at night; a spore-glider leaves its cap as the raft passes under; seed husks and gill-strings drift and edge out of the raft's way; on low none of them is drawn",
+    fixture: "sporewood-crossed",
+    debug: true,
+    timeoutMs: 600_000,
+    async run(session, { fixture }) {
+      await continueToPlay(session, fixture);
+      const r = await session.eval(async () => {
+        const g = window.__gw,
+          frames = async (n) => {
+            for (let i = 0; i < n; i++) await new Promise((res) => requestAnimationFrame(res));
+          },
+          until = async (fn, secs) => {
+            const end = performance.now() + secs * 1000;
+            while (performance.now() < end) {
+              if (fn()) return !0;
+              await frames(2);
+            }
+            return !1;
+          },
+          wild = () => g.debug.sporeWild?.state?.(),
+          deb = () => g.debug.ambient?.()?.debris ?? null,
+          dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
+          out = {};
+        g.state.meta.settings.quality = "medium";
+        g.render.setQuality("medium");
+        g.debug.setPhase("calm");
+        await frames(10);
+        let w = wild();
+        out.start = {
+          on: w?.on,
+          spots: w?.spots,
+          roosts: w?.roosts,
+          perches: w?.perches,
+          wader: w?.wader,
+          gliders: w?.gliders?.length,
+        };
+        // the capcrest: the raft sails up to it
+        out.stalked = await until(
+          () => (wild()?.wader?.stabs ?? 0) + (wild()?.wader?.mode === "stalk" ? 1 : 0) > 0,
+          40,
+        );
+        w = wild();
+        const at = { x: w.wader.x, z: w.wader.z },
+          lifts0 = w.wader.lifts;
+        g.player.teleport({ x: at.x + 1.5, z: at.z + 1.5 }, 0);
+        out.lifted = await until(() => wild().wader.lifts > lifts0, 10);
+        await until(() => wild().wader.mode !== "fly", 20);
+        w = wild();
+        out.landed = { mode: w.wader.mode, d: +dist(w.wader, g.player.position).toFixed(1) };
+        // a glider: the raft under its cap (the glider whose cap the raft can sail nearest, on open water: since the
+        // target pictures many caps stand back on the terraces)
+        let near = null;
+        // (the first four are the ones medium draws and moves)
+        wild().gliders.forEach((gl, i) => {
+          if (i >= 4 || gl.mode !== "rest") return;
+          for (let a = 0; a < 16; a++)
+            for (const r of [0.5, 1.5, 2.5, 3.5, 4.5, 5.5]) {
+              const x = gl.x + Math.cos(a * 0.39) * r,
+                z = gl.z + Math.sin(a * 0.39) * r;
+              g.world.getFromShore(x, z) > 1.2 && (!near || r < near.r) && (near = { i, x, z, r });
+            }
+        });
+        g.player.teleport({ x: near.x, z: near.z }, 0);
+        out.glided = await until(() => wild().gliders[near.i].flees > 0, 10);
+        // the debris
+        out.debris = await until(() => {
+          const d = deb();
+          return d?.seedHusks?.on && d?.gillStrings?.on;
+        }, 10);
+        const husk = deb().seedHusks.flakes.find((f) => f.mode === "drift") || deb().seedHusks.flakes[0];
+        g.player.teleport({ x: husk.x, z: husk.z }, 0);
+        await frames(4);
+        await until(() => !1, 4);
+        const husk2 =
+          deb().seedHusks.flakes.find((f) => f.line === husk.line && Math.abs(f.x - husk.x) < 6) || husk;
+        out.huskD = +dist(husk2, g.player.position).toFixed(2);
+        // at night the capcrest roosts
+        g.debug.setPhase("gloomtide");
+        out.roosted = await until(() => wild().wader.mode === "roost", 90);
+        out.night = { calls: g.debug.sporeWild.calls(), glow: wild().glidersShown };
+        // on low nothing of them is drawn
+        g.state.meta.settings.quality = "low";
+        g.render.setQuality("low");
+        await frames(6);
+        w = wild();
+        out.low = {
+          on: w.on,
+          calls: g.debug.sporeWild.calls(),
+          shown: ["sporeWader", "sporeGliders", "seedHusks", "gillStrings"].filter(
+            (n) => g.render.scene.getObjectByName(n)?.visible,
+          ),
+          debris: [deb()?.seedHusks?.on, deb()?.gillStrings?.on],
+        };
+        return { out, errors: g.errors.slice() };
+      });
+      const o = r.out;
+      check(
+        o.start.on && o.start.spots > 20 && o.start.roosts === 2 && o.start.wader?.shown,
+        `start: ${JSON.stringify(o.start)}`,
+      );
+      check(o.start.perches >= 10 && o.start.gliders >= 4, `gliders: ${JSON.stringify(o.start)}`);
+      check(o.stalked, "the capcrest never stalked or stabbed in 40 s");
+      check(o.lifted, "the capcrest did not lift with the raft beside it");
+      check(o.landed.d >= 9, `it landed ${o.landed.d} m from the raft`);
+      check(o.glided, "the glider did not leave its cap with the raft under it");
+      check(o.debris, "the husks and gill-strings are not drawn on medium");
+      check(o.huskD >= 2.5, `a husk stayed ${o.huskD} m from the raft`);
+      check(o.roosted, "the capcrest did not roost at night");
+      check(
+        !o.low.on && o.low.calls === 0 && !o.low.shown.length && !o.low.debris.some(Boolean),
+        `low: ${JSON.stringify(o.low)}`,
+      );
+      check(!r.errors.length, `game errors: ${r.errors.join("; ")}`);
+      return `spots ${o.start.spots}, perches ${o.start.perches}; landed ${o.landed.d} m off; a husk kept ${o.huskD} m off`;
+    },
+  },
+
+  {
+    name: "Sporewood's art round, lamps by the hour and only in Sporewood: its buoy lamps and the Greenhouse lamp are paler and warmer early, full at night, by Mossmere's rule; in Mossmere none of its creatures, debris, plants or props is made and the scenery draws the same with it or without",
+    fixture: "sporewood-crossed",
+    debug: true,
+    timeoutMs: 600_000,
+    async run(session, { fixture, browser, page }) {
+      await continueToPlay(session, fixture);
+      const r = await session.eval(async () => {
+        const g = window.__gw,
+          frames = async (n) => {
+            for (let i = 0; i < n; i++) await new Promise((res) => requestAnimationFrame(res));
+          },
+          col = (name) => {
+            const m = g.render.scene.getObjectByName(name)?.material;
+            return m ? m.color.toArray().map((v) => +v.toFixed(3)) : null;
+          },
+          out = {};
+        g.state.meta.settings.quality = "medium";
+        g.render.setQuality("medium");
+        g.state.run.evening = Math.max(2, g.state.run.evening || 0);
+        for (const [hour, t] of [
+          ["calm", 36],
+          ["dusk", 1],
+          ["gloomtide", 30],
+        ]) {
+          g.debug.setPhase(hour);
+          g.state.run.phaseTime = t;
+          await frames(40);
+          out[hour] = { buoy: col("buoyLamps"), gh: col("greenhouseLamp") };
+        }
+        return { out, errors: g.errors.slice() };
+      });
+      const lum = (c) => c[0] + c[1] + c[2],
+        warm = (c) => c[0] / Math.max(1e-3, c[2]);
+      const o = r.out;
+      check(o.calm.buoy && o.gloomtide.buoy, `no buoy lamps: ${JSON.stringify(o)}`);
+      check(
+        lum(o.calm.buoy) < lum(o.gloomtide.buoy) * 0.8,
+        `buoy glass by day ${o.calm.buoy}, at night ${o.gloomtide.buoy}`,
+      );
+      check(warm(o.calm.buoy) > warm(o.gloomtide.buoy), "the buoy glass is not warmer by day");
+      check(
+        o.dusk.gh && lum(o.dusk.gh) < lum(o.gloomtide.gh) * 0.85,
+        `Greenhouse lamp at dusk ${o.dusk.gh}, at night ${o.gloomtide.gh}`,
+      );
+      check(!r.errors.length, `game errors: ${r.errors.join("; ")}`);
+      // Mossmere: a second page on her save
+      const save = readFixture("legend-sold");
+      save.meta.settings.quality = "medium";
+      const m = await GameSession.open(browser, {
+        page,
+        save: JSON.stringify(save),
+        debug: true,
+        viewport: VIEWPORT,
+      });
+      try {
+        await m.boot();
+        await m.sail();
+        const mr = await m.eval(async () => {
+          const g = window.__gw,
+            frames = async (n) => {
+              for (let i = 0; i < n; i++) await new Promise((res) => requestAnimationFrame(res));
+            },
+            // the scenery's own meshes (the arena's and the places') that are shown, and their triangles
+            draw = async () => {
+              await frames(4);
+              let n = 0,
+                tris = 0;
+              g.render.scene.traverse((root) => {
+                if (!/^(arena:|world:places)/.test(root.name || "")) return;
+                root.traverseVisible((o) => {
+                  if (!(o.isMesh || o.isPoints) || !o.geometry?.attributes?.position) return;
+                  const c = o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count;
+                  n++, (tris += (c / 3) * (o.isInstancedMesh ? o.count : 1));
+                });
+              });
+              return { calls: n, tris: Math.round(tris) };
+            },
+            out = {};
+          g.state.meta.settings.quality = "medium";
+          g.render.setQuality("medium");
+          g.world.rebuildScenery();
+          out.with = await draw();
+          g.data.LOOP.sporeArt = !1;
+          g.world.rebuildScenery();
+          out.without = await draw();
+          g.data.LOOP.sporeArt = !0;
+          out.made = ["sporeWader", "sporeGliders"].filter((n) => g.render.scene.getObjectByName(n));
+          out.shown = ["seedHusks", "gillStrings", "gillFlakes"].filter(
+            (n) => g.render.scene.getObjectByName(n)?.visible,
+          );
+          out.lush = g.world.debugInfo().lush;
+          out.wild = g.debug.sporeWild?.state?.()?.on ?? !1;
+          return { out, errors: g.errors.slice() };
+        });
+        const q = mr.out;
+        check(!q.made.length && !q.shown.length && !q.lush && !q.wild, `Mossmere: ${JSON.stringify(q)}`);
+        check(
+          q.with.calls === q.without.calls && q.with.tris === q.without.tris,
+          `Mossmere draws ${JSON.stringify(q.with)} with the art round, ${JSON.stringify(q.without)} without`,
+        );
+        check(!mr.errors.length, `Mossmere game errors: ${mr.errors.join("; ")}`);
+        await m.collectGameErrors();
+        check(!m.errors.length, `errors in Mossmere: ${m.errors.join("; ")}`);
+      } finally {
+        await m.close();
+      }
+      return `buoy glass ${o.calm.buoy} by day, ${o.gloomtide.buoy} at night; Greenhouse lamp ${o.dusk.gh} at dusk, ${o.gloomtide.gh} at night`;
+    },
+  },
+
+  // (the art round: the designer's "the water looks terrible", 28 November 2026)
+  {
+    name: "Sporewood's water: at low, medium and best its water compiles and draws in the hour's light (green-gold by day, amber at dusk, teal at night), its shaft pools are its own (no rings, above the swell) and its lily pads take no rim light; Mossmere's water and pools are as they were",
+    fixture: "sporewood-crossed",
+    debug: true,
+    timeoutMs: 600_000,
+    async run(session, { fixture, browser, page }) {
+      await continueToPlay(session, fixture);
+      const look = async (s) =>
+        s.eval(async () => {
+          const g = window.__gw,
+            frames = async (n) => {
+              for (let i = 0; i < n; i++) await new Promise((res) => requestAnimationFrame(res));
+            },
+            wm = g.water.material,
+            pools = [],
+            out = { q: {}, hours: {} };
+          g.render.scene.traverse((o) => {
+            const m = o.material;
+            if (o.geometry?.attributes?.aPhase && o.geometry?.attributes?.aC && m?.uniforms?.uIntensity)
+              pools.push({
+                y: o.geometry.attributes.aC.array[1],
+                own: /spN/.test(m.fragmentShader),
+                ring: /ring =/.test(m.fragmentShader),
+              });
+          });
+          out.pools = pools;
+          for (const q of ["low", "medium", "high"]) {
+            g.state.meta.settings.quality = q;
+            g.render.setQuality(q);
+            await frames(12);
+            const progs = g.render.renderer.info.programs || [];
+            out.q[q] = {
+              lush: !!wm.defines.GW_LUSH,
+              refl: !!wm.defines.GW_REFL,
+              broken: progs.filter((pr) => pr.diagnostics && !pr.diagnostics.runnable).length,
+            };
+          }
+          g.state.meta.settings.quality = "medium";
+          g.render.setQuality("medium");
+          for (const [hour, t] of [
+            ["calm", 15],
+            ["dusk", 7],
+            ["gloomtide", 30],
+          ]) {
+            g.debug.setPhase(hour);
+            g.state.run.phaseTime = t;
+            await frames(90);
+            out.hours[hour] = wm.uniforms.uLushHour
+              ? wm.uniforms.uLushHour.value.toArray().map((v) => +v.toFixed(3))
+              : null;
+          }
+          // the lily pads: every flora vertex that is a pad's carries the pad mark (aSw.z = -1)
+          let padVerts = 0;
+          g.render.scene.traverse((o) => {
+            const a = o.geometry?.attributes?.aSw;
+            if (!a || !/^flora:/.test(o.name || "")) return;
+            for (let i = 0; i < a.count; i++) if (a.array[i * 3 + 2] < -0.5) padVerts++;
+          });
+          out.padVerts = padVerts;
+          return { out, errors: g.errors.slice() };
+        });
+      const r = await look(session),
+        o = r.out;
+      for (const q of ["low", "medium", "high"]) {
+        check(o.q[q].lush && !o.q[q].broken, `Sporewood's water at ${q}: ${JSON.stringify(o.q[q])}`);
+      }
+      check(!o.q.low.refl && o.q.high.refl, `the mirror: ${JSON.stringify(o.q)}`);
+      const [d, k, n] = [o.hours.calm, o.hours.dusk, o.hours.gloomtide];
+      check(d && k && n, `no hour light on the water: ${JSON.stringify(o.hours)}`);
+      check(d[1] >= d[0] * 0.9 && d[0] > d[2] * 2, `by day the water's light is not green-gold: ${d}`);
+      check(k[0] > k[1] && k[1] > k[2], `at dusk the water's light is not amber: ${k}`);
+      check(n[2] > n[0] && n[1] > n[0], `at night the water's light is not teal: ${n}`);
+      check(
+        o.pools.length && o.pools.every((p) => p.own && !p.ring && p.y > 0.2),
+        `Sporewood's shaft pools: ${JSON.stringify(o.pools)}`,
+      );
+      check(o.padVerts > 0, "no lily pad carries the pad mark");
+      check(!r.errors.length, `game errors: ${r.errors.join("; ")}`);
+      // Mossmere: a second page on her save
+      const save = readFixture("legend-sold");
+      save.meta.settings.quality = "high";
+      const m = await GameSession.open(browser, {
+        page,
+        save: JSON.stringify(save),
+        debug: true,
+        viewport: VIEWPORT,
+      });
+      let mo;
+      try {
+        await m.boot();
+        await m.sail();
+        const mr = await m.eval(async () => {
+          const g = window.__gw,
+            wm = g.water.material,
+            pools = [];
+          await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+          g.render.scene.traverse((o) => {
+            const mat = o.material;
+            if (o.geometry?.attributes?.aPhase && o.geometry?.attributes?.aC && mat?.uniforms?.uIntensity)
+              pools.push({ y: o.geometry.attributes.aC.array[1], ring: /ring =/.test(mat.fragmentShader) });
+          });
+          return {
+            lush: !!wm.defines.GW_LUSH,
+            hour: !!wm.uniforms.uLushHour,
+            pools,
+            errors: g.errors.slice(),
+          };
+        });
+        mo = mr;
+        check(!mr.lush && !mr.hour, `Mossmere's water: ${JSON.stringify(mr)}`);
+        check(
+          mr.pools.length && mr.pools.every((p) => p.ring && Math.abs(p.y - 0.06) < 1e-6),
+          `Mossmere's shaft pools: ${JSON.stringify(mr.pools)}`,
+        );
+        check(!mr.errors.length, `Mossmere game errors: ${mr.errors.join("; ")}`);
+        await m.collectGameErrors();
+        check(!m.errors.length, `errors in Mossmere: ${m.errors.join("; ")}`);
+      } finally {
+        await m.close();
+      }
+      return `water light by day ${d}, at dusk ${k}, at night ${n}; ${o.pools.length} shaft pools of its own (Mossmere ${mo.pools.length} as they were); ${o.padVerts} pad vertices marked`;
     },
   },
 ];

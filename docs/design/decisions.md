@@ -1193,3 +1193,181 @@ Desk's find): this one only reads the place ids `nave`, `stacks`, `reading_room`
   "Glasswater's prices, varied" (bounds, average, order, never 1.2) and "Glasswater has no local kinds", which
   replaces "Glasswater's local kinds"; "Glimmer Roach" is gone. "Glasswater's places" names the monoliths and fails
   with the temporary places in; the library's build rewrites it.
+
+## Sporewood's art round, built 28 November 2026
+
+The graphics passes Mossmere had and Sporewood lacked (its reed areas and lily pads, its places and props, its lamps by
+the hour, the moss on Hob's rock, its wildlife), made in Sporewood's own tones and story. All of it is in the 3D scene
+only: no rule, word, price or number of play changes, and the creatures carry no words. `LOOP.sporeArt` (or
+`GW_SPORE_ART = false` before the page loads) leaves it all out, for comparing.
+
+- **Margin plants** (Mossmere's reed beds and lily-pad work). Margin beds at each of the five places on medium and best:
+  spore reeds (narrow blades with pale puff heads on thin stems), low sedge at the front edge, spore scum, fallen
+  gill-strings and small pads on the water between, and on the bank a cap cluster (amber or pale), inkcaps, puffballs,
+  moss and a fern. Best has 38 beds (the Lullaby 10, the Gill Harp 9, the Veilwater 8, the Mother's Foot 5, the
+  Greenhouse 6) of 415 plants; medium 0.6 of the beds, thinner, 184 plants; low none. Smaller lily rafts in the
+  Veilwater's pool, off the Mother's Foot and down the Greenhouse's aisle: 77 pads on medium and best, where the
+  Lullaby's 32 were all (low keeps the 32). All are items of the flora's own cells, with no draw call of their own.
+- **The places redressed** (`gwSporeRedress`), what is left of the old gardens at each: the Lullaby, a nursery bed (a
+  row of old cloches on its north bank, stakes and twine marking its old rows, a stone trough sunk at its east edge, a
+  seed tray adrift among the lily rafts); the Gill Harp, bean poles crossed in pairs in the shallows of both banks and
+  strung with twine like the harp's own strings, a garden wall fallen along the south bank, a watering can; the
+  Veilwater, a sunk garden (stone urns half drowned with small glowing caps growing in them, a fallen arch, a stone
+  bench and a cloche on the bank); the Mother's Cup, Burr's seed store, a plank landing at the Mother's Foot with seed
+  trays stacked and sacks on it, labelled marker stakes along the Foot's edge and a trough sunk off it; the Drowned
+  Greenhouse, cloches on the step, a bundle of stakes against the house, sunk pots in the aisle and a watering can by
+  the lamp. 30 pieces on medium and best (about 5,500 triangles), 16 on low (the larger ones, about 1,250). Everything
+  goes in the arena's own batches. Their stone takes the lake's moss; on best it is drawn as rock with the ink outline,
+  on low and medium it goes in with the organics, as the Greenhouse's own stone does (in the rocks it widened their
+  bounds, so the rocks, out of view at four of the places before, were drawn there: two draw calls more at each).
+- **Lamp glass by the hour** (Mossmere's rule): Sporewood's buoy lamps and the Greenhouse lamp's glass are paler and
+  warmer early in the evening and full at night (the buoy glass 1.34, 0.96, 0.55 by day and 1.91, 1.70, 1.18 at night;
+  the Greenhouse lamp 1.14, 0.53, 0.14 at dusk and 1.66, 0.90, 0.24 at night); its caps keep their own glow. Murk's
+  barge, the same barge in both lakes, already dims and brightens its windows and lantern by the hour, as Mossmere's
+  pass left it; it is unchanged.
+- **Moss on Burr's spot** (as on Hob's rock): the Greenhouse step is mossy where nobody walks, thick round the spot he
+  stands on, with a worn path of bare stone to the door; on medium and best moss cushions, small caps and a fern grow
+  round his feet and the lamp post.
+- **Its own wildlife and debris** (in the place of Mossmere's heron, lampbills, boats and drifting debris). The
+  capcrest, a long-legged wading bird of the old gardens with a moss mantle and a little cap of a crest, stalks the
+  shallows along the shore step by step, stabs now and then, flies off down the shore when the raft is within 9 m
+  (never more than nine seconds in the air) and roosts at night at whichever of its two roosts is farther from the
+  raft. Spore-gliders (seven on best, four on medium) rest on the cap tops and glide from cap to cap, more at dusk and
+  after dark, when their bellies glow a little, and leave a cap when the raft passes within 7 m. Seed husks from the
+  seedfall (five on best, three on medium) ride the East Pool toward the neck, and fallen gill-strings (four and three)
+  drift out of the neck and down toward the Lullaby, edging out of the raft's way, as the gill flakes do. None of them
+  is drawn on low, and none is made in Mossmere (the two debris meshes are made hidden in both lakes, as the gill
+  flakes are); on medium and best each kind is one draw call while on screen.
+- **The water, after the designer's "the water looks terrible"** (the Lullaby by day, from the fishing camera, on the
+  lowest setting). Three things made it, none of them the spore drift: on the lowest setting the banded fresnel's steps
+  laid big pale arcs round the camera's foot and its brush strokes laid long pale sweeps; on every setting the pool where
+  a crack's light shaft meets the water (a disc up to 19 m across) laid a pale cream wash, ringed every 4 to 7 m and cut
+  into hard polygons where the swell's crests stood above it; and by day the raft's lantern laid a beige wash round the
+  raft. Now, as Mossmere's water reads after its light and water pass, in Sporewood's own hours (`PP.sporewood.waterHour`:
+  green-gold by day, amber at dusk, teal at night):
+  - The lowest setting has its own water: deep and dark looking down into the open lake, greener over the shallows' dim
+    mossy stone; it softly mirrors the bright air through the canopy, the caps' undersides as soft dark shapes (where the
+    mirrored ray meets a canopy 14 m up), the dark wall of the far shore and, along a bank, the bank's own green; sparse
+    glints of the key light; and a faint current of thin broken threads, never near the eye and barely there by day. No
+    pass, texture or draw call is added.
+  - On medium and best the mirror was right; the glitter, held to a fifth by the look pass, gets a little more back as
+    sparse short strokes in the hour's light. A broad highlight was tried and dropped: on the swell's long fronts it lay
+    as big bright arcs.
+  - The shaft pools in Sporewood are the shaft's warm light broken into soft flecks, never rings, a little weaker, gone
+    within 5 to 16 m of the eye and lying above the crests. By day the lantern's pool, on the water and its light disc,
+    is a third as strong; at dusk and at night it is as it was.
+  - The lily pads were pale because the toon rim light (the lake's pale "far" colour on any face seen at a grazing angle,
+    as every pad is) and the flora's "light through the leaf" covered their whole face. A pad now takes neither: a
+    notched leaf, dark bronze-olive at the heart with faint gold veins, cupped up into an ochre-gold rim browned here and
+    there, a plum lip at the water, each pad leaning bronze or green by its own variation (56 triangles, the plain fan 8).
+  - The spore drift's band fades out within 3 to 9 m of the eye and is a little quieter by day and at dusk (alpha 0.62
+    and 0.58, was 0.85 and 0.7: it was made bolder against the low water's pale rings, which are gone); it reads at every
+    hour in the drift's pictures.
+  - Mossmere's water, pools and lantern pool are as they were: every change is under the lush water's define or Sporewood's
+    zone, which a scenario checks.
+- **Cost**, by `tools/scenery-shots.mjs --speed --lake sporewood` (every place found and lifted; the tool now measures
+  all five places): the two builds on separate pages, twice on low and medium (the base commit and this one), and, closer, the art round and the water's fix switched off and on in turn on one page
+  (three pairs a place), at 480 x 270 on this shared machine with no graphics card, so only the comparison means
+  anything. Low: the same draw calls at the set-out spot and at every place (128, 105, 107, 106, 115, 113); triangles
+  1.4% to 3.7% more (the props, the new pads); frame time off and on in turn +7.9% at the set-out spot, +7.0% at the
+  Lullaby, +3.5% at the Gill Harp, +3.6% in the Veilwater, +6.8% at the Mother's Cup and +6.3% at the Greenhouse, over
+  the 5% the brief allows at four of the six (not yet brought down: the low water's mirror and glint add a few noise
+  steps a water pixel, and the props' triangles). Medium: +4.7%, +4.6%, +1.3%, +4.2%, -0.1% and +2.8%, within it; its
+  draw calls swing by about 45 from frame to frame in both builds (the half-rate mirror pass), so they are not compared.
+  Best: 4 to 7 draw calls more at each place, triangles 5% to 8% more.
+- **Pictures** (1280 x 720, the last of three rounds): each place by day and at dusk, Burr's spot, the lamps by the
+  hour, the capcrest, a glider and the debris, low beside best; and the water from the fishing camera (views
+  `water-lullaby-day` to `water-veil-night`: the Lullaby, the Gill Harp and inside the Veilwater, by day, at dusk and at
+  night) and the spore drift by the hour, low and best, before and after the water's fix (its own three rounds). The glider is framed from ahead and above, where its
+  spread membranes show (side on they are edge on). The Greenhouse lamp's view had always stood outside the
+  glasshouse's wall and come out dark; it now looks past Burr from behind the door.
+- Gaps filled during the build: the Mother's Foot is mostly under big moss pads, so the seed store stands on a landing
+  at its waterline; the Veilwater and the Cup are pictured through a camera held on them, as the fishing camera's frame
+  misses them. The world has a `rebuildScenery` hook for the scenarios.
+- **Mossmere is unchanged**: its look and camera scenarios ("rod looks", "raft looks", "midnight birds", "the bird at
+  midnight", "camera after reeling") pass 7 of 7 before and after; its static scene, mesh by mesh, hashes the same on low
+  and medium (the two debris meshes are made hidden there); its draw calls and triangles at the set-out spot and the
+  Lily Maze are the same on each setting (within 2 triangles, the moving line); its five pictures differ only in the
+  moment of the swell and the signs. "Real time at 144 Hz" was stopped after 40 minutes on the loaded machine (it
+  takes about 95 s alone) and not run after.
+
+## Sporewood to its target pictures, built 28 November 2026
+
+The designer made five concept pictures of Sporewood (the Lullaby by day, the Gill Harp at dusk, the Mother's Cup at the
+seedfall, the Veilwater at night, the Drowned Greenhouse at dusk with Burr) and asked for the lake's look to be reworked
+to match them: "don't worry about holding back on graphics". The existing pieces were changed rather than added to. No
+rule, fish, price, place's position, obstacle or step of the hunt changed; the Wick and the raft are as they were. All of
+it but the hours' colours, the pads, the lilies, the ribbon, the hanging strings and Burr is part of the lake's art
+(`LOOP.sporeArt`), so it can be switched off for comparing, as the art round can.
+
+- **The banks in terraces** (`gwTerraceGround`, `gwTerraceBlocks`, `PP.sporewood.terrace`). The main shore is cut in
+  blocks 5.2 m long; each steps back from the water three times (the steps' backs about 2.4, 5 and 8 m from it,
+  wandering along the shore; each step 0.85 to 1.95 m over the one before, by the block's own seed), as chunky blocks of
+  brown earth with thick tops of moss and a lip of moss over each front. The ground the plants, caps and props stand on
+  follows the steps; past the last step the old ground rises on in broad steps. The blocks are drawn with the ground's
+  own mesh (its material, with no rim light to pale their flat tops; drawn before the ground behind them), so they add
+  no draw call. Islands, the Greenhouse's door, the dock and the seep keep the old ground. Ferns, grass tufts and
+  clusters of small glowing caps grow on the steps (about 3 a step on best, 1.6 on medium, 0.12 on low).
+- **The caps** (eN's mushroom builder): olive tops, darker at the rim's edge, over pink-cream undersides with radial
+  gills: cream blades, every other gap a shorter one forking in from the rim, on a pink gill disc; a long torn skirt
+  round each broad cap's stalk; a creamier stalk; spots on the broad caps' tops. The gills and spots are one mesh in a
+  light of their own by the hour (`gwGillMaterials`: pink-cream by day, warm at dusk, teal blades on a violet disc and
+  teal spots once the night is well on), drawn before the rest; the Mother Cap's gills are gold by day and at dusk,
+  brighter while the seedfall glows, and teal at night, in a mesh of their own (on low they are drawn with the others').
+  A broad cap's glow under it is pale teal (the Mother Cap's gold). On low a cap has no lit underside inside its rim:
+  the gill disc covers it.
+- **The canopy over each place**: the broadest, lowest caps stand first on the banks nearest the Lullaby (3), the
+  Veilwater (2), the Gill Harp (1) and the Mother's Cup (2), one at each on low, with chunky, faceted stalks, their caps
+  6.8 to 9.2 m up and 12 to 17 m across, leaning out over the place's water; the rest stand along the shore, low and
+  thick-stalked (26 cap trees in all on medium and best, 8 on low, where there were 14 and 8, and 9 to 15 m across where
+  they were 5 to 8). The far caps that stood as dark shapes against the vault stand lower and are drawn as the near ones
+  are. At the Gill Harp the north cap is the great leaning one of the picture (15 m across, its stalk straight across the
+  neck, its curtain of strings hanging to the water), the south one smaller; the hanging strings are pale cream. The
+  Veilwater has a great cap of its own on its pool's far bank, over the pool, as the night picture has one. The
+  round-crowned trees and crowns are gone, the bushes a third, the ferns 1.7 times.
+- **The water and the hours**: by day a green-gold haze and olive water, at dusk a dark green with no glow of sky behind
+  the forest and greener water, at night a deep blue with bluer water and fewer stars; the far forest's shapes stand in
+  the hour's haze, never black against the vault; the ferns' light through the leaf is softer. Lily pads are bright
+  green (they were bronze with a gold rim), the Lullaby's in groups with water between (they lay as one mat), and the
+  lilies are pink-white water lilies, eight spread petals round a cup of six and a gold heart, a few to a group.
+- **The spore drift** is a soft glowing ribbon, brightest along a slowly wandering core, with golden pods and flecks
+  riding in it (it was thin broken streaks), a little bolder by the hour.
+- **A floating lantern** in the Veilwater's pool: a wooden float and an iron lantern with warm glass; on medium and best
+  its glow and its light on the water.
+- **The Greenhouse**: its glasshouse on the bank is the picture's: two tall wings under barrel vaults of arched iron
+  ribs, a tall domed pavilion over the door on an eight-sided drum and a second, small dome on the far wing, a pointed
+  arch in each bay of the walls, finials, a cresting along the ridges, more panes gone towards the wings' ends. Its two
+  rows in the water stand taller (about 4 m) with pointed ribs, pointed arches along their walls and a finial at the
+  bank; their footprint, and so the raft's way, is as it was. A wooden landing of planks, mossy at their ends, lies over
+  the step at the door, with a post at each outer corner. Old seed trays and clay pots, some on their sides, lie on the
+  bank beside it.
+- **Burr** (`makeBurr`): a long green coat with a row of buttons and a darker green cape (it was a mossy coat and a
+  plum shawl), green sleeves, a broad hat of green felt with pale caps on its brim, and a full white beard, long, with
+  white hair under the hat.
+- **Cost**, by `tools/scenery-shots.mjs --speed --lake sporewood` at 480 x 270 on this shared machine with no graphics
+  card (only comparisons mean anything). Low, the lake's art (the art round with all of this) off and on in turn on one
+  page, four pairs a place, in the last two runs: the set-out spot +2.0% and +4.1%, the Lullaby -0.6% and -0.6%, the Gill
+  Harp +1.7% (with no extra cap there on low), the Veilwater +3.4% and +4.5%, the Mother's Cup +4.3% and +1.5%, the
+  Greenhouse +3.8% and +8.1% (one sample of four at 76 ms where the rest were 63 to 67, the machine at a load of 7 to
+  8); the art round alone had cost 3.5% to 7.9%. Low draws one call fewer with its art than without at every place (the
+  far caps' dark shapes are gone, the caps' gills are one mesh) and 2% to 3% fewer triangles. With the art on: low 62 to
+  75 ms a frame, 104 to 127 draw calls, 121,000 to 189,000 triangles; medium 148 to 164 ms, 191 to 239 calls, 463,000 to
+  656,000 triangles; best 215 to 244 ms, 197 to 245 calls, 544,000 to 738,000 triangles (the set-out spot is the dearest
+  on each). Low was kept within its share by drawing no lit cap underside inside a cap's gills, drawing the gills first,
+  and leaving the floating lantern's glow and light, an extra cap at the Gill Harp, most plants and a third of the
+  glasshouses' panes to medium and best. The built page is 9,355,445 bytes, was 9,336,639.
+- **Pictures** (scratch folder, `gfx/spore-target/`): each concept picture's view (`target-1-lullaby` to
+  `target-5-greenhouse`, the raft where the picture has it and the camera at the fishing camera's height, held exactly
+  where asked) at 1280 x 720 on low, medium and best and 1920 x 1080 on best, each beside its concept, in five rounds,
+  the last after a review of the fourth (the canopy lower and thicker, fewer and bigger steps, the Veilwater without its
+  curtain in front, taller glasshouses, the Cup from across its pool, the pads in groups). Each view is also in the
+  tool at the other two hours.
+- **Mossmere is unchanged**: its static scene, mesh by mesh, hashes the same on low and medium before and after but for
+  three things that move in both (the halo points' random phases, the slit lamps' flicker in the landmark glows, the
+  fishing line); its ten pictures on best and five on low differ only in the moment of the swell and the signs.
+- **Scenarios**: a new one, "Sporewood to its target pictures, built and freed", checks the terraces, their plants, the
+  canopy, the gills' meshes, the lantern and its light at low, medium and best, a clean rebuild, nothing without the art
+  and none of it in Mossmere. "Sporewood's art round, built and freed" now allows low one draw call more than without
+  (the caps' gills; it draws one fewer), and "its creatures and debris" takes, of the four gliders medium moves, the one
+  whose cap the raft can come nearest on open water, as many caps now stand back on the terraces. The Sporewood scenery, drift, Greenhouse, hunt-art, scenes and
+  Burr scenarios and Mossmere's look and camera scenarios pass; the smoke test passes.

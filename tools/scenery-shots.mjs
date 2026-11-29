@@ -6,14 +6,15 @@
 // Usage: node tools/scenery-shots.mjs --out <dir> [--only name,name] [--quality high|low] [--size 1280x720]
 //          [--rod <rod id>] [--raft top|none|keel:N|lantern:N|oars:N[+...][,...]]
 //          [--lake mossmere|sporewood|glasswater]
-//        node tools/scenery-shots.mjs --speed [--lake mossmere|sporewood|glasswater]
+//        node tools/scenery-shots.mjs --speed [--lake mossmere|sporewood|glasswater] [--quality q] [--ab N]
 //        either may add --page <path/to/built.html> to use another build than the repo's own
 //
 // --lake sporewood: Sporewood Pools' own views (SPOREWOOD_VIEWS) from tools/fixtures/sporewood-crossed.json, a save
 // with the barge at Sporewood, the Lullaby and the Gill Harp free and the Veilwater and the Mother's Cup still locked
 // under their mist. Among them: the spore drift by the hour, the seedfall from far and near, its pods in the evening's
 // eddy and the Drift Float riding the drift (its trip is evening 7, so the drift and the seedfall are that evening's),
-// and the Drowned Greenhouse: hidden under its mist, its lamp seen far off, its find, and found by the hour.
+// and the Drowned Greenhouse: hidden under its mist, its lamp seen far off, its find, and found by the hour. Then the
+// hunt's pieces, the art round's views and the designer's five concept pictures' views (TARGET_VIEWS, `target-...`).
 // --rod is for Mossmere's rods only.
 //
 // --lake glasswater: Glasswater's own views (GLASSWATER_VIEWS) from tools/fixtures/glasswater-crossed.json, a save the
@@ -30,8 +31,9 @@
 //
 // Default: the game's best quality setting ("high") at 1280x720, device scale 1.
 // --speed: at 480x270 on low quality (or --quality), prints the average time of 60 frames at the set-out spot and in the
-// Lily Maze (with --lake sporewood: in the Lullaby and in the Drowned Greenhouse's aisle, found) (wall-clock time between
-// animation frames; builders use it to check the low setting is no slower).
+// Lily Maze (with --lake sporewood, every place found and lifted: at each of its five places, the Lullaby, the Gill Harp,
+// inside the Veilwater, by the Mother's Cup and in the Drowned Greenhouse's aisle) (wall-clock time between animation
+// frames; builders use it to check the low setting is no slower).
 //
 // How each view is made the same every time:
 // - The page's clock is replaced before the game loads: every animation frame moves the game on by a fixed step,
@@ -60,6 +62,11 @@ const SPEED = args.includes("--speed");
 // --speed --art (Sporewood): each place measured again with Burr standing at the Greenhouse door (on screen only in the
 // Greenhouse), and the set-out spot with eight moss rafts and Burr's Seed's meadow box on the raft (on screen)
 const ART = args.includes("--art");
+// --speed --lake sporewood --ab N: at each place, N more pairs of measures on the same page, the scenery rebuilt without
+// Sporewood's art round (LOOP.sporeArt false: no margin beds, props, lamp glass by the hour, moss on Burr's spot,
+// creatures or debris) and then with it, in turn; the machine's load drifts far less between two measures a few seconds
+// apart than between two pages run minutes apart
+const AB = Math.max(0, Number(option("--ab", 0)) | 0);
 const OUT = option("--out", null);
 const ONLY = option("--only", null)
   ?.split(",")
@@ -174,6 +181,17 @@ const SPOREWOOD_PLACES = {
   // its flooded aisle facing the door and the lamp, and the raft out in the bay north of it, where it is first seen.
   greenhouse: { at: { x: 52, z: -25.4 }, look: { x: 52, z: -31 } },
   ghOutside: { at: { x: 51, z: -11 }, look: { x: 52, z: -31 } },
+  // (the art round) inside the Veilwater, under its curtain; south of Murk's barge, facing it
+  veilIn: { at: { x: -82, z: 33.5 }, look: { x: -88, z: 39 } },
+  barge: { at: { x: 30, z: 14 }, look: { x: 32, z: 25 } },
+  // (Sporewood to its target pictures) the raft where each concept picture has it, low on the right, its rod to the
+  // left: in the Lullaby's cove, in the Gill Harp's neck, west of the Mother's Cup, in the Veilwater's pool and off
+  // the Greenhouse's front
+  tLullaby: { at: { x: -50.5, z: -27.5 }, look: { x: -57, z: -32 } },
+  tHarp: { at: { x: 5.5, z: 4.4 }, look: { x: 0, z: 8.5 } },
+  tCup: { at: { x: 28.4, z: 16.5 }, look: { x: 31, z: 11.5 } },
+  tVeil: { at: { x: -88.6, z: 35.8 }, look: { x: -92, z: 32.5 } },
+  tGreenhouse: { at: { x: 53, z: -21 }, look: { x: 49, z: -23 } },
 };
 
 // Glasswater's places (its groundwork): each raft spot faces its place's monolith across the place's water, from the
@@ -443,6 +461,128 @@ const HUNT_ART_VIEWS = [
     art: { overlay: ["relic"] },
   },
 ];
+// The art round (Sporewood's parity with Mossmere's graphics passes), all with every place found and lifted (`allfound`):
+// each place by day and at dusk from the fishing camera (the Veilwater and the Cup through a camera held on them, as the
+// fishing camera's frame misses them), Burr's mossy spot at the Greenhouse door, the lamps by the hour (a buoy, Murk's barge, the
+// Greenhouse lamp), and the lake's own wildlife and drifting debris (`wild`: the debug hook sporeWild puts the creature
+// in view and says where to look; a build without it shoots the same fixed camera, `cam`).
+// (Sporewood to its target pictures) the designer's five concept pictures' views, all with every place found and lifted:
+// the raft where the picture has it (low on the right, about ten metres out) and a camera held at the fishing camera's
+// height over the water (4.9 m) where the picture's camera stands, looking where it looks: the Lullaby by day, the Gill
+// Harp at dusk, the Mother's Cup at the seedfall, the Veilwater at night and the Drowned Greenhouse at dusk, with Burr at
+// his door. Each is also taken at the hour of none of the others' pictures: the Lullaby at dusk and at night, and so on.
+const FISH_CAM_Y = 4.9;
+const targetCam = ([cx, cz], [x, y, z]) => {
+  const dx = cx - x,
+    dz = cz - z,
+    h = Math.hypot(dx, dz),
+    up = FISH_CAM_Y - y;
+  return {
+    x,
+    y,
+    z,
+    side: [dx / h, dz / h],
+    elev: (Math.atan2(up, h) * 180) / Math.PI,
+    dist: Math.hypot(h, up),
+  };
+};
+const TARGET_VIEWS = [
+  ["1-lullaby", "tLullaby", ["day", "dusk", "night"], targetCam([-55, -16], [-54, 4.2, -46])],
+  ["2-gill-harp", "tHarp", ["dusk", "day", "night"], targetCam([17, 7], [-8, 4.4, 6.5])],
+  ["3-mothers-cup", "tCup", ["podsFalling", "day", "night"], targetCam([18, 16], [52, 11, 7.5])],
+  ["4-veilwater", "tVeil", ["night", "day", "dusk"], targetCam([-80.5, 36.5], [-98, 2.6, 38.5])],
+  ["5-greenhouse", "tGreenhouse", ["dusk", "day", "night"], targetCam([55, -12.5], [51.6, 3.2, -30])],
+].flatMap(([name, at, hours, cam]) =>
+  hours.map((hour, i) => ({
+    name: `target-${name}${i ? `-${hour}` : ""}`,
+    session: "allfound",
+    at,
+    hour,
+    cam,
+    exact: true,
+    ...(at === "tGreenhouse" ? { art: { show: [["burr"]] } } : {}),
+  })),
+);
+const PARITY_ART_VIEWS = [
+  ...[
+    ["lullaby", "lullaby"],
+    ["harp", "harp"],
+    // (the Veilwater from its north bank, looking into the pool past the curtain; the Mother's Cup and the Mother's Foot
+    // beside it from the west, over the Cup's water)
+    ["veil", "veilIn", { x: -88, y: 0.6, z: 37.5, side: [0.45, -0.89], elev: 16, dist: 11 }],
+    ["cup", "cupNear", { x: 54.5, y: 0.8, z: 12, side: [-0.86, 0.5], elev: 14, dist: 11 }],
+    ["greenhouse", "greenhouse"],
+  ].flatMap(([name, at, cam]) =>
+    ["day", "dusk"].map((hour) => ({
+      name: `place-${name}-${hour}`,
+      session: "allfound",
+      at,
+      hour,
+      ...(cam ? { cam } : {}),
+    })),
+  ),
+  ...["day", "dusk"].map((hour) => ({
+    name: `burr-spot-${hour}`,
+    session: "allfound",
+    at: "greenhouse",
+    hour,
+    // (aimed just off the step's front, so its own obstacle does not turn the camera into the glasshouse)
+    cam: { x: 52.6, y: 0.35, z: -29.75, side: [-0.3, 0.95], elev: 32, dist: 4.2 },
+  })),
+  ...["day", "dusk", "night"].map((hour) => ({
+    name: `lamps-buoy-${hour}`,
+    session: "allfound",
+    at: "setout",
+    hour,
+    lampCam: { key: "buoy0", elev: 10, dist: 5.5 },
+  })),
+  ...["day", "dusk", "night"].map((hour) => ({
+    name: `lamps-barge-${hour}`,
+    session: "allfound",
+    at: "barge",
+    hour,
+    cam: { x: 32.5, y: 2, z: 24.5, side: [-0.35, -0.94], elev: 9, dist: 13 },
+  })),
+  ...["dusk", "night"].map((hour) => ({
+    name: `lamps-greenhouse-${hour}`,
+    session: "allfound",
+    at: "greenhouse",
+    hour,
+    // (asked for from the aisle; Burr stands between it and the lamp, so the landmark camera takes its other side: the lamp
+    // seen from behind the door, past Burr, over his aisle and the raft to the lake. From further east the camera stood
+    // outside the glasshouse's wall, which the game cut away round the raft only, and the picture was dark)
+    cam: { x: 53.3, y: 1.9, z: -30, side: [-0.35, 0.94], elev: 10, dist: 4 },
+  })),
+  // (the designer's "the water looks terrible", 28 November 2026) the water from the fishing camera, as in play, at the
+  // Lullaby, the Gill Harp and inside the Veilwater, by day, at dusk and at night
+  ...[
+    ["lullaby", "lullaby"],
+    ["harp", "harp"],
+    ["veil", "veilIn"],
+  ].flatMap(([name, at]) =>
+    ["day", "dusk", "night"].map((hour) => ({
+      name: `water-${name}-${hour}`,
+      session: "allfound",
+      at,
+      hour,
+    })),
+  ),
+  ...[
+    ["wader", "day"],
+    ["wader", "dusk"],
+    ["gliders", "dusk"],
+    ["gliders", "night"],
+    ["husks", "day"],
+    ["strings", "dusk"],
+  ].map(([kind, hour]) => ({
+    name: `wild-${kind}-${hour}`,
+    session: "allfound",
+    at: "open",
+    hour,
+    wild: kind,
+    cam: { x: -40, y: 0.6, z: 30, side: [0.3, -0.95], elev: 12, dist: 9 },
+  })),
+];
 // Glasswater's views (--lake glasswater): the set-out spot by the hour, each place by the hour with all of them open,
 // the locked ones under their mist, the Seal and the Trench.
 const GLASSWATER_VIEWS = [
@@ -466,7 +606,7 @@ const GLASSWATER_VIEWS = [
 ];
 const VIEWS =
   LAKE === "sporewood"
-    ? [...SPOREWOOD_VIEWS, ...HUNT_ART_VIEWS]
+    ? [...SPOREWOOD_VIEWS, ...HUNT_ART_VIEWS, ...PARITY_ART_VIEWS, ...TARGET_VIEWS]
     : LAKE === "glasswater"
       ? GLASSWATER_VIEWS
       : MOSSMERE_VIEWS;
@@ -603,6 +743,16 @@ function ghFoundSave(quality) {
   return JSON.stringify(save);
 }
 
+// Sporewood with all five places found, bought and lifted (the art round's pictures and its --speed).
+function allFoundSave(quality) {
+  const save = JSON.parse(ghFoundSave(quality)),
+    loop = save.meta.loop;
+  for (const id of ["veilwater", "mothers_cup"])
+    for (const list of [loop.maps.places, loop.places.revealed, loop.lifted])
+      list.includes(id) || list.push(id);
+  return JSON.stringify(save);
+}
+
 // Glasswater as the debug path left it (the barge there, its two free places open, the maps and the Ledgers not).
 function glassSave(quality) {
   const save = readSave("glasswater-crossed");
@@ -629,6 +779,7 @@ const SAVES = {
   crossed: crossedSave,
   cup: cupSave,
   ghfound: ghFoundSave,
+  allfound: allFoundSave,
   glass: glassSave,
   glassall: glassAllSave,
 };
@@ -760,7 +911,49 @@ async function stage(s, view, setout) {
     [view.art || null, place, view.artCam || null],
   );
   if (artOut) throw new Error(artOut);
-  if (view.cam) {
+  // (the art round) the lake's wildlife put in view by its debug hook, which says where to look; a lamp spot framed close
+  if (view.wild) {
+    const cam = await s.eval(
+      ([kind, place]) => window.__gw.debug.sporeWild?.stage?.(kind, place) || null,
+      [view.wild, place],
+    );
+    if (cam) view = { ...view, cam };
+  }
+  if (view.lampCam) {
+    const cam = await s.eval(
+      ([lc, place]) => {
+        const spot = (window.__gw.world.getLampSpots?.() || []).find((l) => l.key === lc.key);
+        if (!spot) return null;
+        const dx = place.x - spot.x,
+          dz = place.z - spot.z,
+          k = Math.hypot(dx, dz) || 1;
+        return {
+          x: spot.x,
+          y: spot.y * 0.6,
+          z: spot.z,
+          r: 1,
+          side: [dx / k, dz / k],
+          elev: lc.elev,
+          dist: lc.dist,
+        };
+      },
+      [view.lampCam, place],
+    );
+    if (!cam) throw new Error(`no lamp spot ${view.lampCam.key}`);
+    view = { ...view, cam };
+  }
+  if (view.cam && view.exact) {
+    // (the concept pictures' views: the camera exactly where it is asked for, never turned aside by the raft's obstacles,
+    // which the landmark camera keeps out of its frame; the obstacles are given back once the pose is set)
+    await s.eval(async (cam) => {
+      const g = window.__gw,
+        own = g.world.getObstacles;
+      g.world.getObstacles = () => null;
+      g.render.frameLandmark(cam, { dur: 600 });
+      for (let i = 0; i < 3; i++) await new Promise((res) => requestAnimationFrame(res));
+      g.world.getObstacles = own;
+    }, view.cam);
+  } else if (view.cam) {
     await s.eval((cam) => window.__gw.render.frameLandmark(cam, { dur: 600 }), view.cam);
   } else if (view.frame) {
     // The place's landmark camera (the one the mist lift and the reveal use), held on it.
@@ -948,9 +1141,10 @@ async function speed() {
     // some pieces), so the save carries the measured quality: a change of setting alone does not rebuild it.
     // (Sporewood: the Drowned Greenhouse found, so its glass and lamp are there with no mist over them; an older build
     // simply has no such place)
+    // (the art round: every place found and lifted, and each of the five measured)
     const { s, setout } = await openSession(
       browser,
-      LAKE === "sporewood" ? ghFoundSave(q) : LAKE === "glasswater" ? glassAllSave(q) : foundSave(q),
+      LAKE === "sporewood" ? allFoundSave(q) : LAKE === "glasswater" ? glassAllSave(q) : foundSave(q),
     );
     await setQuality(s, q);
     const measure = () =>
@@ -976,7 +1170,14 @@ async function speed() {
         : LAKE === "glasswater"
           ? ["the Shelves", { at: "shelves", hour: "dusk" }]
           : ["Lily Maze", { at: "lily", hour: "dusk" }],
-      ...(LAKE === "sporewood" ? [["the Greenhouse", { at: "greenhouse", hour: "dusk" }]] : []),
+      ...(LAKE === "sporewood"
+        ? [
+            ["the Gill Harp", { at: "harp", hour: "dusk" }],
+            ["the Veilwater", { at: "veilIn", hour: "dusk" }],
+            ["the Mother's Cup", { at: "cupNear", hour: "dusk" }],
+            ["the Greenhouse", { at: "greenhouse", hour: "dusk" }],
+          ]
+        : []),
     ]) {
       await stage(s, view, setout);
       await frames(s, 20);
@@ -990,6 +1191,31 @@ async function speed() {
         `${name}: ${out[name].toFixed(1)} ms a frame (60 frames, 480x270, ${q});` +
           ` ${info.calls} draw calls, ${info.triangles} triangles`,
       );
+      if (AB && LAKE === "sporewood") {
+        const t = { without: [], with: [] },
+          last = {};
+        for (let k = 0; k < AB; k++)
+          for (const on of [!1, !0]) {
+            await s.eval((on) => {
+              const g = window.__gw;
+              g.data.LOOP.sporeArt = on;
+              g.world.rebuildScenery();
+            }, on);
+            await frames(s, 20);
+            t[on ? "with" : "without"].push(await measure());
+            last[on ? "with" : "without"] = await s.eval(() => {
+              const r = window.__gw.render.renderer.info.render;
+              return `${r.calls} draw calls, ${r.triangles} triangles`;
+            });
+          }
+        const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+        console.log(
+          `  ${name}, art round off and on in turn (${AB} pairs): without ${mean(t.without).toFixed(1)} ms` +
+            ` (${t.without.map((v) => v.toFixed(0)).join(", ")}; ${last.without}),` +
+            ` with ${mean(t.with).toFixed(1)} ms (${t.with.map((v) => v.toFixed(0)).join(", ")}; ${last.with}):` +
+            ` ${((mean(t.with) / mean(t.without) - 1) * 100).toFixed(1)}%`,
+        );
+      }
       if (!ART) continue;
       const extra = [["with Burr at the door", ["burr"]]];
       if (view.at === "setout")

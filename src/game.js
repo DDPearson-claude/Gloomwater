@@ -47762,6 +47762,10 @@ var pP = {
     giantBack: { every: [25, 45], dur: 3, phases: ["gloomtide"], places: ["under_the_span", "buoy_lights"] },
     mist: { inside: 0.35, ease: 0.8 },
     redress: Er && globalThis.GW_REDRESS !== !1,
+    // (the art round: Sporewood's margin plants, places redressed, lamp glass by the hour, moss on Burr's spot, its own
+    // creatures and drifting debris: false (GW_SPORE_ART = false before the page loads, or set here and the scenery
+    // rebuilt) leaves them all out, for comparing)
+    sporeArt: Er && globalThis.GW_SPORE_ART !== !1,
     wildlife: {
       on: Er && globalThis.GW_WILD !== !1,
       moths: {
@@ -50733,12 +50737,61 @@ var PP = Object.freeze({
     }),
     dapple: Object.freeze({ k: 0.42, scale: 0.075 }),
     weed: Object.freeze({ color: 4082236, k: 0.32 }),
+    // (the designer's "the water looks terrible", 28 November 2026) the hour's light on the water: the mirrored air, the glint
+    // and the current's threads take it (green-gold by day, amber at dusk, teal at night)
+    waterHour: Object.freeze({ day: 0xb4c060, dusk: 0xd89050, night: 0x3c8a8c }),
     // (the look pass) the Lullaby's lily rafts (raft centres within r of the cove's middle, pads within `spread` of a centre) and
     // the number of shore beds of spore reeds, moss tussocks and small mushrooms (best setting; medium has 0.6 of them, low none)
     lilyRafts: Object.freeze([
-      Object.freeze({ place: "lullaby", x: -51.5, z: -35, r: 5.6, rafts: 7, n: 54, spread: 1.9 }),
+      // (Sporewood to its target pictures: in groups apart, as the designer's pictures have them, where they were one mat)
+      Object.freeze({ place: "lullaby", x: -51.5, z: -35, r: 6.2, rafts: 7, n: 42, spread: 1.25, gap: 3.6 }),
+      // (the art round) smaller rafts at three of the other places, on medium and best only (`low: 0`): in the Veilwater's
+      // still pool, off the Mother's Foot beside the Cup, and down the Greenhouse's flooded aisle
+      Object.freeze({ place: "veilwater", x: -87.5, z: 38.5, r: 3.6, rafts: 3, n: 18, spread: 1.4, low: 0 }),
+      Object.freeze({ place: "mothers_cup", x: 54, z: 13.5, r: 1.6, rafts: 2, n: 10, spread: 1.2, low: 0 }),
+      Object.freeze({
+        place: "drowned_greenhouse",
+        x: 52,
+        z: -24.5,
+        r: 2.2,
+        rafts: 2,
+        n: 9,
+        spread: 1,
+        low: 0,
+      }),
     ]),
     shoreBeds: 26,
+    // (Sporewood to its target pictures) the share of each plant count with its art (the flora planner's `targetFlora`),
+    // and the cap trees of its canopy (eN)
+    targetFlora: Object.freeze({ crowns: 0, trees: 0, bushes: 0.35, ferns: 1.7, flowers: 2 }),
+    canopy: Object.freeze({ trees: 26, low: 8 }),
+    // (round five) the Veilwater's great cap: its foot on the pool's far bank, its cap's middle and breadth over the pool
+    veilCap: Object.freeze({ x: -100, z: 38, tx: -96.5, y: 8.6, tz: 38.5, r: 6 }),
+    // (Sporewood to its target pictures) its floating lanterns, x and z: one in the Veilwater's pool
+    lanterns: Object.freeze([Object.freeze([-88.5, 40.6])]),
+    // (Sporewood to its target pictures) its banks in terraces (gwTerraceGround): blocks `len` m along the shore, three
+    // big steps back from the water (each step's back `d` m from it, wandering by `dj`; its height over the step before `h`,
+    // and up to `hj` more by the block's seed), and the ground past them rising in steps of `step` m. The seep's spot
+    // keeps its old ground (the Greenhouse's door and the dock are added by the arena).
+    terrace: Object.freeze({
+      len: 5.2,
+      d: Object.freeze([2.4, 5, 8]),
+      dj: Object.freeze([0.7, 1, 1.3]),
+      h: Object.freeze([0.85, 1.05, 1.15]),
+      hj: Object.freeze([0.6, 0.7, 0.8]),
+      step: 1.2,
+      keep: Object.freeze([Object.freeze({ x: 74.5, z: -24, r: 6 })]),
+    }),
+    // (the art round, after Mossmere's reed areas) each place's margin beds: shore within R m of (x, z), `beds` of them
+    // at least `gap` m apart (best setting; medium 0.6 of them, low none). The Mother's Cup is open water, so its beds
+    // dress the Mother's Foot.
+    margins: Object.freeze([
+      Object.freeze({ place: "lullaby", x: -51.5, z: -37, R: 13, beds: 10 }),
+      Object.freeze({ place: "gill_harp", x: 0, z: 6, R: 10.5, beds: 9, gap: 3 }),
+      Object.freeze({ place: "veilwater", x: -86, z: 37.5, R: 10, beds: 8 }),
+      Object.freeze({ place: "mothers_cup", x: 58.5, z: 12.5, R: 6.5, beds: 5, gap: 2.6 }),
+      Object.freeze({ place: "drowned_greenhouse", x: 48, z: -24, R: 9, beds: 6, gap: 2.8 }),
+    ]),
     air: Object.freeze({
       palette: Object.freeze({
         fog: 2503743,
@@ -50777,27 +50830,29 @@ var PP = Object.freeze({
       // light under the caps: an olive-gold air, a gold key, green fill, green-brown water. Dusk is warm amber, the key low (long
       // shadows) and the caps beginning to glow. Night is deep blue-teal: a cool dim key, dark water, the caps, spores and the
       // lantern carrying the scene.
+      // (Sporewood to its target pictures) the hours as the designer's pictures have them: by day a green-gold haze and
+      // olive water, at dusk a dark green with no sky's glow, at night a deep blue; no stars by day or dusk
       lights: Object.freeze({
         // (the drift pass: open water by day read dim and olive, like an overcast evening; its air, fill, water and
         // tint were lifted towards a soft green-gold, the exposure a little; dusk and night are as they were)
         day: Object.freeze({
-          fog: 0x6e6e42,
-          horizon: 0xe4d48a,
+          fog: 0x66763e,
+          horizon: 0xc6d07c,
           key: 0xffe6a4,
           keyI: 2.8,
           amb: 0x78845c,
           ambI: 1.1,
-          water: 0x3a4c2c,
-          deep: 0x131e15,
+          water: 0x4a5a26,
+          deep: 0x1c2610,
           tint: 0x6a6634,
           tintAmt: 0.08,
           exposure: 1.24,
           sat: 1.06,
-          stars: 0.02,
+          stars: 0,
           neb: 0.2,
           glow: 0.6,
           elev: 0.7,
-          leaf: 1.35,
+          leaf: 1.1,
           sun: 0.7,
           sunCol: 0xe0c060,
           zen: 0.22,
@@ -50808,25 +50863,25 @@ var PP = Object.freeze({
           fogK: 0.72,
         }),
         dusk: Object.freeze({
-          fog: 0x48301e,
-          horizon: 0xd8925a,
+          fog: 0x2a3420,
+          horizon: 0x6a7040,
           key: 0xffac5c,
           keyI: 2.5,
-          amb: 0x504052,
+          amb: 0x4a5236,
           ambI: 0.58,
-          water: 0x1c2a28,
-          deep: 0x080c0e,
-          tint: 0x6a4428,
+          water: 0x2a3a20,
+          deep: 0x0e160c,
+          tint: 0x564a2a,
           tintAmt: 0.12,
           exposure: 0.98,
           sat: 1.12,
-          stars: 0.12,
-          neb: 0.4,
+          stars: 0.02,
+          neb: 0.12,
           glow: 1.3,
           elev: 0.3,
-          leaf: 1.5,
+          leaf: 0.95,
           sun: 0.8,
-          sunCol: 0xf09048,
+          sunCol: 0xc89a48,
           zen: 0.08,
           warmAmt: 0.16,
           crack: 0.8,
@@ -50835,19 +50890,19 @@ var PP = Object.freeze({
           fogK: 0.9,
         }),
         night: Object.freeze({
-          fog: 0x0a2230,
-          horizon: 0x123444,
+          fog: 0x0a2038,
+          horizon: 0x183858,
           key: 0x7cb0c8,
           keyI: 0.65,
           amb: 0x163646,
           ambI: 0.4,
-          water: 0x0c2230,
-          deep: 0x03090e,
+          water: 0x184a66,
+          deep: 0x081a2c,
           tint: 0x0e3040,
           tintAmt: 0.3,
           exposure: 0.84,
           sat: 0.94,
-          stars: 0.6,
+          stars: 0.1,
           neb: 0.35,
           glow: 2,
           elev: 1,
@@ -51057,6 +51112,93 @@ wo.ambient.sporewood = {
       ],
     ],
   },
+};
+// ---- (the art round) Sporewood's own creatures and drifting debris, in the place of Mossmere's heron, birds and boats
+// (sporeWildlife and the ambient drifter, xoe). None is drawn on low.
+// The capcrest, a long-legged wading bird that stalks the shallows: it flies off when the raft is within `flee` m, to a
+// spot `far` m or more from it, and roosts at night at whichever of its two roosts (the shore spots nearest these) is
+// farther from the raft.
+wo.wildlife.sporewood.wader = {
+  count: { high: 1, medium: 1, low: 0 },
+  scale: 1.35,
+  flee: 9,
+  far: 16,
+  flySpeed: 4.5,
+  idle: [2.5, 6],
+  stabP: 0.35,
+  stalk: [0.16, 0.24],
+  stepRate: 1.6,
+  roosts: [
+    { x: -60, z: 24 },
+    { x: -66, z: -20 },
+  ],
+};
+// Spore-gliders, resting on the cap tops and gliding from cap to cap (more at dusk and after dark, when they glow a
+// little); one leaves its cap when the raft passes within `flee` m of it.
+wo.wildlife.sporewood.gliders = {
+  count: { high: 7, medium: 4, low: 0 },
+  flee: 7,
+  reach: 26,
+  speed: 2.6,
+  dip: [1.2, 2.8],
+  rest: [7, 16],
+  restNight: [3, 8],
+  span: 0.7,
+};
+// The seedfall's split husks, riding the East Pool toward the neck, and fallen gill-strings drifting out of the Gill
+// Harp's neck and down toward the Lullaby (as the flakes: lines of [x, z], each pushed out of the raft's way by `keep`).
+wo.ambient.sporewood.husks = {
+  count: { high: 5, medium: 3, low: 0 },
+  order: [0, 1, 0, 1, 0],
+  speed: [0.12, 0.2],
+  off: 1.4,
+  gutter: 3,
+  sink: 3,
+  wait: [3, 8],
+  keep: 4,
+  len: 0.4,
+  color: 0xb08850,
+  lines: [
+    [
+      [44, -1],
+      [38, 2.5],
+      [30, 4],
+      [22, 4.5],
+      [14, 5.5],
+    ],
+    [
+      [54, -14],
+      [46, -16],
+      [38, -14],
+      [30, -10],
+    ],
+  ],
+};
+wo.ambient.sporewood.strings = {
+  count: { high: 4, medium: 3, low: 0 },
+  order: [0, 1, 0, 1],
+  speed: [0.1, 0.16],
+  off: 1,
+  gutter: 3,
+  sink: 3.5,
+  wait: [4, 9],
+  keep: 4,
+  len: 0.9,
+  color: 0xe0c896,
+  lines: [
+    [
+      [-2, 7.5],
+      [-10, 6.5],
+      [-18, 8.5],
+      [-26, 9.5],
+    ],
+    [
+      [-30, -4],
+      [-38, -10],
+      [-44, -18],
+      [-48, -26],
+    ],
+  ],
 };
 // ---- Sporewood's spore drift, Drift Float, seedfall, Seed Pouch and Capseeds (sporewood-plan.md step 3) -----------
 // The drift itself (bs.sporewood.geometry.drift), its tags (bs.sporewood.drift) and the Capseed's column are with
@@ -62614,7 +62756,7 @@ var kI = (e, t) =>
   0.55 * Math.sin(e * 0.083 + 1.7) * Math.cos(t * 0.097 + 0.4) +
   0.3 * Math.sin((e - t) * 0.051 + 2.9) +
   0.15 * Math.cos(e * 0.21 - t * 0.17);
-function Ff(e, t, n) {
+function Ff(e, t, n, under = !1) {
   let o = vi(e, t, n);
   if (o >= 0) return -Math.min(2.5, o * 0.6);
   let a = -o,
@@ -62624,9 +62766,204 @@ function Ff(e, t, n) {
     i = Math.max(0, a - s.w),
     c = Math.max(0, a - 30),
     d = l + i * (0.1 + 0.03 * s.h) + c * 0.16 + kI(t, n) * Math.min(1.4, i * 0.12);
+  // (Sporewood to its target pictures) its banks in terraces, when the arena has asked for them (gwTerraceGround)
+  e.gwTerr && (d = gwTerraceGround(e, t, n, a, s, d, under));
   if (!(s.isl > 0)) return d;
   let f = l + 0.25 * kI(t * 2, n * 2) * Math.min(1, a / 2) * Math.min(1, s.h);
   return d + (f - d) * s.isl;
+}
+// (Sporewood to its target pictures) Sporewood's banks as the designer's pictures have them: terraces of moss on brown
+// earth, stepped back from the water in blocks. The main shore is cut into blocks `len` m long; each block steps back
+// three times (its steps' backs `d` m from the water, wandering a little along the shore, and its steps' tops `h` m up,
+// in its own heights by the block's own seed), so the arena's blocks (gwTerraceBlocks) and the ground the plants, caps
+// and props stand on agree. Past the last step the old ground rises on in broad steps. Islands, and the spots in
+// `keep` (the Greenhouse's door, the dock, the seep), keep the old ground, blended in over 3 m. `under` is for the
+// ground's own mesh: each step lies `under` m further back there, and at its lowest neighbour's height, so the blocks
+// cover the ground's slopes between its points.
+function gwTerraceSteps(T, i) {
+  let r = (k) => {
+      let v = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453;
+      return v - Math.floor(v);
+    },
+    out = [],
+    y = 0;
+  for (let k = 0; k < T.h.length; k++) out.push((y += T.h[k] + T.hj[k] * Math.floor(r(k + 1) * 3) * 0.5));
+  return out;
+}
+function gwTerraceDepth(T, s, k) {
+  return T.d[k] + T.dj[k] * Math.sin(s * 0.23 + k * 1.7) * Math.cos(s * 0.071 + k * 2.3);
+}
+function gwTerraceGround(e, x, z, a, sh, d, under) {
+  let T = e.gwTerr,
+    u = TI(e, x, z);
+  if (u < 0) return d;
+  let keep = 1;
+  for (let k of T.keep) {
+    let q = Math.hypot(x - k.x, z - k.z) - k.r;
+    q < 3 && (keep = Math.min(keep, Math.max(0, q / 3)));
+  }
+  if (!(keep > 0)) return d;
+  let s = Pu(e, u),
+    i = Math.floor(s / T.len),
+    H = gwTerraceSteps(T, i),
+    A = gwTerraceSteps(T, i - 1),
+    B = gwTerraceSteps(T, i + 1),
+    low = H.map((h, k) => Math.min(h, A[k], B[k]));
+  // (the ground past the blocks lies at the lowest of the three blocks' last step, so a plant there stands on it)
+  under && (H = low);
+  let aa = a - (under ? T.under : 0),
+    n = T.d.length,
+    D2 = gwTerraceDepth(T, s, n - 1),
+    y = aa < 0 ? 0 : null;
+  for (let k = 0; y == null && k < n; k++) aa < gwTerraceDepth(T, s, k) && (y = H[k]);
+  if (y == null) {
+    // the old ground's rise past the last step, in broad steps
+    let old = (q) => {
+        let r = Math.min(1, q / sh.w),
+          j = Math.max(0, q - sh.w);
+        return (
+          sh.h * (1 - (1 - r) * (1 - r)) +
+          j * (0.1 + 0.03 * sh.h) +
+          Math.max(0, q - 30) * 0.16 +
+          kI(x, z) * Math.min(1.4, j * 0.12)
+        );
+      },
+      v = Math.max(0, old(aa) - old(D2)) / T.step,
+      k = Math.floor(v),
+      f = v - k;
+    y = low[n - 1] + T.step * (k + (f > 0.8 ? (f - 0.8) / 0.2 : 0));
+  }
+  return d + (y - d) * keep;
+}
+// The terraces' blocks (gwTerraceGround): along the main shore, each block's steps back from the water, each step a
+// block of brown earth with a top of moss and a lip of moss over its front edge (three steps, on every setting). Their
+// corners are shared with the next block's, so the bank has no gaps; a step whose back would fall in the water (a
+// narrow point of land) is left out, with the steps behind it. The ground's own mesh takes them (its material, with no
+// rim light to pale their flat tops), so they are no draw call of their own. Returns their points, normals, colours,
+// moss (1 on the tops) and triangles, and their count.
+function gwTerraceBlocks(e, { moss, low = !1, rng, k = 1 }) {
+  let T = e.gwTerr,
+    n = Math.floor(e.len / T.len),
+    pos = [],
+    nor = [],
+    col = [],
+    mo = [],
+    idx = [],
+    earth = ko(Xo(0x5a412c), k),
+    earthD = ko(Xo(0x2e2218), k),
+    earthL = ko(Xo(0x6a4c30), k),
+    lip = Jn(moss[0], ko(Xo(0x26301a), k), 0.4),
+    steps = T.d.length,
+    p0 = { x: 0, z: 0, nx: 0, nz: 0, h: 0, shelf: 0 },
+    p1 = { x: 0, z: 0, nx: 0, nz: 0, h: 0, shelf: 0 },
+    count = 0,
+    // a quad a b c d (each [x, y, z]) facing N, its corners' colours; wound to face N
+    quad = (a, b, c, d, N, ca, cb, cc, cd, m = 0) => {
+      let v = pos.length / 3,
+        ux = b[0] - a[0],
+        uy = b[1] - a[1],
+        uz = b[2] - a[2],
+        wx = c[0] - a[0],
+        wy = c[1] - a[1],
+        wz = c[2] - a[2],
+        flip = (uy * wz - uz * wy) * N[0] + (uz * wx - ux * wz) * N[1] + (ux * wy - uy * wx) * N[2] < 0;
+      for (let [p, q] of [
+        [a, ca],
+        [b, cb],
+        [c, cc],
+        [d, cd],
+      ])
+        pos.push(p[0], p[1], p[2]), nor.push(N[0], N[1], N[2]), col.push(q[0], q[1], q[2]), mo.push(m);
+      flip ? idx.push(v, v + 2, v + 1, v, v + 3, v + 2) : idx.push(v, v + 1, v + 2, v, v + 2, v + 3);
+    };
+  for (let i = 0; i < n; i++) {
+    let s0 = i * T.len,
+      s1 = i + 1 < n ? (i + 1) * T.len : e.len;
+    Mc(e, s0, p0), Mc(e, s1, p1);
+    let cx = (p0.x + p1.x) / 2,
+      cz = (p0.z + p1.z) / 2;
+    if (T.keep.some((k) => Math.hypot(cx - k.x, cz - k.z) < k.r + 1)) continue;
+    let H = gwTerraceSteps(T, i),
+      tx = p1.x - p0.x,
+      tz = p1.z - p0.z,
+      tl = Math.hypot(tx, tz) || 1,
+      nx = (p0.nx + p1.nx) / 2,
+      nz = (p0.nz + p1.nz) / 2,
+      nl = Math.hypot(nx, nz) || 1,
+      front = [-nx / nl, 0, -nz / nl],
+      at = (p, d, y) => [p.x + p.nx * d, y, p.z + p.nz * d],
+      shade = 0.9 + 0.2 * rng(),
+      top = Jn(moss[0], moss[1], 0.25 + 0.5 * rng());
+    for (let k = 0; k < steps; k++) {
+      let fa = k ? gwTerraceDepth(T, s0, k - 1) : -0.3,
+        fb = k ? gwTerraceDepth(T, s1, k - 1) : -0.3,
+        ba = gwTerraceDepth(T, s0, k) + 0.05,
+        bb = gwTerraceDepth(T, s1, k) + 0.05,
+        A = at(p0, ba, 0),
+        B = at(p1, bb, 0);
+      // a narrow point of land: this step's back would lie in the water, or close to another shore
+      if (vi(e, A[0], A[2]) > -ba * 0.6 || vi(e, B[0], B[2]) > -bb * 0.6) break;
+      let y = H[k],
+        y0 = k ? H[k - 1] - 0.05 : -0.9,
+        yl = y - 0.34,
+        c = (q) => ko(q, shade),
+        tc = ko(top, 0.92 + 0.16 * rng());
+      // the top, a little out over the front edge (its moss lip)
+      quad(
+        at(p0, fa - 0.2, y),
+        at(p1, fb - 0.2, y),
+        at(p1, bb, y),
+        at(p0, ba, y),
+        [0, 1, 0],
+        tc,
+        tc,
+        tc,
+        tc,
+        1,
+      );
+      // the front: the moss lip, then the earth down to the step below (or under the water)
+      quad(
+        at(p0, fa - 0.2, y),
+        at(p1, fb - 0.2, y),
+        at(p1, fb - 0.2, yl),
+        at(p0, fa - 0.2, yl),
+        front,
+        lip,
+        lip,
+        lip,
+        lip,
+      );
+      quad(
+        at(p0, fa, yl),
+        at(p1, fb, yl),
+        at(p1, fb, y0),
+        at(p0, fa, y0),
+        front,
+        c(earthL),
+        c(earthL),
+        c(earthD),
+        c(earthD),
+      );
+      // the two ends, from under the water up (a lower neighbour shows them)
+      for (let [p, d0, d1, sx] of [
+        [p0, fa, ba, -1],
+        [p1, fb, bb, 1],
+      ])
+        quad(
+          at(p, d0, y),
+          at(p, d1, y),
+          at(p, d1, -0.9),
+          at(p, d0, -0.9),
+          [(sx * tx) / tl, 0, (sx * tz) / tl],
+          c(earth),
+          c(earth),
+          c(earthD),
+          c(earthD),
+        );
+      count++;
+    }
+  }
+  return count ? { pos, nor, col, moss: mo, idx, count } : null;
 }
 function Mc(e, t, n = { x: 0, z: 0, nx: 0, nz: 0, h: 0, shelf: 0 }) {
   let o = e.shore,
@@ -65902,7 +66239,39 @@ function E1(e) {
     },
   };
 }
-function QI(e) {
+// (Sporewood's water, the designer's "the water looks terrible", 28 November 2026) Where a crack's shaft meets Sporewood's water
+// its pool lay a pale ringed wash: its rings (eighteen to its radius, so 4 to 7 m apart) swept the water in big pale arcs, its
+// pale cream laid a milky haze over the foot of the fishing camera's frame, and the swell's crests, standing above it, cut it
+// into hard-edged polygons. Here it is the shaft's own warm light broken by the canopy into soft flecks, never rings, a little
+// weaker, gone within a few metres of the eye and lying above the crests. Mossmere's pools are as they were.
+var GW_SPORE_POOL = {
+  y: 0.24,
+  vertex: `
+      attribute vec4 aC; attribute float aPhase; uniform float uTime;
+      varying vec2 vUv; varying float vPh; varying float vDist;
+      void main(){
+        vUv = uv; vPh = aPhase;
+        vec3 c = aC.xyz + vec3(sin(uTime * 0.21 + aPhase), 0.0, cos(uTime * 0.17 + aPhase * 1.3)) * 1.4;
+        vec3 p = c + vec3(position.x, 0.0, position.z) * aC.w * 2.0;
+        vDist = distance(p, cameraPosition);
+        gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+      }`,
+  fragment: `
+      uniform vec3 uColor; uniform float uIntensity, uTime, uAir;
+      varying vec2 vUv; varying float vPh; varying float vDist;
+      float spH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float spN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(spH(i), spH(i + vec2(1.0, 0.0)), f.x), mix(spH(i + vec2(0.0, 1.0)), spH(i + vec2(1.0, 1.0)), f.x), f.y); }
+      void main(){
+        vec2 q = vUv - 0.5;
+        float d = length(q) * 2.0;
+        float a = pow(max(0.0, 1.0 - d), 2.2);
+        float fl = spN(q * 9.0 + vec2(vPh * 3.1, uTime * 0.05)) * 0.6 + spN(q * 23.0 - vec2(uTime * 0.07, vPh)) * 0.4;
+        a *= (0.3 + 0.7 * smoothstep(0.38, 0.72, fl)) * smoothstep(5.0, 16.0, vDist);
+        gl_FragColor = vec4(uColor * vec3(1.0, 0.88, 0.58), a * uIntensity * uAir * 0.2);
+      }`,
+};
+function QI(e, spore = !1) {
   let t = new lo();
   t.setAttribute("position", new eo([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)),
     t.setIndex([0, 1, 2, 0, 2, 3]);
@@ -65975,13 +66344,17 @@ function QI(e) {
     u.setAttribute("position", h.attributes.position),
     u.setAttribute("uv", h.attributes.uv);
   let m = new Float32Array(o * 4);
-  e.forEach((w, y) => m.set([w.bottom.x, 0.06, w.bottom.z, w.wBottom * 1.6], y * 4)),
+  e.forEach((w, y) =>
+    m.set([w.bottom.x, spore ? GW_SPORE_POOL.y : 0.06, w.bottom.z, w.wBottom * 1.6], y * 4),
+  ),
     u.setAttribute("aC", new Va(m, 4)),
     u.setAttribute("aPhase", new Va(l, 1)),
     (u.instanceCount = o);
   let g = new Wo({
       uniforms: { ...c, uAir: Vd.pools },
-      vertexShader: `
+      vertexShader: spore
+        ? GW_SPORE_POOL.vertex
+        : `
       attribute vec4 aC; attribute float aPhase; uniform float uTime;
       varying vec2 vUv; varying float vPh;
       void main(){
@@ -65990,7 +66363,9 @@ function QI(e) {
         vec3 p = c + vec3(position.x, 0.0, position.z) * aC.w * 2.0;
         gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
       }`,
-      fragmentShader: `
+      fragmentShader: spore
+        ? GW_SPORE_POOL.fragment
+        : `
       uniform vec3 uColor; uniform float uIntensity, uTime, uAir;
       varying vec2 vUv; varying float vPh;
       void main(){
@@ -66690,7 +67065,12 @@ function f9(e) {
   if (!t || !n || e.render.isStub) return null;
   let o = t.boats,
     a = Math.max(kE(e.data, "high"), kE(e.data, "medium")),
-    s = xoe(e, t.sporewood?.flakes, n);
+    s = xoe(e, t.sporewood?.flakes, n),
+    // (the art round) Sporewood's seed husks and fallen gill-strings, drifting as its flakes do
+    gwDebris = [
+      xoe(e, t.sporewood?.husks, n, { name: "seedHusks", geo: sporeHuskGeo, seed: 4813903 }),
+      xoe(e, t.sporewood?.strings, n, { name: "gillStrings", geo: sporeStringGeo, seed: 9188214 }),
+    ].filter(Boolean);
   if (!o || !(a > 0)) return s;
   let r = jc(11577284),
     l = s9(e.data, r, a),
@@ -66750,6 +67130,7 @@ totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.72, 0.46) * vGlow * 0.85
     };
   function x(M = 0.016, { show: A = !1 } = {}) {
     s && s.update(M, { show: A });
+    for (let gwD of gwDebris) gwD.update(M, { show: A || e.data?.LOOP?.sporeArt === !1 });
     let S = e.render?.quality || "high",
       P = e.flow,
       B = S !== "low" && Ud(e.data, T()) && (P === "playing" || P === "home") && !e.cinematic && !A;
@@ -66801,6 +67182,8 @@ totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.72, 0.46) * vGlow * 0.85
     state: () => ({
       on: g.on,
       lit: +g.lit.toFixed(2),
+      // (the art round) Sporewood's husks and gill-strings, by kind
+      debris: Object.fromEntries(gwDebris.map((gwD) => [gwD.name, gwD.state()])),
       boats: l.boats.map((M) => ({
         line: M.line,
         mode: M.mode,
@@ -66818,8 +67201,10 @@ totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.72, 0.46) * vGlow * 0.85
         }
       })(),
     }),
-    calls: () => (g.on ? 2 : 0) + (s ? s.calls() : 0),
+    calls: () => (g.on ? 2 : 0) + (s ? s.calls() : 0) + gwDebris.reduce((gwN, gwD) => gwN + gwD.calls(), 0),
     flakes: () => (s ? s.state() : null),
+    // (the art round) the husks' and gill-strings' drift, by kind
+    debris: () => Object.fromEntries(gwDebris.map((gwD) => [gwD.name, gwD.state()])),
     dispose() {
       n.remove(f),
         n.remove(u.points),
@@ -66828,22 +67213,20 @@ totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.72, 0.46) * vGlow * 0.85
         u.geo.dispose(),
         u.mat.dispose(),
         s?.dispose();
+      for (let gwD of gwDebris) gwD.dispose();
     },
   };
 }
-function xoe(e, t, n) {
+// (the art round: the same drifter carries Sporewood's other debris, each kind with its own name, shape and seed)
+function xoe(e, t, n, { name: gwName = "gillFlakes", geo: gwGeo = boe, seed: gwSeed = 15836389 } = {}) {
   let o = t ? Math.max(os(t.count?.high, 0), os(t.count?.medium, 0)) | 0 : 0;
   if (!(o > 0)) return null;
-  let a = jc(15836389),
+  let a = jc(gwSeed),
     s = s9(e.data, a, o, t),
-    r = boe(t),
+    r = gwGeo(t),
     l = sa({ color: 16777215, vertexColors: !0, rim: 0, rimColor: 15259848, steps: 3, side: ca, gloss: 0 }),
     i = new Xi(r, l, o);
-  (i.name = "gillFlakes"),
-    (i.frustumCulled = !1),
-    (i.visible = !1),
-    Ws(i, { cast: !1, reflect: !1 }),
-    n.add(i);
+  (i.name = gwName), (i.frustumCulled = !1), (i.visible = !1), Ws(i, { cast: !1, reflect: !1 }), n.add(i);
   let c = { on: !1 },
     d = new He(),
     f = new Lo(),
@@ -66896,6 +67279,7 @@ function xoe(e, t, n) {
     (i.count = M), (i.instanceMatrix.needsUpdate = !0);
   }
   return {
+    name: gwName,
     update: y,
     state: () => ({
       on: c.on,
@@ -66913,6 +67297,871 @@ function xoe(e, t, n) {
     },
   };
 }
+// ---- (the art round) Sporewood's own wildlife, in the place of Mossmere's heron and birds (wo.wildlife.sporewood): the
+// capcrest, a long-legged wading bird of the old gardens that stalks the shallows along the shore, step by slow step,
+// stabbing now and then, with a little cap of a crest; and spore-gliders, small soft creatures that rest on the cap tops and
+// glide from cap to cap, most at dusk and after dark, when their bodies glow a little. The capcrest lifts and flies off
+// down the shore when the raft comes within `flee` metres, and roosts at night on a stretch of shore far from the dock;
+// a glider leaves its cap for a farther one when the raft passes within `flee` metres of it. Drawn on medium and best in
+// Sporewood only, one draw call each while on screen; on low they are never drawn (nothing is made until a quality above
+// low first needs them).
+function sporeWaderParts() {
+  const plum = 0x56404c,
+    plumDark = 0x3a2c36,
+    moss = 0x6e7838,
+    mossDeep = 0x3a4628,
+    cream = 0xd8ccb0,
+    bone = 0xd2c4a0,
+    knee = 0x8a6e66,
+    bill = 0x7a5230,
+    cap = 0xd89a52,
+    capHi = 0xf0c27a,
+    gill = 0xece0bc,
+    ink = 0x1c1c22;
+  function make(pose) {
+    const { pieces, oval, stroke, feather } = mossmereBirdParts();
+    const flying = pose === "fly" || pose === "flyUp",
+      sleep = pose === "sleep",
+      stab = pose === "stab",
+      step = pose === "step";
+    const y = flying ? 0 : 0.8;
+    // the body: plum, its back a mantle of moss, a cream breast, a short dark tail fan
+    oval(plum, [0, y, 0], [0.12, 0.115, 0.24], [flying ? 0 : -0.25, 0, 0], 12);
+    oval(moss, [0, y + 0.05, -0.03], [0.1, 0.07, 0.2], [flying ? 0 : -0.28, 0, 0], 10);
+    oval(cream, [0, y - 0.02, 0.1], [0.095, 0.1, 0.12]);
+    for (let i = -1; i <= 1; i++)
+      feather(
+        plumDark,
+        [i * 0.03, y + 0.02, -0.17],
+        [i * 0.07, y - 0.03 + (flying ? 0.02 : 0), -0.33],
+        0.035,
+        0.012,
+        [0, 1, 0],
+      );
+    for (const side of [-1, 1]) {
+      if (flying) {
+        const lift = pose === "flyUp" ? 0.36 : -0.12;
+        oval(plum, [side * 0.17, y + lift * 0.22, 0], [0.2, 0.045, 0.13], [0, 0, side * lift * 1.1]);
+        for (let i = 0; i < 5; i++)
+          feather(
+            i > 2 ? mossDeep : i === 2 ? moss : plum,
+            [side * (0.1 + i * 0.04), y + lift * (0.12 + i * 0.07), 0.07 - i * 0.008],
+            [side * (0.32 + i * 0.07), y + lift * (0.42 + i * 0.13), -0.22 + i * 0.05],
+            0.05 - i * 0.004,
+            0.016,
+            [0, 0, 1],
+          );
+        // legs trailing behind
+        stroke(
+          bone,
+          [
+            [side * 0.04, y - 0.06, -0.1],
+            [side * 0.05, y - 0.07, -0.4],
+            [side * 0.06, y - 0.06, -0.68],
+          ],
+          0.011,
+          0.006,
+        );
+      } else {
+        oval(moss, [side * 0.08, y + 0.035, -0.04], [0.07, 0.095, 0.2], [-0.3, 0, 0]);
+        for (let i = 0; i < 4; i++)
+          feather(
+            i < 2 ? mossDeep : plumDark,
+            [side * (0.095 + i * 0.008), y + 0.08 - i * 0.025, 0.07 - i * 0.015],
+            [side * (0.07 + i * 0.012), y - 0.01 - i * 0.022, -0.27 + i * 0.015],
+            0.034,
+            0.014,
+            [0, 1, 0],
+          );
+        // long pale legs with dark knees: on a step one leg is lifted and bent forward; asleep one is tucked up
+        const x = side * 0.05,
+          lifted = (step && side > 0) || (sleep && side < 0),
+          knee0 = lifted ? [x, sleep ? 0.62 : 0.5, 0.12] : [x, 0.42, -0.04],
+          foot = lifted ? [x, sleep ? 0.6 : 0.3, sleep ? 0.02 : 0.2] : [x, 0.012, 0.02];
+        stroke(bone, [[x, y - 0.06, 0], [x, (y + knee0[1]) / 2, (knee0[2] - 0.01) / 2], knee0], 0.014, 0.01);
+        oval(knee, knee0, [0.016, 0.018, 0.016], [0, 0, 0], 6);
+        stroke(
+          bone,
+          [knee0, [x, (knee0[1] + foot[1]) / 2, (knee0[2] + foot[2]) / 2 + 0.01], foot],
+          0.01,
+          0.008,
+        );
+        if (!lifted)
+          for (const toe of [-1, 0, 1])
+            stroke(
+              bone,
+              [
+                [x, 0.012, 0.02],
+                [x + toe * 0.035, 0.008, 0.07],
+                [x + toe * 0.06, 0.006, 0.13 - 0.03 * Math.abs(toe)],
+              ],
+              0.008,
+              0.002,
+              4,
+            );
+      }
+    }
+    // the neck, a thin pale S; the head, plum with a little cap of a crest on its crown and a long, down-curved bill
+    const path = flying
+      ? [
+          [0, 0.02, 0.15],
+          [0, 0.08, 0.24],
+          [0, 0.1, 0.34],
+        ]
+      : stab
+        ? [
+            [0, y + 0.05, 0.13],
+            [0, y + 0.12, 0.25],
+            [0, y - 0.06, 0.36],
+            [0, y - 0.32, 0.44],
+          ]
+        : sleep
+          ? [
+              [0, y + 0.06, 0.12],
+              [0, y + 0.16, 0.16],
+              [0, y + 0.18, 0.07],
+            ]
+          : [
+              [0, y + 0.06, 0.13],
+              [0, y + 0.22, 0.2],
+              [0, y + 0.32, 0.13],
+              [0, y + 0.45, 0.17],
+            ];
+    stroke(bone, path, 0.04, 0.026, 14);
+    const [hx, hy, hz] = path[path.length - 1],
+      dir = sleep ? -1 : 1,
+      drop = stab ? 0.9 : flying ? 0.15 : 0.1;
+    oval(plum, [hx, hy, hz], [0.045, 0.045, 0.065], [drop * 0.5, 0, 0], 10);
+    for (const side of [-1, 1]) {
+      oval(capHi, [side * 0.033, hy + 0.01, hz + dir * 0.02], [0.011, 0.012, 0.013], [0, 0, 0], 6);
+      oval(ink, [side * 0.04, hy + 0.012, hz + dir * 0.022], [0.005, 0.006, 0.006], [0, 0, 0], 6);
+    }
+    // the crest: a short pale stem and an amber cap, its gills cream underneath
+    const cy = hy + 0.045 - (stab ? 0.02 : 0);
+    stroke(
+      gill,
+      [
+        [hx, hy + 0.02, hz - dir * 0.01],
+        [hx, cy, hz - dir * 0.03],
+      ],
+      0.008,
+      0.006,
+      3,
+    );
+    oval(gill, [hx, cy, hz - dir * 0.03], [0.04, 0.008, 0.04], [0, 0, 0], 8);
+    oval(cap, [hx, cy + 0.012, hz - dir * 0.03], [0.042, 0.022, 0.042], [0, 0, 0], 8);
+    oval(capHi, [hx, cy + 0.024, hz - dir * 0.032], [0.022, 0.012, 0.022], [0, 0, 0], 6);
+    stroke(
+      bill,
+      [
+        [0, hy - 0.005, hz + dir * 0.05],
+        [0, hy - 0.02 - drop * 0.08, hz + dir * 0.15],
+        [0, hy - 0.06 - drop * 0.2, hz + dir * 0.24],
+      ],
+      0.014,
+      0.002,
+      7,
+    );
+    return ml(pieces);
+  }
+  return Object.fromEntries(["stand", "step", "stab", "sleep", "fly", "flyUp"].map((p) => [p, make(p)]));
+}
+// The capcrest's day: stand, then stab or stalk to a near spot along the shallows; fly off when the raft is too near
+// (to a spot `far` metres or more from it); at night, roost at the roost spot farthest from the raft.
+function sporeWaderStep(
+  W,
+  C,
+  spots,
+  roosts,
+  { dt = 0.016, raft = null, night = !1, rng = Math.random } = {},
+) {
+  W.events.length = 0;
+  W.t += dt;
+  const flee = Us(C.flee, 9),
+    far = Us(C.far, 16),
+    pick = (from, list, min) => {
+      const ok = list.filter(
+        (p) =>
+          (!from || Math.hypot(p.x - from.x, p.z - from.z) >= min) && Math.hypot(p.x - W.x, p.z - W.z) < 60,
+      );
+      const use = ok.length ? ok : list;
+      return use.length ? use[(rng() * use.length) | 0] : null;
+    },
+    fly = (to, toRoost = !1) => {
+      if (!to) return;
+      const d = Math.hypot(to.x - W.x, to.z - W.z);
+      W.from = { x: W.x, z: W.z };
+      W.to = to;
+      W.mode = "fly";
+      W.t = 0;
+      // (a long way is flown faster: never more than nine seconds in the air)
+      W.dur = Math.min(9, Math.max(2.4, d / Us(C.flySpeed, 4.5)));
+      W.toRoost = toRoost;
+      W.yaw = Math.atan2(to.x - W.x, to.z - W.z);
+    },
+    near = raft ? Math.hypot(raft.x - W.x, raft.z - W.z) : 1 / 0;
+  if (W.mode === "fly") {
+    const k = Math.min(1, W.t / W.dur),
+      e = k * k * (3 - 2 * k);
+    W.x = W.from.x + (W.to.x - W.from.x) * e;
+    W.z = W.from.z + (W.to.z - W.from.z) * e;
+    W.y = Math.sin(Math.PI * k) * Math.min(4, 1.2 + W.dur * 0.4);
+    if (k >= 1) {
+      W.mode = W.toRoost ? "roost" : "stand";
+      W.spot = W.to.i ?? W.spot;
+      W.y = 0;
+      W.idle = A1(rng, C.idle, 4);
+      Number.isFinite(W.to.yaw) && (W.yaw = W.to.yaw);
+      W.events.push("land");
+    }
+    return W;
+  }
+  if (night) {
+    if (W.mode !== "roost") {
+      const r = roosts
+        .slice()
+        .sort((a, b) =>
+          raft ? Math.hypot(b.x - raft.x, b.z - raft.z) - Math.hypot(a.x - raft.x, a.z - raft.z) : 0,
+        )[0];
+      r && (fly(r, !0), W.events.push("leave"));
+    } else if (near < flee * 0.8) {
+      const r = roosts.find((p) => Math.hypot(p.x - W.x, p.z - W.z) > 2);
+      r && (fly(r, !0), W.lifts++, W.events.push("lift"));
+    }
+    return W;
+  }
+  if (W.mode === "roost") return fly(pick(raft, spots, far)), W.events.push("wake"), W;
+  if (near < flee) return fly(pick(raft, spots, far)), W.lifts++, W.events.push("lift"), W;
+  if (W.mode === "stalk") {
+    const dx = W.goal.x - W.x,
+      dz = W.goal.z - W.z,
+      d = Math.hypot(dx, dz),
+      v = W.speed * (0.55 + 0.45 * Math.abs(Math.sin(W.stepPh * Math.PI)));
+    W.stepPh += dt * Us(C.stepRate, 1.6);
+    if (d < 0.05) (W.mode = "stand"), (W.spot = W.goal.i), (W.idle = A1(rng, C.idle, 4));
+    else {
+      const m = Math.min(d, v * dt);
+      (W.x += (dx / d) * m), (W.z += (dz / d) * m);
+      const want = Math.atan2(dx, dz);
+      W.yaw += Math.atan2(Math.sin(want - W.yaw), Math.cos(want - W.yaw)) * Math.min(1, dt * 3);
+    }
+    return W;
+  }
+  if (W.mode === "stab") {
+    (W.st += dt) >= 0.6 && ((W.mode = "stand"), (W.st = 0));
+    return W;
+  }
+  if ((W.idle -= dt) > 0) return W;
+  W.idle = A1(rng, C.idle, 4);
+  if (rng() < Us(C.stabP, 0.35)) return (W.mode = "stab"), (W.st = 0), W.stabs++, W.events.push("stab"), W;
+  // a few slow steps along the shallows, to the next spot or the one after, either way
+  const i = Us(W.spot, 0),
+    j = i + (rng() < 0.5 ? -1 : 1) * (rng() < 0.6 ? 1 : 2),
+    goal = spots[Math.max(0, Math.min(spots.length - 1, j))];
+  if (goal && goal !== spots[i] && Math.hypot(goal.x - W.x, goal.z - W.z) < 6)
+    (W.mode = "stalk"),
+      (W.goal = goal),
+      (W.speed = A1(rng, C.stalk, 0.2)),
+      (W.stepPh = 0),
+      W.events.push("stalk");
+  return W;
+}
+// Spore-gliders: each rests on a cap top (a perch), then glides to another within `reach` metres, dipping on the way;
+// a glider whose perch the raft passes within `flee` metres of leaves for the farthest perch in reach of it.
+function sporeGliderStep(G, C, perches, { dt = 0.016, raft = null, night = 0, rng = Math.random } = {}) {
+  G.events.length = 0;
+  G.t += dt;
+  const flee = Us(C.flee, 7),
+    reach = Us(C.reach, 26),
+    go = (avoidRaft) => {
+      const here = perches[G.perch],
+        cand = perches
+          .map((p, i) => ({ p, i }))
+          .filter(({ p, i }) => i !== G.perch && Math.hypot(p.x - here.x, p.z - here.z) < reach && !p.taken);
+      if (!cand.length) return !1;
+      let to = cand[(rng() * cand.length) | 0];
+      if (avoidRaft && raft)
+        to = cand.sort(
+          (a, b) => Math.hypot(b.p.x - raft.x, b.p.z - raft.z) - Math.hypot(a.p.x - raft.x, a.p.z - raft.z),
+        )[0];
+      here.taken = !1;
+      to.p.taken = !0;
+      G.from = { x: G.x, y: G.y, z: G.z };
+      G.to = to.p;
+      G.perch = to.i;
+      G.mode = "glide";
+      G.t = 0;
+      const d = Math.hypot(to.p.x - G.x, to.p.z - G.z);
+      G.dur = Math.max(2, d / Us(C.speed, 2.6));
+      G.dip = A1(rng, C.dip, 2);
+      G.yaw = Math.atan2(to.p.x - G.x, to.p.z - G.z);
+      return !0;
+    };
+  if (G.mode === "glide") {
+    const k = Math.min(1, G.t / G.dur),
+      e = k * k * (3 - 2 * k);
+    G.x = G.from.x + (G.to.x - G.from.x) * e;
+    G.z = G.from.z + (G.to.z - G.from.z) * e;
+    G.y = G.from.y + (G.to.y - G.from.y) * e - Math.sin(Math.PI * k) * G.dip;
+    G.y = Math.max(1, G.y);
+    G.spread = Math.min(1, G.spread + dt * 3);
+    G.flap += dt * (k < 0.15 || k > 0.85 ? 9 : 2.5);
+    k >= 1 &&
+      ((G.mode = "rest"), (G.rest = A1(rng, night > 0.5 ? C.restNight : C.rest, 8)), G.events.push("land"));
+    return G;
+  }
+  G.spread = Math.max(0, G.spread - dt * 2);
+  const at = perches[G.perch];
+  (G.x = at.x), (G.y = at.y), (G.z = at.z);
+  G.yaw += Math.sin(G.t * 0.3 + G.ph) * dt * 0.2;
+  if (raft && Math.hypot(raft.x - G.x, raft.z - G.z) < flee)
+    return go(!0) && (G.flees++, G.events.push("flee")), G;
+  (G.rest -= dt * (night > 0.5 || night < 0 ? 1 : 0.5)) <= 0 && go(!1) && G.events.push("glide");
+  return G;
+}
+function sporeGliderGeo(C) {
+  // one glider about `span` metres wing to wing: a round soft body, a membrane each side (aPart 1, folded by the pose),
+  // dark eyes and a tuft of a tail; the body's pale belly glows a little after dark (aGlow)
+  const span = Us(C.span, 0.62),
+    body = Xo(C.body ?? 0xc89a62),
+    belly = Xo(C.belly ?? 0xf0d8a0),
+    wing = Xo(C.wing ?? 0x8a6a48),
+    vein = Xo(C.vein ?? 0x5a4434),
+    parts = [],
+    tag = (g, part, glow = 0) => {
+      const n = g.attributes.position.count;
+      g.setAttribute("aPart", new eo(new Float32Array(n).fill(part), 1));
+      g.setAttribute("aGlow", new eo(new Float32Array(n).fill(glow), 1));
+      parts.push(g);
+    };
+  {
+    const g = new Ao(0.07, 7, 5);
+    g.scale(1, 0.62, 1.35);
+    tag(Gn(g, { colorFn: (x, y) => (y < -0.01 ? belly : body) }), 0, 0);
+    const b = new Ao(0.05, 6, 3, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
+    b.scale(1, 0.4, 1.2), b.translate(0, -0.012, 0.01);
+    tag(Gn(b, { color: belly }), 0, 1);
+  }
+  for (const side of [-1, 1]) {
+    // the membrane: a fan from wrist to ankle, cut in a soft scallop at its edge
+    const pos = [
+        0,
+        0,
+        0.06,
+        side * span * 0.5,
+        0.01,
+        0.02,
+        side * span * 0.42,
+        0.005,
+        -0.08,
+        side * span * 0.22,
+        0,
+        -0.1,
+        0,
+        0,
+        -0.07,
+      ],
+      col = [...vein, ...wing, ...wing, ...wing, ...vein],
+      idx = side > 0 ? [0, 1, 2, 0, 2, 3, 0, 3, 4] : [0, 2, 1, 0, 3, 2, 0, 4, 3];
+    const g = new lo();
+    g.setAttribute("position", new eo(pos, 3)),
+      g.setAttribute("color", new eo(col, 3)),
+      g.setIndex(idx),
+      g.computeVertexNormals();
+    const back = g.clone();
+    back.setIndex(idx.slice().reverse()), back.computeVertexNormals();
+    tag(g, 1), tag(back, 1);
+  }
+  for (const side of [-1, 1])
+    tag(Gn(new Ao(0.012, 5, 3), { matrix: co(side * 0.03, 0.02, 0.08), color: Xo(0x1c1c22) }), 0, 0);
+  tag(
+    Gn(new ii(0.018, 0.08, 4), { matrix: co(0, 0.005, -0.12, -Math.PI / 2 - 0.2, 0, 0), color: body }),
+    0,
+    0,
+  );
+  return ml(parts.map((g) => (g.index ? g.toNonIndexed() : g)));
+}
+var sporeGliderVert = `
+attribute float aPart; attribute float aGlow; attribute vec2 iPose; uniform float uGlow; varying float vGwGlow;
+`,
+  sporeGliderBegin = `
+vGwGlow = aGlow * uGlow;
+if (aPart > 0.5) {   // the membrane: folded to the body at rest (spread 0), out and flapping a little in a glide
+  float sp = iPose.x, s = sign(transformed.x);
+  transformed.x *= mix(0.18, 1.0, sp);
+  transformed.y += abs(transformed.x) * (sin(iPose.y) * 0.35 * sp + (1.0 - sp) * 0.5);
+}
+`;
+function sporeWildlife(e) {
+  if (e?.data?.LOOP_ENABLED !== !0) return null;
+  const scene = e.render?.scene;
+  if (!scene || e.render.isStub) return null;
+  const W = vE(e.data)?.sporewood || null,
+    CW = W?.wader || null,
+    CG = W?.gliders || null;
+  if (!CW && !CG) return null;
+  const zone = (e.data.ZONES || []).find((z) => z.id === "sporewood");
+  if (!zone) return null;
+  let L = null,
+    spots = [],
+    roosts = [],
+    wader = null,
+    perches = [],
+    gliders = null;
+  const rngW = jc(7316031),
+    rngG = jc(2718281),
+    tmp = { x: 0, z: 0, nx: 0, nz: 0, h: 0, shelf: 0 },
+    zoneId = () => {
+      try {
+        return e.world?.getZone?.()?.id ?? e.state?.run?.zone ?? null;
+      } catch {
+        return null;
+      }
+    },
+    phase = () => {
+      try {
+        return e.survival?.getPhaseInfo?.() || null;
+      } catch {
+        return null;
+      }
+    };
+  // the shallows the capcrest stalks: points 1.4 m out from the main shore every 2.5 m, in order along it, clear of the
+  // raft's glides in, the dock and the Greenhouse's glass; its two roosts are the spots nearest its config's anchors
+  function layout() {
+    L = x1(zone);
+    const out = L.outline;
+    if (!out) return;
+    const av = Ag(L, e.data, "sporewood"),
+      keep = { circles: av.circles.filter((c) => !String(c.kind).startsWith("place:")), segs: av.segs },
+      gh = gwGreenhouseObstacles(e.data.loopPlace?.("drowned_greenhouse")?.greenhouse),
+      dock = (L.docks || [])[0];
+    for (let s = 0; s < out.len; s += 2.5) {
+      Mc(out, s, tmp);
+      const x = tmp.x - tmp.nx * 1.4,
+        z = tmp.z - tmp.nz * 1.4,
+        d = vi(out, x, z);
+      if (d < 0.7 || d > 2.4 || T1(keep, x, z) < 2.5) continue;
+      if (dock && Math.hypot(x - dock.x, z - dock.z) < 14) continue;
+      if (gh.some((o) => Math.hypot(x - o.x, z - o.z) < o.r + 3)) continue;
+      // (wx, wz: out toward open water; yaw: facing along the shore)
+      spots.push({
+        x,
+        z,
+        i: spots.length,
+        wx: -tmp.nx,
+        wz: -tmp.nz,
+        yaw: Math.atan2(tmp.nx, tmp.nz) + Math.PI / 2,
+      });
+    }
+    for (const r of (CW && CW.roosts) || []) {
+      let best = null;
+      for (const p of spots)
+        (!best || Math.hypot(p.x - r.x, p.z - r.z) < Math.hypot(best.x - r.x, best.z - r.z)) && (best = p);
+      best && roosts.push({ ...best, yaw: Number.isFinite(r.yaw) ? r.yaw : best.yaw });
+    }
+  }
+  function makeWader() {
+    const g = sporeWaderParts(),
+      m = sa({ color: 16777215, vertexColors: !0, rim: 0.35, rimColor: 13947122, steps: 3 }),
+      mesh = new An(g.stand, m);
+    g.fly.morphAttributes.position = [g.flyUp.attributes.position];
+    g.fly.morphAttributes.normal = [g.flyUp.attributes.normal];
+    g.fly.computeBoundingSphere();
+    (mesh.name = "sporeWader"),
+      (mesh.visible = !1),
+      Ws(mesh, { cast: !1, reflect: !1 }),
+      mesh.scale.setScalar(Us(CW.scale, 1.3));
+    scene.add(mesh);
+    const start = spots[(rngW() * spots.length) | 0] || { x: 0, z: 0, i: 0, yaw: 0 };
+    return {
+      g,
+      m,
+      mesh,
+      W: {
+        mode: "stand",
+        x: start.x,
+        z: start.z,
+        y: 0,
+        yaw: start.yaw,
+        spot: start.i,
+        t: 0,
+        idle: 2,
+        st: 0,
+        stepPh: 0,
+        speed: 0.2,
+        lifts: 0,
+        stabs: 0,
+        events: [],
+      },
+    };
+  }
+  function makeGliders() {
+    const n = Math.max(Us(CG.count?.high, 0), Us(CG.count?.medium, 0)) | 0,
+      art = e.world?.debugInfo?.()?.lush?.art?.perches || [];
+    perches = art.map((p) => ({ x: p.x, y: p.y, z: p.z, r: p.r, taken: !1 }));
+    if (!(n > 0) || perches.length < 2) return null;
+    const geo = sporeGliderGeo(CG);
+    geo.setAttribute("iPose", new Va(new Float32Array(n * 2), 2));
+    const m = sa({ color: 16777215, vertexColors: !0, rim: 0.3, rimColor: 15259848, steps: 3, side: ca }),
+      u = { uGlow: { value: 0 } },
+      before = m.onBeforeCompile;
+    (m.onBeforeCompile = (sh, r) => {
+      before(sh, r),
+        Object.assign(sh.uniforms, u),
+        (sh.vertexShader = sh.vertexShader
+          .replace("#include <common>", `#include <common>${sporeGliderVert}`)
+          .replace("#include <begin_vertex>", `#include <begin_vertex>${sporeGliderBegin}`)),
+        (sh.fragmentShader = sh.fragmentShader
+          .replace("#include <common>", "#include <common>\nvarying float vGwGlow;")
+          .replace(
+            "#include <emissivemap_fragment>",
+            "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.85, 0.55) * vGwGlow;",
+          ));
+    }),
+      (m.customProgramCacheKey = () => "gwToonSurf:sporeGlider");
+    const mesh = new Xi(geo, m, n);
+    (mesh.name = "sporeGliders"),
+      (mesh.frustumCulled = !1),
+      (mesh.visible = !1),
+      Ws(mesh, { cast: !1, reflect: !1 });
+    scene.add(mesh);
+    const list = [];
+    for (let i = 0; i < n; i++) {
+      const free = perches.map((p, j) => j).filter((j) => !perches[j].taken),
+        j = free[(rngG() * free.length) | 0] ?? 0,
+        p = perches[j];
+      p.taken = !0;
+      list.push({
+        mode: "rest",
+        perch: j,
+        x: p.x,
+        y: p.y,
+        z: p.z,
+        yaw: rngG() * Math.PI * 2,
+        t: 0,
+        ph: rngG() * 9,
+        rest: 2 + rngG() * 10,
+        spread: 0,
+        flap: 0,
+        flees: 0,
+        events: [],
+      });
+    }
+    return { geo, m, u, mesh, list };
+  }
+  const st = { on: !1, quality: null },
+    pos = new He(),
+    q = new ea(),
+    eu = new Ai(),
+    sc = new He(),
+    mtx = new Lo();
+  function update(dt = 0.016, { show = !1 } = {}) {
+    const quality = e.render?.quality || "high",
+      on =
+        quality !== "low" &&
+        zoneId() === "sporewood" &&
+        e.data?.LOOP?.sporeArt !== !1 &&
+        (e.flow === "playing" || e.flow === "home") &&
+        !e.cinematic &&
+        !show;
+    st.on = on;
+    wader && (wader.mesh.visible = !1);
+    gliders && (gliders.mesh.visible = !1);
+    if (!on) return;
+    if (!L) layout();
+    CW && !wader && spots.length && (wader = makeWader());
+    CG && !gliders && (gliders = makeGliders());
+    const step = Math.min(0.1, Math.max(0, Us(dt, 0))),
+      ph = phase(),
+      p = ph?.phase || e.state?.run?.phase || "calm",
+      night = Gh(p) === "night",
+      nightK = night ? 1 : p === "dusk" ? Math.min(1, 0.3 + Us(ph?.k, 0) * 0.7) : 0,
+      raft = e.player?.position ? { x: e.player.position.x, z: e.player.position.z } : null,
+      hAt = (x, z) => {
+        try {
+          return e.water && !e.water.isStub ? Us(e.water.getHeight?.(x, z), 0) : 0;
+        } catch {
+          return 0;
+        }
+      };
+    if (wader && Us(CW.count?.[quality], 1) > 0) {
+      const w = sporeWaderStep(wader.W, CW, spots, roosts, { dt: step, raft, night, rng: rngW });
+      const flying = w.mode === "fly",
+        geo = flying
+          ? wader.g.fly
+          : w.mode === "stab"
+            ? wader.g.stab
+            : w.mode === "roost"
+              ? wader.g.sleep
+              : w.mode === "stalk" && Math.sin(w.stepPh * Math.PI) > 0
+                ? wader.g.step
+                : wader.g.stand;
+      wader.mesh.geometry !== geo && ((wader.mesh.geometry = geo), flying && wader.mesh.updateMorphTargets());
+      flying && (wader.mesh.morphTargetInfluences[0] = 0.5 + 0.5 * Math.sin(w.t * 8));
+      wader.mesh.position.set(w.x, (flying ? 0.4 : -0.14) + w.y + hAt(w.x, w.z) * 0.3, w.z);
+      wader.mesh.rotation.y = w.yaw;
+      wader.mesh.visible = !0;
+    }
+    if (gliders) {
+      const n = Math.min(gliders.list.length, Us(CG.count?.[quality], 0) | 0),
+        pose = gliders.geo.attributes.iPose;
+      for (let i = 0; i < n; i++) {
+        const G = sporeGliderStep(gliders.list[i], CG, perches, { dt: step, raft, night: nightK, rng: rngG });
+        eu.set(
+          G.mode === "glide" ? -0.12 + Math.sin(G.t * 0.9 + G.ph) * 0.15 : 0,
+          G.yaw,
+          G.mode === "glide" ? Math.sin(G.t * 0.7 + G.ph) * 0.25 : 0,
+          "YXZ",
+        ),
+          q.setFromEuler(eu),
+          sc.setScalar(1);
+        gliders.mesh.setMatrixAt(i, mtx.compose(pos.set(G.x, G.y + 0.04, G.z), q, sc));
+        pose.setXY(i, G.spread, G.flap);
+      }
+      (gliders.mesh.count = n), (gliders.mesh.instanceMatrix.needsUpdate = !0), (pose.needsUpdate = !0);
+      gliders.u.uGlow.value = 0.15 + 0.85 * nightK;
+      gliders.mesh.visible = n > 0;
+    }
+  }
+  // (the scenery pictures: put a creature in view and say where to look; tools/scenery-shots.mjs `wild`)
+  function stage(kind, raft) {
+    if (!L) layout();
+    CW && !wader && spots.length && (wader = makeWader());
+    CG && !gliders && (gliders = makeGliders());
+    if (kind === "wader" && wader && spots.length) {
+      const target = { x: -40, z: 33 },
+        s = spots
+          .slice()
+          .sort(
+            (a, b) => Math.hypot(a.x - target.x, a.z - target.z) - Math.hypot(b.x - target.x, b.z - target.z),
+          )[0],
+        W = wader.W;
+      Object.assign(W, { mode: "stand", x: s.x, z: s.z, y: 0, spot: s.i, yaw: s.yaw, idle: 1.5 });
+      return {
+        x: s.x,
+        y: 0.75,
+        z: s.z,
+        r: 1,
+        side: [s.wx * 0.85 - s.wz * 0.5, s.wz * 0.85 + s.wx * 0.5],
+        elev: 9,
+        dist: 4.6,
+      };
+    }
+    if (kind === "gliders" && gliders && perches.length > 1) {
+      // the first glider set off from a cap to another 6 to 14 m off, framed close at its glide's middle from a spot
+      // whose view of it no cap crosses (a cap's dome, or the dark under it with its stem and hanging gills): the glides
+      // over the most open water first, seen from ahead and above, where its spread membranes show whole (side on they
+      // are edge on), then turned further round
+      const out = L?.outline,
+        wet = (x, z) => (out ? vi(out, x, z) : 1),
+        capped = (x, y, z) =>
+          perches.some((p) => y < p.y + 0.3 && Math.hypot(x - p.x, z - p.z) < Us(p.r, 1) * 1.05 + 0.3),
+        clear = (a, b) => {
+          // (from the camera to just short of the glider)
+          for (let k = 0; k <= 24; k++) {
+            const t = (k / 24) * 0.92;
+            if (capped(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t))
+              return !1;
+          }
+          return !0;
+        },
+        pairs = [];
+      perches.forEach((a, i) =>
+        perches.forEach((b, j) => {
+          const d = Math.hypot(a.x - b.x, a.z - b.z);
+          i !== j &&
+            d >= 6 &&
+            d <= 14 &&
+            Math.max(Us(a.r, 1), Us(b.r, 1)) < 3.5 &&
+            pairs.push({ i, j, d, w: wet((a.x + b.x) / 2, (a.z + b.z) / 2) });
+        }),
+      );
+      let pick = null,
+        view = null;
+      for (const P of pairs.sort((a, b) => b.w - a.w)) {
+        const A = perches[P.i],
+          B = perches[P.j],
+          mx = (A.x + B.x) / 2,
+          my = (A.y + B.y) / 2 - 1.6,
+          mz = (A.z + B.z) / 2,
+          ux = (B.x - A.x) / P.d,
+          uz = (B.z - A.z) / P.d,
+          wside = wet(mx - uz * 7, mz + ux * 7) >= wet(mx + uz * 7, mz - ux * 7) ? 1 : -1;
+        if (capped(mx, my, mz)) continue;
+        // (turn: the camera's bearing from the glider, from straight ahead of it toward the water's side)
+        for (const turn of [0, 35, -35, 70, -70, 180, 145, -145])
+          for (const elev of [28, 20, 38])
+            for (const dist of [3, 3.8]) {
+              if (view) break;
+              const c = Math.cos((turn * Math.PI) / 180),
+                sn = Math.sin((turn * Math.PI) / 180) * wside,
+                sx = ux * c - uz * sn,
+                sz = uz * c + ux * sn,
+                h = dist * Math.cos((elev * Math.PI) / 180),
+                cam = [mx + sx * h, my + dist * Math.sin((elev * Math.PI) / 180), mz + sz * h];
+              clear(cam, [mx, my, mz]) && (view = { side: [sx, sz], elev, dist });
+            }
+        if (view) {
+          pick = P;
+          break;
+        }
+      }
+      // (no clear view anywhere: the glide over the most open water, side on from the water's side)
+      pick = pick || pairs[0];
+      if (!pick) return null;
+      const G = gliders.list[0],
+        from = perches[pick.i],
+        to = perches[pick.j];
+      perches[G.perch].taken = !1;
+      to.taken = !0;
+      Object.assign(G, {
+        mode: "glide",
+        t: 0,
+        perch: pick.j,
+        from: { ...from },
+        to,
+        dip: 1.6,
+        spread: 1,
+        x: from.x,
+        y: from.y,
+        z: from.z,
+      });
+      // (halfway along already, and slowed right down: a picture lets the scene settle for a few seconds first, and in
+      // those the glider moves on by about 3% of its glide)
+      G.dur = 120;
+      G.t = G.dur * 0.5;
+      G.yaw = Math.atan2(to.x - from.x, to.z - from.z);
+      const mx = (from.x + to.x) / 2,
+        mz = (from.z + to.z) / 2,
+        ux = (to.x - from.x) / pick.d,
+        uz = (to.z - from.z) / pick.d,
+        sgn = wet(mx - uz * 7, mz + ux * 7) >= wet(mx + uz * 7, mz - ux * 7) ? 1 : -1;
+      return {
+        x: mx,
+        y: (from.y + to.y) / 2 - 1.6,
+        z: mz,
+        r: 1,
+        ...(view || { side: [-uz * sgn, ux * sgn], elev: 18, dist: 5 }),
+      };
+    }
+    if (kind === "husks" || kind === "strings") {
+      // a husk or gill-string drifting in the open, framed close and low over the water
+      const d = e.debug?.ambient?.()?.debris || {},
+        all = ((kind === "husks" ? d.seedHusks : d.gillStrings)?.flakes || []).filter(
+          (f) => f.mode === "drift",
+        );
+      if (!all.length) return null;
+      const f = all[0];
+      return {
+        x: f.x,
+        y: 0.05,
+        z: f.z,
+        r: 0.5,
+        side: [0.5, 0.86],
+        elev: 32,
+        dist: kind === "husks" ? 2 : 2.8,
+      };
+    }
+    return null;
+  }
+  return {
+    update,
+    stage,
+    state: () => ({
+      on: st.on,
+      spots: spots.length,
+      roosts: roosts.length,
+      wader: wader
+        ? {
+            mode: wader.W.mode,
+            x: +wader.W.x.toFixed(2),
+            z: +wader.W.z.toFixed(2),
+            lifts: wader.W.lifts,
+            stabs: wader.W.stabs,
+            shown: wader.mesh.visible,
+          }
+        : null,
+      perches: perches.length,
+      gliders: gliders
+        ? gliders.list.map((G) => ({
+            mode: G.mode,
+            perch: G.perch,
+            x: +G.x.toFixed(2),
+            y: +G.y.toFixed(2),
+            z: +G.z.toFixed(2),
+            flees: G.flees,
+          }))
+        : null,
+      glidersShown: gliders ? gliders.mesh.visible : !1,
+    }),
+    calls: () => (st.on ? (wader?.mesh.visible ? 1 : 0) + (gliders?.mesh.visible ? 1 : 0) : 0),
+    dispose() {
+      if (wader) {
+        scene.remove(wader.mesh);
+        for (const g of Object.values(wader.g)) g.dispose();
+        wader.m.dispose();
+      }
+      gliders && (scene.remove(gliders.mesh), gliders.geo.dispose(), gliders.m.dispose());
+      (wader = null), (gliders = null);
+    },
+  };
+}
+// (the art round) Sporewood's own drifting debris, beside its fallen gill flakes (wo.ambient.sporewood): the husks of the
+// seedfall's pods, split open and riding like little hulls, and fallen gill-strings, pale ribbons curled on the water.
+// Each kind drifts down its own lines as the flakes do, edging out of the raft's way, on medium and best only.
+function sporeHuskGeo(C) {
+  // half a seed pod's shell, hollow side up: the pod's brown outside, its pale flesh inside and at the split
+  const len = Us(C.len, 0.32),
+    out = Xo(C.color ?? 0xb08850),
+    dark = ko(out, 0.62),
+    flesh = Xo(C.flesh ?? 0xe8d2a0),
+    shell = new Ao(1, 8, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
+  // (shallow, and riding high, so its pale inside shows above the water)
+  shell.scale(len * 0.3, len * 0.2, len * 0.5);
+  const outer = Gn(shell, {
+    colorFn: (x, y, z) =>
+      Jn(dark, out, Xd((y + len * 0.3) / (len * 0.3)) * 0.8 + 0.2 * Math.abs(Math.sin(z * 40))),
+  });
+  outer.translate(0, len * 0.19, 0);
+  const inner = new Ao(0.92, 8, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
+  inner.scale(len * 0.3, len * 0.18, len * 0.5), inner.translate(0, len * 0.2, 0);
+  const ix = inner.index.array;
+  for (let k = 0; k < ix.length; k += 3) {
+    const b = ix[k + 1];
+    (ix[k + 1] = ix[k + 2]), (ix[k + 2] = b);
+  }
+  inner.deleteAttribute("normal");
+  const innerC = Gn(inner, {
+    colorFn: (x, y) => Jn(ko(flesh, 0.7), flesh, Xd((y - len * 0.02) / (len * 0.15))),
+  });
+  const g = ml([outer, innerC]);
+  g.deleteAttribute("uv");
+  return g;
+}
+function sporeStringGeo(C) {
+  // a fallen gill-string: a thin pale ribbon in a lazy curl, lying flat
+  const len = Us(C.len, 1),
+    col = Xo(C.color ?? 0xe0c896),
+    tip = ko(col, 0.72),
+    pos = [],
+    cols = [],
+    idx = [];
+  for (let j = 0; j <= 9; j++) {
+    const t = j / 9,
+      x = (t - 0.5) * len,
+      z = 0.16 * len * Math.sin(t * 5.4) * (0.4 + t * 0.6),
+      w = 0.03 * (1 - t * 0.5) * (len / 0.9),
+      c = Jn(col, tip, t);
+    pos.push(x, 0.012, z - w, x, 0.016, z + w), cols.push(...c, ...c);
+    j < 9 && idx.push(2 * j, 2 * j + 2, 2 * j + 1, 2 * j + 1, 2 * j + 2, 2 * j + 3);
+  }
+  const g = new lo();
+  g.setAttribute("position", new eo(pos, 3)),
+    g.setAttribute("color", new eo(cols, 3)),
+    g.setIndex(idx),
+    g.computeVertexNormals();
+  return g;
+}
 // ---- Sporewood's spore drift on the water (sporewood-plan.md "The drift is drawn ... at every quality setting") ------
 // What the player reads: the evening's drift (sporeDriftOf) as a band of pale streaks and speckles flowing from the
 // Mother's Cup to its eddy, with spores drifting just above it; a slow swirl on the evening's eddy (the other three
@@ -66926,8 +68175,12 @@ var DRIFT_FX = {
   // the band: its colour by day and its glow at night, and how strong it reads by hour (day, dusk, night)
   pale: 0xe6dcb0,
   glow: 0xc9dc9a,
-  // (the third round: by day and at dusk the band read too faintly against the water's own pale rings on low)
-  alpha: [0.85, 0.7, 0.5],
+  // (the third round: by day and at dusk the band read too faintly against the water's own pale rings on low; the designer's
+  // "the water looks terrible", 28 November 2026: those rings are gone, so by day and at dusk it is quieter again, a faint
+  // current, and it fades out within a few metres of the eye)
+  alpha: [0.8, 0.74, 0.62],
+  // (Sporewood to its target pictures) the golden pods and flecks riding in the ribbon
+  ribbonPod: 0xd8a83c,
   // the spores' and pods' glow by hour, and the Cap's glow points under its gills
   moteLit: [0.32, 0.5, 0.95],
   pod: 0xc9a15e,
@@ -66970,6 +68223,7 @@ function sporeDriftFx(e) {
       uNight: { value: 0 },
       uCol: { value: new Vt(DRIFT_FX.pale) },
       uGlow: { value: new Vt(DRIFT_FX.glow) },
+      uPod: { value: new Vt(DRIFT_FX.ribbonPod) },
       uFogD: { value: 0.02 },
     },
     bandMat = new Wo({
@@ -66981,36 +68235,35 @@ function sporeDriftFx(e) {
         vUv = aUv;
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         float z = -mv.z;
-        vFog = exp(-uFogD * uFogD * z * z * 0.45);
+        vFog = exp(-uFogD * uFogD * z * z * 0.45) * smoothstep(3.0, 9.0, z);
         gl_Position = projectionMatrix * mv;
       }`,
       fragmentShader: `
       uniform float uTime, uLen, uPace, uAlpha, uNight;
-      uniform vec3 uCol, uGlow;
+      uniform vec3 uCol, uGlow, uPod;
       varying vec2 vUv;
       varying float vFog;
       float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       void main(){
         float c = vUv.y;
         float s = vUv.x - uTime * uPace;
-        float edge = 1.0 - smoothstep(0.2, 1.0, abs(c));
         float ends = smoothstep(0.0, 4.0, vUv.x) * (1.0 - smoothstep(uLen - 3.0, uLen, vUv.x));
-        // (thin broken streaks that wander across the band, and a faint body only between them, so it reads as a
-        // current, not a painted strip)
-        float lanes = 0.0;
-        for (int k = 0; k < 4; k++) {
-          float fk = float(k);
-          float off = (fk - 1.5) * 0.36 + 0.16 * sin(s * 0.21 + fk * 2.3);
-          float line = 1.0 - smoothstep(0.025, 0.08, abs(c - off));
-          float brk = smoothstep(0.38, 0.8, 0.5 + 0.5 * sin(s * (0.7 + 0.13 * fk) + fk * 1.9 + sin(s * 0.27 + fk) * 2.0));
-          lanes += line * brk;
-        }
-        vec2 g = vec2(s * 3.0, c * 7.0);
-        vec2 f = fract(g) - 0.5;
-        float sp = step(0.88, h21(floor(g))) * (1.0 - smoothstep(0.05, 0.16, length(f)));
-        float a = edge * ends * (0.08 + 0.6 * min(lanes, 1.0) + 0.4 * sp) * uAlpha * vFog;
+        // (Sporewood to its target pictures) a soft glowing ribbon, as the designer's picture has it: brightest along a
+        // slowly wandering core and fading to its edges, with soft streaks along it, and golden pods and flecks riding
+        // in it (it was thin broken streaks, which read as pale smears)
+        float core = c - 0.3 * sin(s * 0.17 + 1.3);
+        float body = pow(1.0 - smoothstep(0.0, 1.0, abs(c)), 1.5) * (0.5 + 0.5 * (1.0 - smoothstep(0.0, 0.8, abs(core))));
+        float flow = 0.72 + 0.28 * sin(s * 0.9 + c * 3.0 + sin(s * 0.31) * 2.0);
+        float streak = 0.5 + 0.5 * sin(c * 10.0 + sin(s * 0.4) * 1.6);
+        vec2 g = vec2(s * 2.4, c * 4.0);
+        vec2 cell = floor(g);
+        vec2 f = fract(g) - 0.5 + (vec2(h21(cell + 3.1), h21(cell + 7.7)) - 0.5) * 0.45;
+        float pod = step(0.5, h21(cell)) * (1.0 - smoothstep(0.07, 0.17, length(f * vec2(1.0, 1.7))));
+        pod *= 1.0 - smoothstep(0.65, 0.95, abs(c));
+        float a = ends * (body * flow * (0.6 + 0.25 * streak) + pod * 0.95) * uAlpha * vFog;
         if (a < 0.004) discard;
-        gl_FragColor = vec4(mix(uCol, uGlow, uNight) * (1.0 + 0.12 * uNight), a);
+        vec3 col = mix(mix(uCol, uGlow, uNight), uPod * (1.0 + 0.5 * uNight), pod);
+        gl_FragColor = vec4(col * (1.0 + 0.12 * uNight), a);
       }`,
       transparent: !0,
       depthWrite: !1,
@@ -67238,6 +68491,7 @@ function sporeDriftFx(e) {
         (0.55 + 0.45 * pulse);
     }
     st.seedfall = Math.round(glow * 100) / 100;
+    gwSporeFx.seedfall = st.seedfall;
     let cap = seeds?.cap;
     for (let k = 0; k < nCap; k++) {
       let idx = nMotes + nPods + k,
@@ -74902,6 +76156,7 @@ function NO(
     caps: l = [],
     extra: i = [],
     rafts: c = [],
+    art: gwArt = !0,
   } = {},
 ) {
   let d = e?.outline,
@@ -74910,7 +76165,10 @@ function NO(
   let u = Dr(((e.artSeed | 0) ^ 61706) >>> 0),
     h = t.flora || {},
     m = Il(t.tiers?.[n], n === "low" ? 0.4 : n === "medium" ? 0.7 : 1),
-    g = (x) => Math.round(Il(h[x]) * m),
+    // (Sporewood to its target pictures) with its art, the plants the designer's pictures have: no round-crowned trees or
+    // crowns, fewer bushes, more ferns (`targetFlora`, a share of each count)
+    gwShare = gwArt ? t.targetFlora || {} : {},
+    g = (x) => Math.round(Il(h[x]) * m * (gwShare[x] ?? 1)),
     p = [];
   for (let x of a)
     if (Array.isArray(x))
@@ -75004,7 +76262,7 @@ function NO(
   }
   {
     let x = g("ferns"),
-      M = Math.max(1, Math.round(x * 0.06));
+      M = Math.max(1, Math.round((x / (gwShare.ferns ?? 1)) * 0.06));
     for (let S = 0, P = 0; S < M * 300 && P < M; S++) {
       let B = jh(d, u, !0),
         j = u.range(2.5, 7),
@@ -75301,6 +76559,8 @@ function NO(
     let x = Dr(((e.artSeed | 0) ^ 90731) >>> 0),
       M = [];
     for (let A of t.lilyRafts || []) {
+      // (the art round: the other places' smaller rafts are left out on low, `low: 0`)
+      if ((n === "low" || !gwArt) && A.low === 0) continue;
       let keep = { circles: w.circles.filter((P) => P.kind !== `place:${A.place}`), segs: w.segs },
         y = (P, B) => T1(keep, P, B) >= 1.3,
         S = [];
@@ -75311,7 +76571,7 @@ function NO(
           Z = A.z + Math.sin(B) * j * 0.85;
         vi(d, z, Z) < 1.2 ||
           !y(z, Z) ||
-          S.some((D) => Math.hypot(D.x - z, D.z - Z) < 2.6) ||
+          S.some((D) => Math.hypot(D.x - z, D.z - Z) < Il(A.gap, 2.6)) ||
           S.push({ x: z, z: Z });
       }
       let P = Math.round(Il(A.n, 40) * (n === "low" ? 0.6 : 1));
@@ -75344,8 +76604,12 @@ function NO(
       for (let B of S) {
         let j = M.filter((z) => Math.hypot(z.x - B.x, z.z - B.z) < 1.4);
         if (!j.length || x() < 0.25) continue;
-        let z = j[(x() * j.length) | 0];
-        f.flowers.push({ x: z.x, y: 0.06, z: z.z, s: x.range(1, 1.35), c: f.flowers.length % 2 });
+        // (Sporewood to its target pictures) a few flowers to a raft, as the designer's pictures have them
+        for (let q = 0, nq = gwArt ? 1 + ((x() * 3) | 0) : 1; q < nq && q < j.length; q++) {
+          let z = j[(x() * j.length) | 0];
+          f.flowers.some((fl) => Math.hypot(fl.x - z.x, fl.z - z.z) < 0.3) ||
+            f.flowers.push({ x: z.x, y: 0.06, z: z.z, s: x.range(1, 1.35), c: f.flowers.length % 2 });
+        }
       }
     }
     (f.counts.flowers = f.flowers.length), (f.counts.lilyRafts = M.length);
@@ -75423,6 +76687,112 @@ function NO(
     }
     f.counts.shoreBeds = A.length;
   }
+  // ---- (the art round, after Mossmere's reed areas) margin beds at each of the five places, on medium and best: spore reeds
+  // and a reed or two in the shallows, low sedge at the front edge, spore scum, fallen gill-strings and small pads on the
+  // water between, and on the bank behind a cap cluster with inkcaps, puffballs, moss and ferns. Each bed stands on a
+  // stretch of the place's own shore (an island's too: the Mother's Foot at the Cup), keeps clear of the raft's glides in,
+  // the mooring camera and the cap trees, and leans on its own seed, so the rest of the plan is as it was. Medium has 0.6
+  // of the beds and fewer plants in each.
+  if (n !== "low" && gwArt && Array.isArray(t.margins)) {
+    let x = Dr(((e.artSeed | 0) ^ 271828) >>> 0),
+      mid = n === "medium",
+      counts = {};
+    for (let M of t.margins) {
+      let keep = { circles: w.circles.filter((P) => !String(P.kind).startsWith("place:")), segs: w.segs },
+        ok = (P, B, j = 1.3) => T1(keep, P, B) >= j,
+        cand = [];
+      for (let P of d.curves || [])
+        for (let B = 0; B < P.n; B++) {
+          let j = P.x[B],
+            Z = P.z[B];
+          Math.hypot(j - M.x, Z - M.z) < Il(M.R, 10) && cand.push({ x: j, z: Z });
+        }
+      let A = [],
+        want = Math.round(Il(M.beds, 6) * (mid ? 0.6 : 1)),
+        gap = Il(M.gap, 3.2);
+      for (let P = 0; P < want * 30 && A.length < want && cand.length; P++) {
+        let B = cand[(x() * cand.length) | 0];
+        A.some((j) => Math.hypot(j.x - B.x, j.z - B.z) < gap) ||
+          !v(B.x, B.z, 1.5) ||
+          !b(B.x, B.z, 0.8) ||
+          A.push(B);
+      }
+      let put = (P, B, j, Z, D) => {
+          // an item `P` (kind) at shore spot B, `j` metres along it and `Z` metres in from the waterline (negative: out on
+          // the water), if it falls on its side of the waterline
+          ld(d, B.x, B.z, Lg);
+          let be = jf(d, { x: B.x - Lg.z * j, z: B.z + Lg.x * j }, Z),
+            Se = Z < 0;
+          if (Se ? be.s < 0.12 || be.s > 2.8 || !ok(be.x, be.z) : be.s > -0.15 || be.s < -3) return null;
+          if (!Se && (!v(be.x, be.z, 1) || !b(be.x, be.z, 0.4))) return null;
+          let ye = E({
+            k: P,
+            x: be.x,
+            y: Se
+              ? P === "sporeReed" || P === "reed" || P === "sedge"
+                ? -0.08
+                : 0.025 + 0.004 * x()
+              : qf(d, be.x, be.z) - 0.04,
+            z: be.z,
+            ry: x() * Vs,
+            s: 1,
+            sy: 1,
+            lean: 0,
+            la: 0,
+            v: x.range(-1, 1),
+            ...D,
+          });
+          return (counts[P] = (counts[P] || 0) + 1), ye;
+        },
+        r = (P, B) => x.range(P, B);
+      for (let P of A) {
+        // the heart: spore reeds in the shallows, with a plain reed or two among them
+        for (let B = 0, j = mid ? 2 + ((x() * 2) | 0) : 3 + ((x() * 3) | 0); B < j; B++)
+          put("sporeReed", P, r(-1.4, 1.4), -r(0.3, 1.5), {
+            s: r(0.75, 1.15),
+            sy: r(0.8, 1.15),
+            lean: r(0, 0.14),
+            la: x() * Vs,
+          });
+        for (let B = 0, j = mid ? (x() < 0.5 ? 1 : 0) : 1 + ((x() * 2) | 0); B < j; B++)
+          put("reed", P, r(-1.6, 1.6), -r(0.4, 1.6), {
+            s: r(0.7, 1),
+            sy: r(0.7, 1),
+            lean: r(0, 0.12),
+            la: x() * Vs,
+          });
+        // the front edge: low sedge
+        for (let B = 0, j = mid ? 1 : 1 + ((x() * 2) | 0); B < j; B++)
+          put("sedge", P, r(-2, 2), -r(1.3, 2.3), {
+            s: r(0.5, 0.8),
+            sy: r(0.45, 0.7),
+            lean: r(0, 0.15),
+            la: x() * Vs,
+          });
+        // the water between: spore scum, a fallen gill-string, small pads
+        for (let B = 0, j = mid ? 1 : 1 + ((x() * 2) | 0); B < j; B++)
+          put("scum", P, r(-2, 2), -r(0.3, 2), { s: r(0.8, 1.5) });
+        x() < (mid ? 0.35 : 0.6) && put("gillFloat", P, r(-1.5, 1.5), -r(0.6, 2.2), { s: r(0.7, 1.1) });
+        for (let B = 0, j = x() < (mid ? 0.4 : 0.7) ? 1 + ((x() * 2) | 0) : 0; B < j; B++)
+          put("pad", P, r(-1.8, 1.8), -r(0.5, 2.2), { y: 0.03, s: r(0.22, 0.38) });
+        // the bank behind: a cap cluster, then inkcaps, puffballs, moss and a fern
+        put(x() < 0.65 ? "capCluster" : "paleCluster", P, r(-1, 1), r(0.3, 1.1), {
+          s: r(0.85, 1.4),
+          sy: r(0.9, 1.15),
+        });
+        x() < (mid ? 0.3 : 0.55) &&
+          put("inkcap", P, r(-1.6, 1.6), r(0.4, 1.4), { s: r(0.85, 1.25), lean: r(0, 0.12), la: x() * Vs });
+        x() < (mid ? 0.25 : 0.45) && put("puffball", P, r(-1.6, 1.6), r(0.3, 1.5), { s: r(0.8, 1.3) });
+        x() < (mid ? 0.4 : 0.7) &&
+          put("cushion", P, r(-1.4, 1.4), r(0.1, 0.8), { s: r(0.45, 0.75), sy: r(0.5, 0.75) });
+        !mid &&
+          x() < 0.5 &&
+          put("fernUp", P, r(-1.8, 1.8), r(0.5, 1.6), { s: r(0.6, 0.95), sy: r(0.8, 1.1) });
+      }
+      counts[`beds:${M.place}`] = A.length;
+    }
+    f.counts.margins = counts;
+  }
   return f;
 }
 function Yf() {
@@ -75460,6 +76830,53 @@ var nc = (e) => {
   let t = Math.sin(e * 12.9898 + 78.233) * 43758.5453;
   return t - Math.floor(t);
 };
+// (Sporewood's own lily pad, the designer's "the lily rafts read as pale, flat, washed-out cut-outs", 28 November 2026; as
+// Mossmere's pads got theirs, gwLilyPadGeo) The plain fan was a flat pale disc: the toon rim light (the lake's pale "far"
+// colour, laid on any face seen at a grazing angle, as the fishing camera always sees a pad) and the flora's "light through
+// the leaf" (a pad lies on the water: no light comes through it) were added over its whole face. Its vertices now carry
+// GW_PAD_LEAF, which the flora's material reads as "no rim, no light through". Here a notched leaf in the lake's own tones:
+// a dark bronze-olive heart with faint gold veins, an olive body, its edge cupped up into an ochre-gold rim that catches the
+// light (browned here and there), wavering round its edge, and a plum lip at the water (its underside). 56 triangles where
+// the fan had 8, at the same 1 m radius (each pad's item scales it); each pad leans bronze or green by its own variation (HO).
+var GW_PAD_LEAF = -1;
+function gwSporePad(o) {
+  let M = Yf(),
+    N = 8,
+    a0 = 0.35,
+    span = Vs - 0.7,
+    // (Sporewood to its target pictures) a green pad, as the designer's pictures have it: green to the rim, a paler vein
+    // and a little brown at the edge (it was bronze with a gold rim)
+    heart = o(0x3a6a22),
+    leaf = o(0x5a9230),
+    vein = o(0x78aa40),
+    rim = o(0x6e9e34),
+    brown = o(0x5a5220),
+    under = o(0x2a3a16),
+    c0 = nr(M, 0, 0.012, 0, 0, 1, 0, heart, 0, 0, GW_PAD_LEAF),
+    // (radius, height, how far its normal leans in, its colour by the vertex round the edge)
+    rings = [
+      [0.42, 0.016, 0.05, (j) => (j % 2 ? vein : Jn(heart, leaf, 0.6))],
+      [0.86, 0.024, 0.2, (j) => Jn(leaf, rim, 0.12 + 0.14 * nc(j + 3))],
+      [1, 0.05, 0.6, (j) => (nc(j * 3 + 1) > 0.62 ? brown : rim)],
+      [1.02, -0.014, -0.5, () => under],
+    ],
+    R = rings.map(([r, h, lean, cf], k) => {
+      let out = [];
+      for (let j = 0; j <= N; j++) {
+        let a = a0 + (span * j) / N,
+          wob = k ? 1 + 0.07 * Math.sin(j * 2.7 + 0.8) + 0.03 * Math.sin(j * 5.3) : 1,
+          ca = Math.cos(a),
+          sa = Math.sin(a);
+        out.push(nr(M, ca * r * wob, h, sa * r * wob, -ca * lean, 1, -sa * lean, cf(j), 0, 0, GW_PAD_LEAF));
+      }
+      return out;
+    });
+  for (let j = 0; j < N; j++) tc(M, c0, R[0][j + 1], R[0][j]);
+  for (let k = 0; k + 1 < R.length; k++)
+    for (let j = 0; j < N; j++)
+      tc(M, R[k][j], R[k + 1][j + 1], R[k + 1][j]), tc(M, R[k][j], R[k][j + 1], R[k + 1][j + 1]);
+  return M;
+}
 function Pae(e, t) {
   let n = Il(e.albedo, 1.5),
     o = (x, M = n) => py(e, x, M),
@@ -75636,7 +77053,7 @@ function Pae(e, t) {
     for (let z = 0; z + 1 < A; z++) tc(M, B, j[z + 1], j[z]);
     return M;
   };
-  (y.pad = L(!1)), (y.capleaf = L(!0));
+  (y.pad = gwSporePad(o)), (y.capleaf = L(!0));
   // (Sporewood's look pass) a small capped mushroom for the shore beds: a pale stem, an amber-orange cap darker toward its rim and
   // a pale gill ring under it (about 0.38 m tall at scale 1)
   {
@@ -75651,6 +77068,201 @@ function Pae(e, t) {
         z >= 31 ? [Jn(M, w, 0.25), 0, 0, 0] : [Jn(ko(p, 0.75), w, oc((B - 0.28) / 0.1)), 0, 0, 0],
       ),
       (y.toadcap = x);
+  }
+  // ---- (the art round, Sporewood's margin plants after Mossmere's reed areas) the margin beds' own kinds, each one merged item
+  // in the flora's cells (no draw call of its own): spore reeds (blades with pale puff heads on thin stems), cap clusters (three
+  // to five small caps of a size, amber or pale), inkcaps (tall bells with an inky fringe), puffballs, spore scum floating at
+  // the stems' feet and fallen gill-strings lying on the water. Medium and best settings only (low draws none of them).
+  {
+    let M = t.bone || ko(Xo(14076590), n * 0.8),
+      cap = (x, P, B, j, Z, D, be, Se, ye, se = 0, ne = 0) => {
+        // a small cap at (P, j) of height B and cap radius Z, leaning `se` toward `ne`: stem, cap top and its gills
+        let he = co(P, 0, j, Math.sin(ne) * se, 0, -Math.cos(ne) * se),
+          X = new Xn(Z * 0.16, Z * 0.26, B, 4, 1, !0);
+        X.translate(0, B / 2, 0), X.applyMatrix4(he);
+        Kk(x, X, (_, W) => [Jn(ko(M, 0.78), M, oc(W / B)), 0.02 * oc(W / B), 0, 0]);
+        let _ = new Xn(Z * 0.18, Z, Z * 0.55, 6, 1, !1);
+        _.translate(0, B + Z * 0.12, 0), _.applyMatrix4(he);
+        // (the cone's own vertices: 14 on its side, 13 on its top, then its underside, the gills)
+        Kk(x, _, (W, C, Y, le) =>
+          le >= 27 ? [ye, 0.02, 0, 0] : [Jn(D, be, oc((C - B) / (Z * 0.5)) * Se), 0.02, 0, 0],
+        );
+      };
+    {
+      let x = Yf(),
+        P = Jn(ko(p, 0.8), Xo(5911090), 0.25);
+      [
+        [0, 0, 0.3, 0.13, 0, 0],
+        [0.12, 0.07, 0.21, 0.1, 0.18, 0.6],
+        [-0.1, 0.09, 0.17, 0.085, 0.25, 2.4],
+        [0.05, -0.13, 0.13, 0.07, 0.3, 4.4],
+        [-0.16, -0.06, 0.09, 0.05, 0.35, 3.6],
+      ].forEach(([B, j, Z, D, be, Se]) => cap(x, B, Z, j, D, P, w, 0.9, Jn(M, w, 0.3), be, Se)),
+        (y.capCluster = x);
+    }
+    {
+      let x = Yf(),
+        P = Jn(M, ko(Xo(13151360), n * 0.75), 0.35);
+      [
+        [0, 0, 0.22, 0.1, 0.05, 0],
+        [0.1, 0.05, 0.16, 0.075, 0.2, 0.9],
+        [-0.08, -0.08, 0.12, 0.06, 0.28, 3.9],
+      ].forEach(([B, j, Z, D, be, Se]) => cap(x, B, Z, j, D, ko(P, 0.85), M, 0.7, ko(P, 0.7), be, Se)),
+        (y.paleCluster = x);
+    }
+    {
+      // inkcaps: two tall pale bells, their rims gone dark and ragged
+      let x = Yf(),
+        P = Jn(M, [0.9, 0.9, 0.86], 0.3),
+        B = ko(Xo(2762300), n * 0.7);
+      for (let [j, Z, D, be] of [
+        [0, 0, 0.46, 0.08],
+        [0.11, 0.06, 0.33, 0.065],
+      ]) {
+        let Se = new Xn(0.014, 0.022, D, 4, 1, !0);
+        Se.translate(j, D / 2, Z),
+          Kk(x, Se, (ne, he) => [Jn(ko(M, 0.85), M, oc(he / D)), 0.03 * oc(he / D), 0, 0]);
+        let ye = Ar(
+          [
+            [be * 0.95, -be * 1.5],
+            [be, -be * 0.9],
+            [be * 0.82, 0],
+            [be * 0.45, be * 0.55],
+            [0.01, be * 0.7],
+          ],
+          5,
+        );
+        ye.translate(j, D, Z),
+          Kk(x, ye, (ne, he) => [Jn(B, P, oc((he - D + be * 1.5) / (be * 0.9))), 0.04, 0, 0]);
+      }
+      y.inkcap = x;
+    }
+    {
+      // puffballs: three pale squat balls, freckled darker on top
+      let x = Yf(),
+        P = Jn(M, ko(Xo(14209200), n * 0.85), 0.5),
+        B = Jn(P, ko(p, 0.7), 0.35);
+      for (let [j, Z, D] of [
+        [0, 0, 0.11],
+        [0.15, 0.06, 0.075],
+        [-0.07, 0.13, 0.06],
+      ]) {
+        let be = new Ao(D, 5, 3);
+        be.scale(1, 0.78, 1),
+          be.translate(j, D * 0.62, Z),
+          Kk(x, be, (Se, ye) => [Jn(P, B, oc((ye - D * 0.7) / (D * 0.6))), 0, 0, 0]);
+      }
+      y.puffball = x;
+    }
+    {
+      // spore reeds: a fan of narrow blades with three thin stems, each topped by a pale gold puff of spores
+      let x = Yf(),
+        P = Jn(ko(Xo(15258264), n * 0.72), ko(p, 0.9), 0.15),
+        B = Jn(m[1], m[2], 0.3);
+      for (let j = 0; j < 6; j++) {
+        let Z = nc(j + 11) * Vs,
+          D = 0.03 + 0.08 * nc(j + 5),
+          be = Math.cos(Z) * D,
+          Se = Math.sin(Z) * D,
+          ye = 1.25 * (0.7 + 0.45 * nc(j + 2)),
+          se = 0.03,
+          ne = -Math.sin(Z) * se,
+          he = Math.cos(Z) * se,
+          X = Math.cos(Z) * 0.2 * ye,
+          _ = Math.sin(Z) * 0.2 * ye,
+          W = nr(x, be - ne, 0, Se - he, Math.cos(Z), 0.3, Math.sin(Z), m[0], 0, 0, 0.6),
+          C = nr(x, be + ne, 0, Se + he, Math.cos(Z), 0.3, Math.sin(Z), m[0], 0, 0, 0.6),
+          Y = nr(
+            x,
+            be + X * 0.4 - ne * 0.6,
+            ye * 0.55,
+            Se + _ * 0.4 - he * 0.6,
+            Math.cos(Z),
+            0.3,
+            Math.sin(Z),
+            m[1],
+            0.04,
+            0.6,
+            1,
+          ),
+          le = nr(
+            x,
+            be + X * 0.4 + ne * 0.6,
+            ye * 0.55,
+            Se + _ * 0.4 + he * 0.6,
+            Math.cos(Z),
+            0.3,
+            Math.sin(Z),
+            m[1],
+            0.04,
+            0.6,
+            1,
+          ),
+          ie = nr(x, be + X, ye, Se + _, Math.cos(Z), 0.5, Math.sin(Z), B, 0.12, 1.6, 1);
+        tc(x, W, Y, C), tc(x, C, Y, le), tc(x, Y, ie, le);
+      }
+      for (let j = 0; j < 3; j++) {
+        let Z = (j / 3) * Vs + 0.4,
+          D = 0.05 + 0.04 * j,
+          be = Math.cos(Z) * D,
+          Se = Math.sin(Z) * D,
+          ye = 1.35 + 0.25 * nc(j + 21),
+          se = new Xn(0.009, 0.014, ye, 3, 1, !0);
+        se.translate(be, ye / 2, Se),
+          Kk(x, se, (he, X) => [
+            Jn(m[0], m[2], oc(X / ye)),
+            0.1 * Math.pow(oc(X / ye), 1.3),
+            1.4 * oc(X / ye),
+            1,
+          ]);
+        let ne = new Ao(0.05, 4, 2);
+        ne.scale(1, 1.7, 1),
+          ne.translate(be, ye + 0.05, Se),
+          Kk(x, ne, (he, X) => [Jn(ko(P, 0.82), P, oc((X - ye) / 0.12)), 0.12, 1.5, 0.3]);
+      }
+      y.sporeReed = x;
+    }
+    {
+      // spore scum: a loose drift of pale gold flecks floating at the stems' feet
+      let x = Yf(),
+        P = Jn(ko(Xo(15258264), n * 0.62), i, 0.35);
+      for (let j = 0; j < 9; j++) {
+        let Z = nc(j * 3.1 + 1) * Vs,
+          D = Math.sqrt(nc(j * 1.7 + 4)) * 0.45,
+          be = Math.cos(Z) * D,
+          Se = Math.sin(Z) * D,
+          ye = 0.05 + 0.05 * nc(j + 9),
+          se = nc(j + 13) * Vs,
+          ne = ko(P, 0.85 + 0.3 * nc(j + 30));
+        tc(
+          x,
+          nr(x, be + Math.cos(se) * ye, 0, Se + Math.sin(se) * ye, 0, 1, 0, ne, 0, 0, 0.5),
+          nr(x, be + Math.cos(se + 2.2) * ye, 0, Se + Math.sin(se + 2.2) * ye, 0, 1, 0, ne, 0, 0, 0.5),
+          nr(x, be + Math.cos(se + 4.1) * ye, 0, Se + Math.sin(se + 4.1) * ye, 0, 1, 0, ne, 0, 0, 0.5),
+        );
+      }
+      y.scum = x;
+    }
+    {
+      // a fallen gill-string lying on the water: a thin pale ribbon in a lazy S
+      let x = Yf(),
+        P = Jn(w, M, 0.55),
+        B = [];
+      for (let j = 0; j <= 7; j++) {
+        let Z = j / 7,
+          D = (Z - 0.5) * 1.3,
+          be = 0.12 * Math.sin(Z * 5.2),
+          Se = 0.035 * (1 - Z * 0.5),
+          ye = ko(P, 0.8 + 0.25 * Z);
+        B.push([
+          nr(x, D, 0, be - Se, 0, 1, 0, ye, 0, 0, 0.5),
+          nr(x, D, 0.004, be + Se, 0, 1, 0, ye, 0, 0, 0.5),
+        ]);
+      }
+      for (let j = 0; j < 7; j++)
+        tc(x, B[j][0], B[j + 1][0], B[j][1]), tc(x, B[j][1], B[j + 1][0], B[j + 1][1]);
+      y.gillFloat = x;
+    }
   }
   let E = (x) => {
     let M = Yf(),
@@ -75676,7 +77288,9 @@ function Pae(e, t) {
   };
   y.strand = E([a, l, Jn(r, c, 0.5)]);
   let O = t.bone || ko(Xo(14076590), n * 0.8);
-  y.gill = E([Jn(w, O, 0.45), Jn(w, O, 0.75), ko(O, 1.12)]);
+  // (Sporewood to its target pictures) the hanging gill-strings pale cream, as the Gill Harp's curtain is in the
+  // designer's picture (they were the caps' tan)
+  y.gill = E([ko(O, 0.72), ko(O, 0.9), ko(O, 1.05)]);
   let T = (
     x,
     M,
@@ -75877,6 +77491,14 @@ var LO = {
     pad: "lo",
     capleaf: "lo",
     toadcap: "lo",
+    // (the art round: Sporewood's margin kinds, in the unshadowed batch)
+    capCluster: "lo",
+    paleCluster: "lo",
+    inkcap: "lo",
+    puffball: "lo",
+    sporeReed: "lo",
+    scum: "lo",
+    gillFloat: "lo",
     tfern: "hi",
     reed: "hi",
     sedge: "hi",
@@ -75910,7 +77532,7 @@ outgoingLight += diffuseColor.rgb * gwFloraFloor;
   vec3 gwFV = normalize( vViewPosition );
   float gwBack = max( 0.0, -dot( gwFV, directionalLights[ 0 ].direction ) );
   float gwEdge = 1.0 - abs( dot( normal, gwFV ) );
-  outgoingLight += gwLeafHi * directionalLights[ 0 ].color * ( 0.3 * gwTransK * vGwLeaf ) * ( 0.25 + 0.75 * gwBack ) * ( 0.35 + 0.65 * gwEdge );
+  outgoingLight += gwLeafHi * directionalLights[ 0 ].color * ( 0.3 * gwTransK * max( vGwLeaf, 0.0 ) ) * ( 0.25 + 0.75 * gwBack ) * ( 0.35 + 0.65 * gwEdge );
 }
 #endif
 #include <opaque_fragment>`;
@@ -75942,6 +77564,12 @@ function PO(e, t, n, o) {
           "#include <common>",
           `#include <common>
 uniform vec3 gwLeafHi; uniform float gwTransK; uniform float gwFloraFloor; varying float vGwLeaf;`,
+        )
+        // (Sporewood's water) a lily pad (GW_PAD_LEAF) takes almost none of the rim light: seen at a grazing angle, as every
+        // pad is, it laid the lake's pale "far" colour over the whole leaf
+        .replace(
+          "outgoingLight += gwRimColor * gwRim * gwRimStrength * gwSide;",
+          "outgoingLight += gwRimColor * gwRim * gwRimStrength * gwSide * ( vGwLeaf < -0.5 ? 0.12 : 1.0 );",
         )
         .replace("#include <opaque_fragment>", Nae));
   };
@@ -76068,7 +77696,10 @@ function HO(e, t, { tier: n = "high", low: o = !1, K: a = {}, rimC: s = 13947122
       let J = x.elements,
         Ne = Il(ee.v) * 0.09,
         Xe = 1 + Ne,
-        lt = ee.s * Math.max(0.6, ee.sy);
+        lt = ee.s * Math.max(0.6, ee.sy),
+        // (Sporewood's water: each lily pad leans bronze or green by its own variation, so a raft is not one cut-out repeated)
+        padV = ee.k === "pad" ? Il(ee.v) : 0,
+        padK = [1 + 0.16 * padV, 1 - 0.03 * Math.abs(padV), 1 - 0.2 * padV];
       for (let Ze = 0, xe = pe.p.length / 3; Ze < xe; Ze++) {
         let N = pe.p[Ze * 3],
           _e = pe.p[Ze * 3 + 1],
@@ -76087,9 +77718,9 @@ function HO(e, t, { tier: n = "high", low: o = !1, K: a = {}, rimC: s = 13947122
         (_[dt] = wt / Me),
           (_[dt + 1] = gt / Me),
           (_[dt + 2] = Ae / Me),
-          (W[dt] = pe.c[Ze * 3] * Xe),
-          (W[dt + 1] = pe.c[Ze * 3 + 1] * (Xe + Ne * 0.4)),
-          (W[dt + 2] = pe.c[Ze * 3 + 2] * Xe),
+          (W[dt] = pe.c[Ze * 3] * Xe * padK[0]),
+          (W[dt + 1] = pe.c[Ze * 3 + 1] * (Xe + Ne * 0.4) * padK[1]),
+          (W[dt + 2] = pe.c[Ze * 3 + 2] * Xe * padK[2]),
           (C[dt] = pe.w[Ze * 3] * lt),
           (C[dt + 1] = pe.w[Ze * 3 + 1]),
           (C[dt + 2] = pe.w[Ze * 3 + 2]);
@@ -76115,28 +77746,40 @@ function HO(e, t, { tier: n = "high", low: o = !1, K: a = {}, rimC: s = 13947122
   }
   let D = null;
   if (f.flowers.length) {
+    // (Sporewood to its target pictures) a water lily as the designer's pictures have them: eight pointed petals spread
+    // low and six standing in a cup inside them, pink-white round a gold heart (it was a small six-sided cup)
     let he = (t.bloom || [15786192]).map((Ye) => Xo(Ye)),
       X = f.flowers.length,
-      _ = 7 * 3,
+      nv = 1 + 14 * 3,
+      _ = nv * 3,
       W = new Float32Array(X * _),
       C = new Float32Array(X * _),
       Y = new Float32Array(X * _),
-      le = new Uint16Array(X * 18);
+      le = new Uint16Array(X * 14 * 3),
+      gold = Xo(0xe8c050);
     f.flowers.forEach((Ye, ee) => {
       let pe = he[Ye.c % he.length],
-        J = 0.13 * Ye.s,
-        Ne = ee * 7,
-        Xe = (lt, Ze, xe, N, _e = 1) => {
+        tip = Jn(pe, [1, 1, 1], 0.45),
+        J = 0.26 * Ye.s,
+        Ne = ee * nv,
+        Xe = (lt, Ze, xe, N, c) => {
           W.set([Ze, xe, N], (Ne + lt) * 3),
             C.set([Ye.x, Ye.y, Ye.z], (Ne + lt) * 3),
-            Y.set([pe[0] * _e, pe[1] * _e, pe[2] * _e], (Ne + lt) * 3);
+            Y.set(c, (Ne + lt) * 3);
         };
-      Xe(0, Ye.x, Ye.y + 0.02, Ye.z, 0.7);
-      for (let lt = 0; lt < 6; lt++) {
-        let Ze = (lt / 6) * Vs;
-        Xe(lt + 1, Ye.x + Math.cos(Ze) * J, Ye.y + 0.09 * Ye.s, Ye.z + Math.sin(Ze) * J, 1);
-      }
-      for (let lt = 0; lt < 6; lt++) le.set([Ne, Ne + 1 + lt, Ne + 1 + ((lt + 1) % 6)], ee * 18 + lt * 3);
+      Xe(0, Ye.x, Ye.y + 0.035 * Ye.s, Ye.z, gold);
+      let v = 1,
+        k = 0,
+        petal = (a, r0, r1, w, y0, y1, c0, c1) => {
+          let at = (q, r, y, c) =>
+            Xe(q, Ye.x + Math.cos(a + r[1]) * r[0], Ye.y + y, Ye.z + Math.sin(a + r[1]) * r[0], c);
+          at(v, [r0, -w], y0, c0), at(v + 1, [r1, 0], y1, c1), at(v + 2, [r0, w], y0, c0);
+          le.set([Ne + v, Ne + v + 1, Ne + v + 2], ee * 42 + k * 3), (v += 3), k++;
+        };
+      for (let q = 0; q < 8; q++)
+        petal((q / 8) * Vs + Ye.s, J * 0.2, J, 0.42, 0.02 * Ye.s, 0.04 * Ye.s, ko(pe, 0.85), tip);
+      for (let q = 0; q < 6; q++)
+        petal((q / 6) * Vs + 0.4 + Ye.s, J * 0.12, J * 0.55, 0.5, 0.03 * Ye.s, 0.13 * Ye.s, pe, tip);
     });
     let ie = new lo();
     ie.setAttribute("position", new Kn(W, 3)),
@@ -76152,7 +77795,7 @@ function HO(e, t, { tier: n = "high", low: o = !1, K: a = {}, rimC: s = 13947122
       fog: !0,
       side: ca,
     });
-    c.push(Te), (D = new An(ie, Te)), (D.name = "flora:flowers"), l.add(D), (Z += X * 6);
+    c.push(Te), (D = new An(ie, Te)), (D.name = "flora:flowers"), l.add(D), (Z += X * 14);
   }
   let be = null;
   if (f.fireflies.length && !o) {
@@ -76333,6 +77976,8 @@ uniform float uWcRim;         // 1 once her water is found: the Bell Pool's dark
 // >>> LAKE 2, lane W2 (LAKE2 \xA73.3): a lush water's masks, baked in uDepthTex's B (the moon coins' dapple) and A (the shallows' weed film)
 uniform vec4 uLushWeed;       // the film's colour (rgb) and its strength
 uniform float uLushDapple;    // how dark the canopy's shade lays the water between the moon coins
+uniform vec3 uLushHour;       // (Sporewood's water) the hour's light on the water: green-gold by day, amber at dusk, teal at night
+uniform float uLushDay;       // (Sporewood's water) 1 by day, 0 at dusk and at night
 #endif
 #ifdef GW_GLASS
 // (Glasswater's groundwork) its clear water: x how far into it the eye sees, y the light's web on its floor, z the glass
@@ -76372,6 +78017,10 @@ float waterShadow(vec3 wp) {
   return mix(1.0, s * 0.2, inBox * uShadowP.y);
 }
 #endif
+#endif
+#if defined(GW_LUSH) && !defined(GW_REFL)
+uniform vec3 uKeyDir;         // (Sporewood's low water: its gentle glint)
+uniform vec3 uKeyCol;
 #endif
 varying vec3 vWorld;
 varying vec3 vGradH;
@@ -77206,6 +78855,55 @@ void main() {
     float sk = pow(max(dot(reflect(-uKeyDir, Ng), V), 0.0), 110.0);
     col += uKeyCol * (smoothstep(0.3, 0.75, sk) * spark * wsh * (1.0 - clamp(foam, 0.0, 1.0)) * (0.3 - 0.1 * uMood.x)) * (1.0 - 0.8 * calmW);
   }
+#ifdef GW_LUSH
+  // (Sporewood's water, the designer's "the water looks terrible", 28 November 2026: a gentle highlight) the calm above holds the
+  // glitter to a fifth; a little more of it comes back here, in the hour's light (gold by day, amber at dusk, a cool trace at
+  // night): sparse short strokes on the fine ripples' faces, never a broad sheen (a broad lobe on the swell and the living
+  // ripples lay their long fronts on the water as big bright arcs)
+  col += uKeyCol * mix(vec3(1.0), uLushHour * 1.6, 0.4) * (smoothstep(0.3, 0.75, pow(max(dot(reflect(-uKeyDir, Ng), V), 0.0), 110.0)) * spark * wsh * (1.0 - clamp(foam, 0.0, 1.0)) * (0.14 - 0.07 * uMood.x));
+#endif
+#else
+#ifdef GW_LUSH
+  // (Sporewood's low water, the designer's "the water looks terrible", 28 November 2026) The banded fresnel's steps laid big
+  // pale arcs round the camera's foot across the whole lake, the brush strokes beside them laid long pale sweeps, and in
+  // between the water was one flat olive. Here, as Mossmere's water reads after its light and water pass, in the lake's own
+  // hours (uLushHour): the water's body is deep and dark looking down into the open lake, lighter and greener over the
+  // shallows' dim mossy stone; it softly mirrors what stands over it (the bright air through the canopy, the caps' undersides
+  // as soft dark shapes where the mirrored ray meets a canopy 14 m up, the dark wall of the far shore, and along a bank or
+  // under a stem the bank's own dark green); the key light lays a gentle broken glint; and a faint current of thin broken
+  // threads lies along the lake's slow flow, never near the eye and barely there by day
+  vec3 stoneW = uShallow * vec3(0.9, 1.08, 0.7) * (0.45 + 0.6 * blot);
+  vec3 body = mix(base * 0.8, stoneW, shallow * 0.4);
+  body *= mix(1.0, 0.5, smoothstep(0.3, 0.85, ndv) * (1.0 - shallow * 0.5));
+  body = mix(body, uLushHour * dot(body, vec3(0.2126, 0.7152, 0.0722)) * 1.7, 0.15);
+  vec3 Rv = reflect(-V, N);
+  float el = max(Rv.y, 0.03);
+  vec2 capP = xz + Rv.xz * (14.0 / el);
+  float capN = wNoise(capP * 0.06 + 1.7) * 0.75 + wNoise(capP * 0.19 + 4.1) * 0.25;
+  float capK = smoothstep(0.45, 0.64, capN) * (1.0 - smoothstep(0.05, 0.25, fwidth(capN)));
+  vec3 airC = mix(uSky * 1.3, uLushHour * 0.85, 0.4);
+  vec3 wallC = mix(uDeep, uShallow, 0.6) * 0.7;
+  vec3 env = mix(mix(wallC, uSky, 0.3), airC, smoothstep(0.04, 0.32, el));
+  env = mix(env, mix(wallC, airC, 0.3), capK * smoothstep(0.05, 0.16, el) * 0.8);
+  float fresL = clamp(0.04 + 0.96 * pow(1.0 - ndv, 4.0), 0.0, 1.0) * 0.9;
+  vec3 col = mix(body, env, fresL);
+  col = mix(col, wallC * 0.7, refl * clamp(0.3 + fresL, 0.0, 0.85));
+  vec3 sheen = mix(uSky, uLushHour, 0.5) * 1.2;
+  {
+    float sk = max(dot(reflect(-uKeyDir, N), V), 0.0);
+    float spk = smoothstep(0.5, 0.85, wNoise(xz * 1.6 + vec2(uTime * 0.4, -uTime * 0.3)) * (0.6 + 0.8 * wNoise(xz * 0.5 + 4.0)));
+    col += uKeyCol * mix(vec3(1.0), uLushHour * 1.6, 0.4) * pow(sk, 64.0) * (0.04 + 0.3 * spk) * (1.0 - 0.6 * uMood.x) * (1.0 - clamp(foam, 0.0, 1.0));
+  }
+  {
+    vec2 cq = vec2(xz.x * 0.045 + uTime * 0.012, xz.y * 0.3 + sin(xz.x * 0.07 + 1.3) * 1.4);
+    float cn = wNoise(cq);
+    float cw = fwidth(cn) * 1.2 + 0.002;
+    float thread = 1.0 - smoothstep(cw * 0.5, cw * 1.6, abs(cn - 0.5));
+    thread *= smoothstep(0.5, 0.75, wNoise(xz * 0.21 + vec2(3.7, uTime * 0.02)));
+    thread *= smoothstep(9.0, 22.0, camD) * (1.0 - smoothstep(70.0, 130.0, camD));
+    col += sheen * thread * mix(0.04, 0.12, uMood.x) * (1.0 - refl);
+  }
+  // (no pale strokes on the swell's crests: they lie along its long fronts, as arcs)
 #else
   // banded fresnel toward the mist (the low tier's analytic water)
   // the surface mirrors a night sky: lavender haze (= the fog colour, so far water melts into it)
@@ -77225,6 +78923,7 @@ void main() {
   // swell crests catch the mist: thin pale ink strokes on the faces turned to the eye
   float crest = smoothstep(0.62, 0.88, wNoise(xz * vec2(0.35, 0.9) + vGradH.z * 6.0 + uTime * 0.05));
   col += sheen * crest * smoothstep(0.0, 0.25, vGradH.z + 0.08) * 0.26 * near * (1.0 - refl);
+#endif
 #endif
 #ifdef GW_V3
 #ifdef GW_REFL
@@ -77354,7 +79053,9 @@ void main() {
   // (LAKE 2, the art pass: on a lush water the low lens puts the whole foot of the frame inside the lantern's reach, and its even amber
   // floor laid one tan sheet over the green water: the pools are softer, so the water keeps its own deep green-teal and the warm light
   // gathers round the raft and under the glowcaps)
-  pool *= 0.55;
+  // (the designer's "the water looks terrible", 28 November 2026: by day a lamp's light is faint on sunlit water, and the raft's
+  // lantern laid a beige wash round the raft and over the foot of the frame; at dusk and at night its warm pool is as it was)
+  pool *= 0.55 * (1.0 - 0.65 * uLushDay);
 #endif
   // ---- warm light owns the water it touches: inside a light pool the lake's cold cast drains
   // to grey before the pool is added, so the lantern reads amber on slate/indigo water
@@ -77798,6 +79499,8 @@ function $ae(e) {
       O("GW_REFL", !1),
         O("GW_SHADOW", !1),
         E.rt && (E.rt.dispose(), (E.rt = null), (E.w = E.h = 0), (g.uReflTex.value = null));
+      // (Sporewood's low water reads the key light for its glint)
+      vt && p.defines.GW_LUSH && x(vt);
       return;
     }
     vt.getDrawingBufferSize(E.size);
@@ -78380,12 +80083,20 @@ function $ae(e) {
         ((Gt.lush = u ? Pg(e.data, ue()) : null),
         Gt.lush &&
           !g.uLushWeed &&
-          Object.assign(g, { uLushWeed: { value: new Ko(0, 0, 0, 0) }, uLushDapple: { value: 0 } }),
+          Object.assign(g, {
+            uLushWeed: { value: new Ko(0, 0, 0, 0) },
+            uLushDapple: { value: 0 },
+            uLushHour: { value: new Vt(0, 0, 0) },
+            uLushDay: { value: 0 },
+          }),
         Gt.lush)
       ) {
         let Fe = new Vt(Gt.lush.weed?.color ?? 4872758);
         g.uLushWeed.value.set(Fe.r, Fe.g, Fe.b, Number(Gt.lush.weed?.k) || 0.3),
           (g.uLushDapple.value = Number(Gt.lush.dapple?.k) || 0.4);
+        // (Sporewood's water: the hour's light on it, by day, at dusk and at night; blended each frame by the world's mood)
+        let wh = Gt.lush.waterHour || {};
+        Gt.hour = [wh.day ?? 0xb4c060, wh.dusk ?? 0xd89050, wh.night ?? 0x3c8a8c].map((c) => new Vt(c));
       }
       O("GW_LUSH", !!Gt.lush);
       // (Glasswater's groundwork) its clear water (lakeLookOf(...).clear) and its shelves, for GW_GLASS
@@ -78972,6 +80683,17 @@ function $ae(e) {
           let In = Math.max(Fe, 0.2);
           (g.uMood.value.x += (Dn(ln, 0, 1) - g.uMood.value.x) * In),
             (g.uMood.value.y += (Dn(xn, 0, 1) - g.uMood.value.y) * In);
+          // (Sporewood's water) the hour's light on the water: day to dusk by the mood's dusk, then to night by its night
+          if (g.uLushHour && Gt.hour) {
+            let dk = 0;
+            try {
+              dk = Dn(Number(e.world?.getMood?.()?.dusk) || 0, 0, 1);
+            } catch {
+              dk = 0;
+            }
+            g.uLushHour.value.copy(Gt.hour[0]).lerp(Gt.hour[1], dk).lerp(Gt.hour[2], g.uMood.value.x);
+            g.uLushDay.value = (1 - dk) * (1 - g.uMood.value.x);
+          }
         }
         be(vt);
         let an = Zd(e.player) ? e.player : null,
@@ -80060,7 +81782,7 @@ function gwStrip(x, y, z) {
 // frame at the Greenhouse by more than a twentieth.
 function gwGreenhouse(
   place,
-  { org, bars = org, rock, glow, extra, P, kit, capC, low, medium = !1, rng, inWater },
+  { org, bars = org, rock, glow, extra, P, kit, capC, low, medium = !1, rng, inWater, art = !0 },
 ) {
   let L = gwGreenhouseLayout(place?.greenhouse);
   if (!L) return null;
@@ -80182,52 +81904,183 @@ function gwGreenhouse(
         }),
       );
     }
-    for (let i = 0; i <= n; i++) {
-      let s = H.s0 + ((H.s1 - H.s0) * i) / n,
-        yb = base(s, fm),
-        back = W(s, H.f0, yb),
-        front = W(s, H.f1, yb),
-        backE = W(s, H.f0, yb + H.eave),
-        frontE = W(s, H.f1, yb + H.eave),
-        ridge = W(s, fm, yb + H.ridge);
-      bar(back, backE, 0.04), bar(backE, ridge, 0.035), bar(frontE, ridge, 0.035);
-      Math.abs(s) > L.door.w / 2 + 0.1 && bar(front, frontE, 0.04);
-      if (i < n) {
-        let s2 = H.s0 + ((H.s1 - H.s0) * (i + 1)) / n,
-          yb2 = base(s2, fm),
-          pieces = [
-            [W(s, H.f0, yb), W(s2, H.f0, yb2), W(s2, H.f0, yb2 + H.eave), W(s, H.f0, yb + H.eave)],
-            [
-              W(s, H.f0, yb + H.eave),
-              W(s2, H.f0, yb2 + H.eave),
-              W(s2, fm, yb2 + H.ridge),
-              W(s, fm, yb + H.ridge),
-            ],
-            [
-              W(s, H.f1, yb + H.eave),
+    if (!art) {
+      for (let i = 0; i <= n; i++) {
+        let s = H.s0 + ((H.s1 - H.s0) * i) / n,
+          yb = base(s, fm),
+          back = W(s, H.f0, yb),
+          front = W(s, H.f1, yb),
+          backE = W(s, H.f0, yb + H.eave),
+          frontE = W(s, H.f1, yb + H.eave),
+          ridge = W(s, fm, yb + H.ridge);
+        bar(back, backE, 0.04), bar(backE, ridge, 0.035), bar(frontE, ridge, 0.035);
+        Math.abs(s) > L.door.w / 2 + 0.1 && bar(front, frontE, 0.04);
+        if (i < n) {
+          let s2 = H.s0 + ((H.s1 - H.s0) * (i + 1)) / n,
+            yb2 = base(s2, fm),
+            pieces = [
+              [W(s, H.f0, yb), W(s2, H.f0, yb2), W(s2, H.f0, yb2 + H.eave), W(s, H.f0, yb + H.eave)],
+              [
+                W(s, H.f0, yb + H.eave),
+                W(s2, H.f0, yb2 + H.eave),
+                W(s2, fm, yb2 + H.ridge),
+                W(s, fm, yb + H.ridge),
+              ],
+              [
+                W(s, H.f1, yb + H.eave),
+                W(s2, H.f1, yb2 + H.eave),
+                W(s2, fm, yb2 + H.ridge),
+                W(s, fm, yb + H.ridge),
+              ],
+            ];
+          // the front wall, but for the door
+          let mid = (s + s2) / 2;
+          Math.abs(mid) > L.door.w / 2 + 0.3 &&
+            pieces.push([
+              W(s, H.f1, yb),
+              W(s2, H.f1, yb2),
               W(s2, H.f1, yb2 + H.eave),
-              W(s2, fm, yb2 + H.ridge),
-              W(s, fm, yb + H.ridge),
-            ],
-          ];
-        // the front wall, but for the door
-        let mid = (s + s2) / 2;
-        Math.abs(mid) > L.door.w / 2 + 0.3 &&
-          pieces.push([W(s, H.f1, yb), W(s2, H.f1, yb2), W(s2, H.f1, yb2 + H.eave), W(s, H.f1, yb + H.eave)]);
-        for (let [j, q] of pieces.entries()) {
-          if (low && j === 0) continue;
-          let r = rng();
-          r < 0.22 || pane(q[0], q[1], q[2], q[3], 0.85 + 0.3 * rng(), r < 0.45 ? rng() : 0);
-          // a glazing bar down the middle of each wall pane
-          j !== 1 && j !== 2 && bar(q[0].clone().lerp(q[1], 0.5), q[3].clone().lerp(q[2], 0.5), 0.018);
+              W(s, H.f1, yb + H.eave),
+            ]);
+          for (let [j, q] of pieces.entries()) {
+            if (low && j === 0) continue;
+            let r = rng();
+            r < 0.22 || pane(q[0], q[1], q[2], q[3], 0.85 + 0.3 * rng(), r < 0.45 ? rng() : 0);
+            // a glazing bar down the middle of each wall pane
+            j !== 1 && j !== 2 && bar(q[0].clone().lerp(q[1], 0.5), q[3].clone().lerp(q[2], 0.5), 0.018);
+          }
         }
       }
+      let yA = base(H.s0, fm),
+        yB = base(H.s1, fm);
+      bar(W(H.s0, fm, yA + H.ridge), W(H.s1, fm, yB + H.ridge), 0.04);
+      bar(W(H.s0, H.f0, yA + H.eave), W(H.s1, H.f0, yB + H.eave), 0.035);
+      bar(W(H.s0, H.f1, yA + H.eave), W(H.s1, H.f1, yB + H.eave), 0.035);
+    } else {
+      // (Sporewood to its target pictures) the glasshouse of the designer's picture: two wings under barrel vaults of
+      // arched iron ribs, a domed pavilion over the door, a pointed arch in each bay of the walls, finials on the ends
+      // and the dome, and a cresting along the ridges; more panes gone towards the wings' ends
+      // (round five: taller, as the picture's houses stand)
+      let D = { f: -1.85, r: 2.15, wall: 3, top: 6.6 },
+        eave = 2.5,
+        crown = 4.4,
+        half = (H.f1 - H.f0) / 2,
+        segs = low ? 5 : 7,
+        mid = Math.round(1 + segs / 2),
+        vault = (s, u, yb) =>
+          W(s, fm - Math.cos(Math.PI * u) * half, yb + eave + (crown - eave) * Math.sin(Math.PI * u)),
+        spike = (p, h, r = 0.03) => {
+          bar(p, fi(p.x, p.y + h, p.z), r);
+          low ||
+            bars.push(Gn(new Ao(r * 2.4, 6, 4), { matrix: co(p.x, p.y + h * 0.6, p.z), colorFn: ironFn }));
+        };
+      for (let side of [-1, 1]) {
+        let sA = side * (D.r - 0.2),
+          sB = side < 0 ? H.s0 : H.s1,
+          nb = Math.max(3, Math.round(Math.abs(sB - sA) / 1.1)),
+          prev = null,
+          sPrev = sA;
+        for (let i = 0; i <= nb; i++) {
+          let s = sA + ((sB - sA) * i) / nb,
+            yb = base(s, fm),
+            pts = [W(s, H.f0, yb)];
+          for (let j = 0; j <= segs; j++) pts.push(vault(s, j / segs, yb));
+          pts.push(W(s, H.f1, yb));
+          arc(pts, 0.038);
+          if (prev) {
+            let far = i / nb;
+            for (let j = 0; j + 1 < pts.length; j++) {
+              let r = rng(),
+                k = (low ? 0.32 : 0.06) + 0.3 * far * far + (j === 0 || j === pts.length - 2 ? 0.04 : 0);
+              r < k ||
+                pane(prev[j], pts[j], pts[j + 1], prev[j + 1], 0.85 + 0.3 * rng(), r < k + 0.22 ? rng() : 0);
+            }
+            // the eaves and the ridge, from rib to rib, and the ridge's cresting
+            bar(prev[1], pts[1], 0.03),
+              bar(prev[segs + 1], pts[segs + 1], 0.03),
+              bar(prev[mid], pts[mid], 0.035);
+            if (!low)
+              for (let q = 0.2; q < 1; q += 0.3) {
+                let c = prev[mid].clone().lerp(pts[mid], q);
+                bar(c, fi(c.x, c.y + 0.16, c.z), 0.014);
+              }
+            // a pointed arch in each bay of both walls, with its mullion
+            let sm = (sPrev + s) / 2,
+              w = s - sPrev;
+            for (let f of [H.f0, H.f1]) {
+              let y0 = yb + eave * 0.6,
+                y1 = yb + eave * 0.82,
+                y2 = yb + eave * 0.97;
+              bar(W(sm, f, yb + 0.3), W(sm, f, y2), 0.016);
+              low ||
+                arc(
+                  [
+                    W(sPrev, f, y0),
+                    W(sPrev + w * 0.12, f, y1),
+                    W(sm, f, y2),
+                    W(s - w * 0.12, f, y1),
+                    W(s, f, y0),
+                  ],
+                  0.018,
+                );
+            }
+          }
+          (prev = pts), (sPrev = s);
+        }
+        // the wing's end: its arched wall glazed from a point low in its middle, a mullion, and a finial on top
+        let yb = base(sB, fm),
+          hub = W(sB, fm, yb + eave * 0.55);
+        for (let j = 1; j + 1 < prev.length; j++)
+          rng() < (low ? 0.45 : 0.18) ||
+            pane(hub, prev[j], prev[j + 1], prev[j + 1].clone(), 0.8 + 0.3 * rng());
+        bar(W(sB, fm, yb), prev[mid], 0.03);
+        low || bar(W(sB, H.f0 + 0.6, yb + eave), W(sB, H.f1 - 0.6, yb + eave), 0.02);
+        spike(prev[mid], 0.75, 0.035);
+      }
+      // the domes: over the door a tall eight-sided drum of posts and glass (open at the door), its ribs curving to a
+      // top with a finial; and a smaller one on the far wing's vault, as the picture has two
+      let dome = (sC, fC, r, y0, wallH, topH, door) => {
+        let nk = low ? 6 : 8,
+          lv = low ? 3 : 4,
+          ribs = [];
+        for (let k = 0; k <= nk; k++) {
+          let a = (k / nk) * ao + Math.PI / nk,
+            pts = [];
+          for (let q = 0; q <= lv; q++) {
+            let t = (q / lv) * (Math.PI / 2),
+              rr = r * Math.cos(t);
+            pts.push(
+              W(sC + Math.cos(a) * rr, fC + Math.sin(a) * rr, y0 + wallH + (topH - wallH) * Math.sin(t)),
+            );
+          }
+          ribs.push({ a, foot: W(sC + Math.cos(a) * r, fC + Math.sin(a) * r, y0), pts });
+        }
+        for (let k = 0; k < nk; k++) {
+          let A = ribs[k],
+            B = ribs[k + 1],
+            front = door && Math.sin((A.a + B.a) / 2) > 0.9;
+          bar(A.foot, A.pts[0], 0.045), arc(A.pts, 0.04), bar(A.pts[0], B.pts[0], 0.04);
+          front ||
+            rng() < 0.12 ||
+            pane(A.foot, B.foot, B.pts[0], A.pts[0], 0.85 + 0.3 * rng(), rng() < 0.3 ? rng() : 0);
+          for (let q = 0; q < lv; q++)
+            rng() < 0.12 + 0.05 * q ||
+              pane(
+                A.pts[q],
+                B.pts[q],
+                B.pts[q + 1],
+                A.pts[q + 1],
+                0.85 + 0.3 * rng(),
+                rng() < 0.25 ? rng() : 0,
+              );
+          low || bar(A.pts[1], B.pts[1], 0.025);
+        }
+        spike(ribs[0].pts[lv], 0.85, 0.04);
+      };
+      dome(0, D.f, D.r, base(0, D.f), D.wall, D.top, !0);
+      let sQ = (D.r + H.s1) / 2 + 0.2;
+      dome(sQ, fm, 1.3, base(sQ, fm) + crown - 0.35, 0.55, 2.1, !1);
     }
-    let yA = base(H.s0, fm),
-      yB = base(H.s1, fm);
-    bar(W(H.s0, fm, yA + H.ridge), W(H.s1, fm, yB + H.ridge), 0.04);
-    bar(W(H.s0, H.f0, yA + H.eave), W(H.s1, H.f0, yB + H.eave), 0.035);
-    bar(W(H.s0, H.f1, yA + H.eave), W(H.s1, H.f1, yB + H.eave), 0.035);
     // the door: a wooden frame and one door left ajar
     let yd = base(0, H.f1);
     for (let s of [-L.door.w / 2, L.door.w / 2]) {
@@ -80366,8 +82219,10 @@ function gwGreenhouse(
   for (let row of L.rows) {
     let n = Math.max(2, Math.round(row.f1 / row.bay)),
       half = row.w / 2,
-      wall = row.wall,
-      top = row.top,
+      // (Sporewood to its target pictures, round five: the rows stand tall, their ribs pointed, as the picture's houses)
+      wall = art ? row.wall * 1.9 : row.wall,
+      top = art ? row.top * 1.55 : row.top,
+      pR = 1.6 * (row.w / 2),
       seg = low ? 5 : 7,
       sinkAt = (f) => -row.sink * Math.pow(Math.max(0, f) / row.f1, 1.6),
       rollAt = (f) => row.tilt * (f / row.f1) * (f > row.f1 - row.bay * 1.5 ? 1.8 : 1),
@@ -80376,7 +82231,15 @@ function gwGreenhouse(
         let side = row.s < 0 ? -1 : 1,
           a = Math.PI * u,
           sOff = -Math.cos(a) * half * side,
-          h = u <= 0 || u >= 1 ? 0 : wall + (top - wall) * Math.sin(a),
+          h =
+            u <= 0 || u >= 1
+              ? 0
+              : art
+                ? wall +
+                  ((top - wall) *
+                    Math.sqrt(Math.max(0, pR * pR - (Math.abs(Math.cos(a)) * half - (half - pR)) ** 2))) /
+                    Math.sqrt(pR * pR - (pR - half) ** 2)
+                : wall + (top - wall) * Math.sin(a),
           base = Math.max(sinkAt(f), f < 0.6 ? ground(row.s + sOff, f) * 0.6 : sinkAt(f)),
           r = rollAt(f),
           y = base + h * Math.cos(r),
@@ -80408,6 +82271,26 @@ function gwGreenhouse(
         // the eave and crown bars run from rib to rib
         bar(prev[1], pts[1], 0.025), bar(prev[pts.length - 2], pts[pts.length - 2], 0.025);
         bar(prev[Math.floor(pts.length / 2)], pts[Math.floor(pts.length / 2)], 0.03);
+        // (round five) a pointed arch in each bay of both walls
+        if (art && !low)
+          for (let [j0, j1] of [
+            [0, 1],
+            [pts.length - 1, pts.length - 2],
+          ]) {
+            let a0 = prev[j0].clone().lerp(prev[j1], 0.55),
+              b0 = pts[j0].clone().lerp(pts[j1], 0.55),
+              t0 = prev[j1].clone().lerp(pts[j1], 0.5),
+              up = t0.y - a0.y,
+              m1 = a0.clone().lerp(t0, 0.5),
+              m2 = b0.clone().lerp(t0, 0.5);
+            (t0.y -= 0.06), (m1.y += up * 0.18), (m2.y += up * 0.18);
+            arc([a0, m1, t0, m2, b0], 0.016);
+          }
+      }
+      // (round five) a finial on the row's first rib, at the bank
+      if (art && i === 0) {
+        let c = pts[Math.floor(pts.length / 2)];
+        bar(c, fi(c.x, c.y + 0.65, c.z), 0.03);
       }
       prev = pts;
     }
@@ -80466,17 +82349,91 @@ function gwGreenhouse(
   {
     let G = L.landing,
       mid = L.at((G.s0 + G.s1) / 2, (G.f0 + G.f1) / 2),
-      g = Math.max(0, ground(0, G.f0));
+      g = Math.max(0, ground(0, G.f0)),
+      // (the art round, as Hob's rock: moss on Burr's spot) the step's top is mossy where nobody walks: thick round the
+      // spot he stands on, patchy over the rest, with a worn path of bare stone to the door; on medium and best the step
+      // has the finer stone (more corners for the moss to follow), and a few moss cushions, small caps and a fern grow
+      // round his feet and the lamp post
+      bs = L.at(L.burr.s, L.burr.f),
+      sm = { deep: Xo(GW_SPORE_MOSS.deep), lit: Xo(GW_SPORE_MOSS.lit), dry: Xo(GW_SPORE_MOSS.dry) },
+      topMoss = (x, y, z) => {
+        let c = Jn(stone, mossD, Xd((G.y - y) * 2.2));
+        if (!art || y < G.y - 0.14) return c;
+        let d = Math.hypot(x - bs.x, z - bs.z),
+          path = Math.abs((x - place.greenhouse.x) * L.sx + (z - place.greenhouse.z) * L.sz),
+          n = Sg(x * 1.9 + 3.1, 0.5, z * 1.9 - 2.2, 2),
+          k = Math.max(Xd(1.3 - d * 0.8) * 0.95, Xd((n - 0.42) * 3.2) * 0.7) * Xd((y - G.y + 0.14) / 0.1);
+        k *= Math.max(Xd((path - 0.3) / 0.35), d < 0.75 ? 1 : 0);
+        return Jn(
+          c,
+          Jn(Jn(sm.deep, sm.lit, Xd(n * 1.4 - 0.2)), sm.dry, Xd(n - 0.7) * 0.6),
+          Math.min(0.94, k),
+        );
+      };
     rock.push(
-      Gn(Gd(rng, { r: 1, h: 1, detail: 1, rough: 0.12, flare: 0.1, squash: 1 }), {
+      Gn(Gd(rng, { r: 1, h: 1, detail: low || !art ? 1 : 2, rough: 0.12, flare: 0.1, squash: 1 }), {
         matrix: co(mid.x, G.y - 0.42 + g * 0.5, mid.z, 0, yawS, 0, [
           (G.s1 - G.s0) / 2,
           0.42,
           (G.f1 - G.f0) / 2,
         ]),
-        colorFn: (x, y) => Jn(stone, mossD, Xd((G.y - y) * 2.2)),
+        colorFn: topMoss,
       }),
     );
+    // (Sporewood to its target pictures) a wooden landing laid over the step, as the picture has it: planks across it,
+    // mossy at their ends, and a post at each outer corner standing in the water
+    if (art) {
+      let n2 = Math.round((G.s1 - G.s0) / 0.32);
+      for (let k = 0; k < n2; k++) {
+        let sk = G.s0 + (G.s1 - G.s0) * ((k + 0.5) / n2),
+          c = L.at(sk, (G.f0 + G.f1) / 2 + 0.05),
+          tone = Jn(wood, Xo(0x7a5a3a), 0.25 + 0.35 * rng());
+        org.push(
+          Gn(new Eo(0.29, 0.06, G.f1 - G.f0 + 0.25), {
+            matrix: co(c.x, G.y + 0.02, c.z, 0, yawF, rng.range(-0.015, 0.015)),
+            colorFn: (x, y, z) => {
+              let e = Math.abs((x - c.x) * L.fx + (z - c.z) * L.fz) / ((G.f1 - G.f0 + 0.25) / 2);
+              return Jn(tone, mossC, Xd((e - 0.55) * 1.8) * 0.8);
+            },
+          }),
+        );
+      }
+      for (let sk of [G.s0, G.s1]) {
+        let q = L.at(sk, G.f1 + 0.05);
+        org.push(
+          Gn(new Eo(0.16, G.y + 0.75, 0.16), {
+            matrix: co(q.x, (G.y + 0.75) / 2 - 0.4, q.z, 0, yawS, 0),
+            colorFn: (x, y) => Jn(wood, mossD, Xd(0.6 - y * 2)),
+          }),
+        );
+      }
+    }
+    if (!low && art) {
+      let lp0 = L.at(L.lamp.s, L.lamp.f),
+        near = (s, f) => L.at(L.burr.s + s, L.burr.f + f);
+      for (let [s, f, sc] of [
+        [0.45, -0.35, 0.42],
+        [-0.4, -0.45, 0.36],
+        [0.15, 0.42, 0.3],
+        [0.8, 0.2, 0.26],
+      ]) {
+        let q = near(s, f);
+        extra.push({ k: "cushion", x: q.x, y: G.y - 0.03, z: q.z, ry: rng() * ao, s: sc, sy: 0.32 });
+      }
+      extra.push(
+        { k: "cushion", x: lp0.x, y: G.y - 0.07, z: lp0.z, ry: rng() * ao, s: 0.3, sy: 0.55 },
+        { k: "capCluster", x: lp0.x + 0.18, y: G.y - 0.02, z: lp0.z + 0.12, ry: rng() * ao, s: 0.7 },
+        { k: "fernUp", x: lp0.x - 0.15, y: G.y - 0.03, z: lp0.z - 0.2, ry: rng() * ao, s: 0.55, sy: 0.9 },
+        {
+          k: "paleCluster",
+          x: near(-0.55, 0.3).x,
+          y: G.y - 0.02,
+          z: near(-0.55, 0.3).z,
+          ry: rng() * ao,
+          s: 0.6,
+        },
+      );
+    }
     let lp = L.at(L.lamp.s, L.lamp.f),
       y0 = G.y - 0.05,
       top = W(L.lamp.s, L.lamp.f, y0 + L.lamp.h),
@@ -80496,7 +82453,6 @@ function gwGreenhouse(
       );
     }
     info.lamp = { x: hang.x, y: hang.y, z: hang.z, post: { x: lp.x, z: lp.z } };
-    let bs = L.at(L.burr.s, L.burr.f);
     // (yaw: the way he faces, out along the way into the water, for an object whose front is +Z: makeBurr's)
     info.burr = { x: +bs.x.toFixed(2), y: G.y, z: +bs.z.toFixed(2), yaw: +Math.atan2(L.fx, L.fz).toFixed(3) };
     foot.push({ ...mid, r: 2.4 });
@@ -80567,7 +82523,7 @@ function greenhouseLampLit(game) {
 // The Greenhouse's glass and its lamp at run time: the panes (one mesh, see-through, their rims and gloss catching the
 // light), the lantern's glass (dark until lit, warm when lit), the lamp's halo, seen from far across the water, and its
 // light (an anchor of the arena's two pooled lights, which lights the glass and the step when the raft is near).
-function gwGreenhouseLamp(gh, { group, halos, anchor, keep, rimC, low = !1 }) {
+function gwGreenhouseLamp(gh, { group, halos, anchor, keep, rimC, low = !1, art = !0 }) {
   // the glass: lit, with a rim and a gloss that catch the light; on low an unlit tint, much cheaper to draw, dimmed
   // by the hour in update() as light would
   let glassMat = keep.mat(
@@ -80591,6 +82547,7 @@ function gwGreenhouseLamp(gh, { group, halos, anchor, keep, rimC, low = !1 }) {
   let at = gh.lamp,
     lanternMat = keep.mat(Jl(0xffc36a, 1.7)),
     litColor = lanternMat.color.clone(),
+    warmColor = new Vt(0xff9850).multiplyScalar(1.7),
     darkColor = new Vt(0x2c2620),
     lantern = new An(keep.geo(new Xn(0.075, 0.075, 0.24, 6)), lanternMat);
   lantern.position.set(at.x, at.y, at.z), (lantern.name = "greenhouseLamp"), group.add(lantern);
@@ -80605,9 +82562,17 @@ function gwGreenhouseLamp(gh, { group, halos, anchor, keep, rimC, low = !1 }) {
     update(lit, night = 1) {
       let gk = low ? 0.54 * (1 - 0.65 * Math.max(0, Math.min(1, night))) : -1;
       Math.abs(gk - glassK) > 0.01 && ((glassK = gk), glassMat.color.setScalar(gk));
-      let k = lit ? 0.7 + 0.3 * Math.max(0, Math.min(1, night)) : 0;
+      let nk = Math.max(0, Math.min(1, night)),
+        k = lit ? 0.7 + 0.3 * nk : 0;
       if (Math.abs(k - shown) < 0.02) return;
-      (shown = k), lanternMat.color.copy(lit ? litColor : darkColor);
+      // (the art round: its glass glows with the hour by Mossmere's rule, paler and warmer at dusk, full at night)
+      (shown = k),
+        lit && art
+          ? lanternMat.color
+              .copy(litColor)
+              .lerp(warmColor, 0.4 * (1 - nk))
+              .multiplyScalar((0.72 + 0.4 * nk) / 1.12)
+          : lanternMat.color.copy(lit ? litColor : darkColor);
       light && (light.intensity = 1.1 * k);
       halo >= 0 && (halos.setColor(halo, 1.0 * k, 0.6 * k, 0.27 * k), halos.touchColors());
     },
@@ -80848,11 +82813,12 @@ function makeBurr({ low = !1 } = {}) {
         [0.48, 0.2, 0.16, -0.04],
         [0.56, 0.1, 0.09, 0.02],
       ],
-      mossy(0x56663a, 0.8),
+      // (Sporewood to its target pictures) a long green coat, as the designer's picture has him
+      mossy(0x4c6a2c, 0.45),
       seg,
       0.05,
     ),
-    // the plum shawl over his shoulders, its points hanging at the front
+    // the shawl over his shoulders, its points hanging at the front (a darker green cape, by the picture; it was plum)
     shell(
       [
         [0.3, 0.255, 0.215, -0.02, -0.05],
@@ -80860,7 +82826,7 @@ function makeBurr({ low = !1 } = {}) {
         [0.5, 0.2, 0.16, -0.04],
         [0.56, 0.115, 0.1, 0.02],
       ],
-      mossy(C.plum, 0.25),
+      mossy(0x3c5426, 0.3),
       seg,
       0.04,
     ),
@@ -80868,6 +82834,14 @@ function makeBurr({ low = !1 } = {}) {
     zn(
       Wn(new aa(0.205, 0.018, 5, seg), { p: [0, 0.0, 0], r: [Math.PI / 2, 0, 0], s: [1, 0.86, 1] }),
       0x3a2a20,
+    ),
+    // (Sporewood to its target pictures) a row of buttons down the coat's front
+    ...[0.32, 0.2, 0.08, -0.06, -0.2].map((y) =>
+      blob(
+        [0, y, 0.2 + (y < 0 ? 0.035 * (-y / 0.2) : 0) - (y > 0.3 ? 0.02 : 0)],
+        [0.016, 0.016, 0.01],
+        0xc8b070,
+      ),
     ),
     // the strap from his left shoulder across to his right hip
     cord(
@@ -80971,7 +82945,7 @@ function makeBurr({ low = !1 } = {}) {
           [s * 0.17, 0.1, 0.27],
         ],
         (t) => 0.058 - 0.012 * t,
-        0x4c5634,
+        0x46642a,
         7,
       ),
       blob([s * 0.165, 0.095, 0.3], [0.04, 0.032, 0.05], 0xc5ab82),
@@ -81013,14 +82987,19 @@ function makeBurr({ low = !1 } = {}) {
   ];
   // the beard: a full lichen beard from his chin and cheeks, hanging forward and down, with a few long strands
   face.push(
-    blob([0, 0.02, 0.1], [0.085, 0.085, 0.05], 0x8e967a, [0.25, 0, 0]),
-    blob([0, -0.05, 0.115], [0.055, 0.07, 0.04], 0x7c8468, [0.35, 0, 0]),
+    // (Sporewood to its target pictures) a full white beard, long, and white hair under the hat
+    blob([0, 0.02, 0.1], [0.09, 0.09, 0.055], 0xe6e2d6, [0.25, 0, 0]),
+    blob([0, -0.07, 0.115], [0.065, 0.1, 0.045], 0xdcd8ca, [0.3, 0, 0]),
+    blob([0, -0.16, 0.12], [0.04, 0.06, 0.03], 0xd2cebe, [0.3, 0, 0]),
+    blob([-0.105, 0.12, -0.01], [0.04, 0.07, 0.07], 0xe2ded2),
+    blob([0.105, 0.12, -0.01], [0.04, 0.07, 0.07], 0xe2ded2),
+    blob([0, 0.13, -0.075], [0.1, 0.07, 0.05], 0xe2ded2),
   );
   const strands = low ? 3 : 6;
   for (let i = 0; i < strands; i++) {
     const u = i / (strands - 1) - 0.5,
       x = u * 0.11,
-      len = 0.12 + 0.05 * (1 - Math.abs(u) * 1.6) + 0.03 * rng();
+      len = 0.2 + 0.07 * (1 - Math.abs(u) * 1.6) + 0.03 * rng();
     face.push(
       cord(
         [
@@ -81029,13 +83008,14 @@ function makeBurr({ low = !1 } = {}) {
           [x * 0.8, 0.02 - len, 0.13],
         ],
         (t) => 0.014 * (1 - 0.8 * t),
-        i % 2 ? C.lichen : 0xb4b496,
+        i % 2 ? 0xd8d4c6 : 0xeeeae0,
         5,
       ),
     );
   }
   // the hat: a wide, soft felt brim drooping a little at its edge, a low crown and a band
-  const felt = mossy(0x4a3a3c, 0.35);
+  // (Sporewood to its target pictures) a broad hat of green felt, as the picture has it
+  const felt = mossy(0x56662c, 0.3);
   face.push(
     shell(
       [
@@ -81055,10 +83035,10 @@ function makeBurr({ low = !1 } = {}) {
         [0.188, 0.318, 0.318, 0.01, -0.015],
         [0.2, 0.15, 0.15],
       ],
-      () => new Vt(0x2e2428),
+      () => new Vt(0x2a3018),
       seg,
     ),
-    zn(Wn(new aa(0.142, 0.014, 4, seg), { p: [0, 0.235, 0], r: [Math.PI / 2, 0, 0] }), 0x6a4a3a),
+    zn(Wn(new aa(0.142, 0.014, 4, seg), { p: [0, 0.235, 0], r: [Math.PI / 2, 0, 0] }), 0x3e4a20),
   );
   const eyes = [
     blob([-0.045, 0.125, 0.128], [0.018, 0.026, 0.012], 0xffd48a),
@@ -81084,7 +83064,7 @@ function makeBurr({ low = !1 } = {}) {
         ];
   for (const [x, z, r, g] of capSpots) {
     const y = 0.205 - 0.015 * (Math.hypot(x, z) / 0.32) ** 2,
-      parts = huntArtCap([x, y, z], r * 1.2, r, g ? C.capHi : C.cap, {
+      parts = huntArtCap([x, y, z], r * 1.35, r * 1.15, g ? 0xf4eee2 : 0xe4d8c4, {
         lean: [x * 0.6, z * 0.6],
         seg: low ? 6 : 8,
       });
@@ -81777,6 +83757,618 @@ function huntArtDebug(game) {
     shown: () => shown.map((s) => s.name),
   };
 }
+// ---- Sporewood's places redressed (the art round, after Mossmere's places and props passes): each of its five places gets
+// what is left of the old gardens there, so it tells its own story. Garden ruins, seed trays, stakes and twine, old cloches
+// and sunk planters, in the lake's own tones, built into the arena's own batches (stone with the rocks, which takes the
+// lake's moss; wood, glass, iron and soil with the organics; the few small glowing caps with the glows), so they add
+// triangles but no draw call. Each piece is placed against the place's own shore: `at` (x, z) near the waterline, `in`
+// metres up the bank (negative: out in the water). Low draws only the larger pieces, plainly; medium most of them.
+//   the Lullaby (the sleeping cove): a nursery bed, a row of old cloches along its north bank, stakes and twine marking
+//     its old rows, a stone trough sunk at the east edge, a seed tray adrift among the lily rafts;
+//   the Gill Harp (the neck under the gill-strings): rows of old bean poles in the shallows of both banks, crossed in pairs
+//     and strung with twine like the harp's own strings, a low garden wall fallen along the south bank, a watering can;
+//   the Veilwater (the night pool behind the moss curtain): a sunk garden, stone urns half drowned with small glowing caps
+//     growing in them, a fallen garden arch, a stone bench on the bank with a cloche beside it;
+//   the Mother's Cup (under the Mother Cap, where the seedfall comes from): Burr's seed store at the Mother's Foot, a
+//     plank landing with seed trays stacked and sacks of seed on it, labelled marker stakes along its edge, a planter
+//     sunk off it;
+//   the Drowned Greenhouse (Burr's home): cloches on the step, a bundle of stakes against the house, sunk planters in the
+//     aisle's shallows, a watering can by the lamp post.
+const GW_SPORE_REDRESS = {
+  lullaby: [
+    ["cloche", -57.6, -44.6, 0.35],
+    ["cloche", -55.4, -45.1, 0.3],
+    ["cloche", -53.2, -45.2, 0.4, { tip: 1 }],
+    ["cloche", -51, -44.8, 0.35, { lite: 1 }],
+    ["cloche", -49.4, -43.6, -0.3, { tip: 1, lite: 1 }],
+    ["stakes", -62.2, -40.6, 0.5, { n: 4, along: 1.25, h: 0.95 }],
+    ["stakes", -60.6, -43, 0.6, { n: 3, along: 1.2, h: 0.85, lite: 1 }],
+    ["planter", -45.4, -38.2, -0.35, { r: 0.42, h: 0.55, kind: "trough", grow: 1 }],
+    ["tray", -53.3, -32.6, null, { float: 1 }],
+  ],
+  gill_harp: [
+    ["poles", -5.2, 0.4, -0.55, { n: 4, along: 1.35 }],
+    ["poles", 1.6, 0.1, -0.5, { n: 3, along: 1.35, lite: 1 }],
+    ["poles", -4.6, 12.2, -0.55, { n: 4, along: 1.35 }],
+    ["poles", 2.2, 12.1, -0.5, { n: 3, along: 1.35, lite: 1 }],
+    ["wall", -1, 12.4, 1.2, { len: 4.2, courses: 3 }],
+    ["can", -7.6, -0.9, -0.35, { sunk: 1, lite: 1 }],
+  ],
+  veilwater: [
+    ["planter", -92.6, 33.6, -0.45, { r: 0.5, h: 0.85, kind: "urn", glow: 1, grow: 1 }],
+    ["planter", -88.6, 44.4, -0.5, { r: 0.45, h: 0.75, kind: "urn", glow: 1, tilt: 0.22, grow: 1 }],
+    ["planter", -82.4, 31.6, -0.35, { r: 0.38, h: 0.6, kind: "urn", glow: 1, lite: 1 }],
+    ["arch", -91.6, 41.6, -0.4, { r: 1.15 }],
+    ["bench", -86.2, 29.8, 1, {}],
+    ["cloche", -84.4, 30, 0.8, { lite: 1 }],
+  ],
+  mothers_cup: [
+    // (a little plank landing at the Foot's waterline, out from under its moss, with the trays and sacks on it)
+    ["store", 54, 12.2, -0.7, {}],
+    ["labels", 54.3, 9.2, -0.15, { n: 5, along: 1.1, lite: 1 }],
+    ["planter", 53.7, 15.2, -0.5, { r: 0.4, h: 0.6, kind: "trough", grow: 1, lite: 1 }],
+  ],
+  drowned_greenhouse: [
+    // (on the step at the door: `at` is the step's own spot, `in` its height)
+    ["cloche", 50.6, -30.75, "step", {}],
+    ["cloche", 51.2, -30.55, "step", { lite: 1 }],
+    ["stakes", 49.9, -31.25, "step", { bundle: 1 }],
+    ["can", 54.2, -30.45, "step", { lite: 1 }],
+    ["planter", 50.2, -28.4, "water", { r: 0.36, h: 0.55, kind: "pot", grow: 1 }],
+    ["planter", 54.1, -27.2, "water", { r: 0.32, h: 0.5, kind: "pot", tilt: 0.3, lite: 1 }],
+  ],
+};
+function gwSporeRedress({
+  L: u,
+  ground: P,
+  kit: o,
+  extra: m,
+  caps: g,
+  halos: hl,
+  K: r,
+  PL: l,
+  rng: h,
+  low = !1,
+  medium = !1,
+  step = null,
+}) {
+  // (pieces: each prop or group of props placed, and by place; tris: their triangles)
+  const stats = { pieces: 0, tris: 0, places: {} },
+    wet = (c, y) => (y < 0.05 ? ko(c, 0.6) : c),
+    wood = Jn(Jn(r.wood, r.bone, 0.32), r.stone, 0.25),
+    woodHi = Jn(wood, r.bone, 0.45),
+    twine = Xo(0x9c8a62),
+    soil = Xo(0x2e2418),
+    glassC = Jn(Xo(0x6a8076), r.bone, 0.08),
+    glassDk = Xo(0x34423c),
+    glassHi = Xo(0xe4ecd8),
+    grime = Xo(0x4a5232),
+    stone = Jn(r.stone, r.rockHi, 0.35),
+    terra = Xo(0xa0583a),
+    zinc = Jn(Xo(0x6c7a6e), r.iron, 0.25),
+    rust = Xo(9063226),
+    burlap = Xo(0x857660),
+    sprout = Jn(Xo(0x7ea24a), Xo(0xb8c86a), 0.3),
+    tag = Xo(0xe6dcc0),
+    add = (list, geo) => (
+      list.push(geo), (stats.tris += (geo.index ? geo.index.count : geo.attributes.position.count) / 3), geo
+    ),
+    // stone: on low and medium it goes in with the organics, mossed here, so the lake's rocks keep the bounds they had and
+    // are still left out wherever they are out of view (two draw calls fewer at four of its places); best draws it as
+    // rock, with the ink outline, as the Greenhouse's stone
+    addStone = (geo) => (low || medium ? add(o.org, gwMossify(geo, 0.8, GW_SPORE_MOSS)) : add(o.rock, geo)),
+    // the shore point nearest (x, z), then `j` metres up the bank from it (negative: out in the water); null if off the lake
+    at = (x, z, j) => {
+      let s = vi(u, x, z);
+      ld(u, x, z, Zh);
+      let p = jf(u, { x: x - Zh.x * s, z: z - Zh.z * s }, j);
+      return Number.isFinite(p.x) ? p : null;
+    },
+    yAt = (p) => (p.s > 0 ? 0 : P(p.x, p.z));
+  // ---- the pieces
+  function cloche(x, y, z, s = 1, { tip = 0, yaw = 0 } = {}) {
+    let geo = Ar(
+      [
+        [0.2, 0],
+        [0.205, 0.025],
+        [0.19, 0.17],
+        [0.15, 0.27],
+        [0.07, 0.325],
+        [0.028, 0.34],
+        [0.034, 0.37],
+        [0.006, 0.385],
+      ],
+      low ? 6 : 9,
+    );
+    add(
+      o.org,
+      Gn(geo, {
+        matrix: co(
+          x,
+          y + (tip ? 0.17 * s : -0.01),
+          z,
+          tip ? 1.35 : h.range(-0.04, 0.04),
+          yaw,
+          h.range(-0.05, 0.05),
+          s,
+        ),
+        // (old glass: a dark green-grey body with grime at its foot, a bright streak down one side, pale at its knob)
+        colorFn: (px, py, pz, nx, ny, nz) => {
+          let k = Gs(px * 9, py * 9, pz * 9),
+            hgt = Xd((py - y) / (0.36 * s)),
+            c = Jn(Jn(glassDk, glassC, 0.25 + 0.35 * hgt), grime, Xd(0.25 - hgt * 2) * 0.7);
+          c = Jn(c, glassHi, Xd((nx * 0.62 + nz * 0.78 - 0.8) * 7) * 0.9);
+          return Jn(c, glassHi, Xd((hgt - 0.86) * 8) * 0.6 + k * 0.05);
+        },
+      }),
+    );
+    stats.pieces++;
+  }
+  function stake(x, y, z, hgt, lean = 0, dir = 0) {
+    // (it leans `lean` radians toward the direction `dir`, an angle in the x-z plane; its foot is 0.12 m under y)
+    let mtx = co(x, y + hgt / 2 - 0.12, z, Math.sin(dir) * lean, 0, -Math.cos(dir) * lean);
+    add(
+      o.org,
+      Gn(new Eo(0.04, hgt, 0.04), {
+        matrix: mtx,
+        colorFn: (px, py) => wet(Jn(wood, woodHi, Xd((py - y) / hgt) * 0.8), py),
+      }),
+    );
+    low ||
+      add(
+        o.org,
+        Gn(new Xn(0.034, 0.034, 0.035, 5, 1, !0), {
+          matrix: mtx.clone().multiply(co(0, hgt * 0.28, 0)),
+          color: twine,
+        }),
+      );
+    return new He(0, hgt * 0.42, 0).applyMatrix4(mtx);
+  }
+  function twineAcross(a, b, sag = 0.12) {
+    if (low) return;
+    let mid = fi((a.x + b.x) / 2, (a.y + b.y) / 2 - sag, (a.z + b.z) / 2);
+    add(
+      o.org,
+      Gn(
+        ns([a, mid, b], () => 0.007, 3, 6),
+        { color: twine },
+      ),
+    );
+  }
+  function tray(x, y, z, yaw, tilt = 0) {
+    let mtx = co(x, y, z, tilt, yaw, tilt * 0.6);
+    add(
+      o.org,
+      Gn(new Eo(0.52, 0.07, 0.36), { matrix: mtx, colorFn: (px, py) => wet(Jn(wood, woodHi, 0.3), py) }),
+    );
+    add(o.org, Gn(new Eo(0.46, 0.012, 0.3), { matrix: mtx.clone().multiply(co(0, 0.03, 0)), color: soil }));
+    if (low) return;
+    for (let i = 0; i < 6; i++) {
+      let sx = -0.16 + (i % 3) * 0.16 + h.range(-0.03, 0.03),
+        sz = (i < 3 ? -0.07 : 0.07) + h.range(-0.02, 0.02),
+        hh = h.range(0.05, 0.1);
+      add(
+        o.org,
+        Gn(new ii(0.018, hh, 3), {
+          matrix: mtx
+            .clone()
+            .multiply(co(sx, 0.036 + hh / 2, sz, h.range(-0.3, 0.3), h() * ao, h.range(-0.3, 0.3))),
+          color: ko(sprout, h.range(0.8, 1.1)),
+        }),
+      );
+    }
+  }
+  function planter(x, y, z, { r: pr = 0.45, h: ph = 0.7, kind = "urn", tilt = 0, glow = 0, grow = 0 } = {}) {
+    let prof =
+        kind === "urn"
+          ? [
+              [pr * 0.5, 0],
+              [pr * 0.56, ph * 0.08],
+              [pr * 0.36, ph * 0.2],
+              [pr * 0.4, ph * 0.34],
+              [pr * 0.82, ph * 0.66],
+              [pr, ph * 0.88],
+              [pr * 1.04, ph * 0.94],
+              [pr * 0.96, ph],
+              [pr * 0.86, ph * 0.95],
+            ]
+          : kind === "pot"
+            ? [
+                [pr * 0.62, 0],
+                [pr * 0.9, ph * 0.86],
+                [pr, ph * 0.88],
+                [pr, ph],
+                [pr * 0.88, ph * 0.97],
+              ]
+            : [
+                [pr * 0.9, 0],
+                [pr, ph * 0.9],
+                [pr * 1.06, ph],
+                [pr * 0.9, ph * 0.98],
+              ],
+      seg = low ? 6 : kind === "trough" ? 4 : 8,
+      mtx = co(x, y, z, tilt, h() * ao, tilt * 0.5, kind === "trough" ? [1.6, 1, 0.9] : 1),
+      geo = Ar(prof, seg);
+    kind === "trough" && geo.rotateY(Math.PI / 4);
+    (kind === "pot" ? (pg) => add(o.org, pg) : addStone)(
+      Gn(geo, {
+        matrix: mtx,
+        colorFn: (px, py, pz) => {
+          let c =
+            kind === "pot"
+              ? Jn(terra, r.rock, 0.25 + 0.2 * Gs(px * 6, py * 6, pz * 6))
+              : Jn(stone, r.rock, 0.3 * Gs(px * 4, py * 4, pz * 4));
+          return wet(c, py);
+        },
+      }),
+    );
+    let top = new He(0, ph * 0.9, 0).applyMatrix4(mtx);
+    add(
+      o.org,
+      Gn(new Al(pr * 0.86, seg), {
+        matrix: mtx.clone().multiply(co(0, ph * 0.9, 0, -Math.PI / 2, 0, 0)),
+        color: soil,
+      }),
+    );
+    if (grow && !low) {
+      m.push(
+        { k: "cushion", x: top.x, y: top.y - 0.04, z: top.z, ry: h() * ao, s: pr * 0.9, sy: 0.45 },
+        {
+          k: h() < 0.5 ? "capCluster" : "paleCluster",
+          x: top.x + h.range(-0.1, 0.1),
+          y: top.y,
+          z: top.z + h.range(-0.1, 0.1),
+          ry: h() * ao,
+          s: 0.75,
+        },
+      );
+      h() < 0.6 && m.push({ k: "fernUp", x: top.x, y: top.y, z: top.z, ry: h() * ao, s: pr * 1.1, sy: 0.9 });
+    }
+    if (glow) {
+      // two or three small glowing caps growing out of it (their gills with the lake's glows, and a halo each)
+      for (let i = 0, n = low ? 1 : 2 + (h() < 0.5 ? 1 : 0); i < n; i++) {
+        let a = h() * ao,
+          d = pr * h.range(0.2, 0.7),
+          cx = top.x + Math.cos(a) * d,
+          cz = top.z + Math.sin(a) * d,
+          ch = h.range(0.1, 0.2),
+          cr = h.range(0.05, 0.08);
+        add(
+          o.org,
+          Gn(new Xn(cr * 0.18, cr * 0.25, ch, 4, 1, !0), {
+            matrix: co(cx, top.y + ch / 2, cz),
+            color: r.bone,
+          }),
+        );
+        add(
+          o.org,
+          Gn(new Xn(cr * 0.2, cr, cr * 0.5, 6, 1, !0), {
+            matrix: co(cx, top.y + ch + cr * 0.2, cz),
+            color: Jn(r.cap, r.capHi, 0.5),
+          }),
+        );
+        add(
+          o.glow,
+          Gn(new Al(cr * 0.9, 6), {
+            matrix: co(cx, top.y + ch - 0.005, cz, Math.PI / 2, 0, 0),
+            color: ko(l.glow, 1.5),
+          }),
+        );
+        hl?.add(cx, top.y + ch, cz, ko(l.glow, 0.45), 1.4);
+      }
+    }
+    stats.pieces++;
+    return top;
+  }
+  function wall(x, z, yaw, len, courses) {
+    let dx = Math.cos(yaw),
+      dz = -Math.sin(yaw);
+    for (let c = 0; c < courses; c++) {
+      let off = (c % 2) * 0.22,
+        span = len * (1 - c * 0.22) * h.range(0.75, 1),
+        start = -len / 2 + off + h.range(0, len * 0.15 * c);
+      for (let s = start; s < start + span; s += 0.48) {
+        let bx = x + dx * s,
+          bz = z + dz * s,
+          by = Math.max(P(bx, bz), -0.3) + 0.11 + c * 0.21;
+        addStone(
+          Gn(new Eo(h.range(0.4, 0.47), 0.2, 0.3), {
+            matrix: co(bx, by, bz, h.range(-0.05, 0.05), yaw + h.range(-0.08, 0.08), h.range(-0.06, 0.06)),
+            colorFn: (px, py, pz) => Jn(stone, r.rock, 0.35 * Gs(px * 5, py * 5, pz * 5)),
+          }),
+        );
+        if (low && c > 0) break;
+      }
+    }
+    stats.pieces++;
+  }
+  function can(x, y, z, { sunk = 0, yaw = h() * ao } = {}) {
+    let mtx = co(x, y - (sunk ? 0.09 : 0), z, sunk ? 0.5 : 0, yaw, sunk ? 0.25 : 0);
+    add(
+      o.org,
+      Gn(new Xn(0.1, 0.11, 0.22, low ? 6 : 9, 1, !1), {
+        matrix: mtx.clone().multiply(co(0, 0.11, 0)),
+        colorFn: (px, py, pz) => wet(Jn(zinc, rust, 0.35 * Gs(px * 9, py * 9, pz * 9)), py),
+      }),
+    );
+    if (low) return;
+    add(
+      o.org,
+      Gn(
+        ns([fi(0.08, 0.06, 0), fi(0.2, 0.15, 0), fi(0.3, 0.27, 0)], (t) => 0.022 - t * 0.008, 4, 4),
+        { matrix: mtx, color: zinc },
+      ),
+    );
+    add(
+      o.org,
+      Gn(new aa(0.09, 0.012, 4, 8, Math.PI), {
+        matrix: mtx.clone().multiply(co(-0.01, 0.22, 0, 0, Math.PI / 2, 0)),
+        color: ko(zinc, 0.8),
+      }),
+    );
+  }
+  function arch(x, y, z, rr) {
+    addStone(
+      Gn(new aa(rr, 0.13, low ? 4 : 6, low ? 6 : 10, Math.PI), {
+        matrix: co(x, y - rr * 0.35, z, 1.05, h() * ao, 0.2),
+        colorFn: (px, py, pz) => Jn(stone, r.rock, 0.3 * Gs(px * 5, py * 5, pz * 5)),
+      }),
+    );
+    stats.pieces++;
+  }
+  function bench(x, y, z, yaw) {
+    for (let s of [-0.45, 0.45])
+      addStone(
+        Gn(new Eo(0.18, 0.36, 0.3), {
+          matrix: co(x + Math.cos(yaw) * s, y + 0.16, z - Math.sin(yaw) * s, 0, yaw, 0),
+          color: stone,
+        }),
+      );
+    addStone(
+      Gn(new Eo(1.25, 0.09, 0.4), {
+        matrix: co(x, y + 0.38, z, 0.03, yaw, -0.06),
+        color: Jn(stone, r.rockHi, 0.3),
+      }),
+    );
+    stats.pieces++;
+  }
+  function sack(x, y, z, s) {
+    let geo = new Ao(0.2, low ? 5 : 7, low ? 3 : 5);
+    geo.scale(1, 1.25, 0.85);
+    add(
+      o.org,
+      Gn(geo, {
+        matrix: co(x, y + 0.18 * s, z, h.range(-0.15, 0.15), h() * ao, h.range(-0.15, 0.15), s),
+        colorFn: (px, py, pz) => ko(burlap, 0.85 + 0.25 * Gs(px * 12, py * 12, pz * 12)),
+      }),
+    );
+    low ||
+      add(
+        o.org,
+        Gn(new ii(0.06, 0.12, 5), { matrix: co(x, y + 0.48 * s, z, 0, 0, 0, s), color: ko(burlap, 0.8) }),
+      );
+  }
+  function label(x, y, z, yaw) {
+    stake(x, y, z, 0.42, h.range(0, 0.12), h() * ao);
+    low ||
+      add(o.org, Gn(new Eo(0.09, 0.06, 0.012), { matrix: co(x, y + 0.27, z, -0.3, yaw, 0), color: tag }));
+  }
+  // ---- the places
+  // (the yaw that lays a piece's long side along the shore at p; p.nx, p.nz point up the bank)
+  let shoreYaw = (p) => Math.atan2(-p.nx, -p.nz);
+  for (let [place, list] of Object.entries(GW_SPORE_REDRESS)) {
+    for (let [kind, x, z, j, opt] of list) {
+      opt = opt || {};
+      if (opt.lite && low) continue;
+      if (opt.lite && medium && kind !== "planter" && h() < 0.3) continue;
+      let p, y;
+      if (j === "step" && step) (p = { x, z, s: -1, nx: 0, nz: 1 }), (y = step.y);
+      else if (j === "water") (p = { x, z, s: 0.5, nx: 0, nz: 1 }), (y = 0);
+      else if (j == null) (p = { x, z, s: 1, nx: 0, nz: 1 }), (y = 0);
+      else {
+        p = at(x, z, j);
+        if (!p) continue;
+        y = yAt(p);
+      }
+      let along = (d) => ({ x: p.x + -p.nz * d, z: p.z + p.nx * d });
+      stats.places[place] = (stats.places[place] || 0) + 1;
+      if (kind === "cloche") cloche(p.x, y, p.z, h.range(0.9, 1.15), { tip: opt.tip, yaw: h() * ao });
+      else if (kind === "tray") tray(p.x, opt.float ? 0.01 : y + 0.04, p.z, h() * ao, opt.float ? 0.08 : 0);
+      else if (kind === "trays") {
+        for (let i = 0; i < (low ? 2 : opt.n || 3); i++)
+          tray(
+            p.x + h.range(-0.04, 0.04),
+            y + 0.04 + i * 0.075,
+            p.z + h.range(-0.04, 0.04),
+            shoreYaw(p) + h.range(-0.25, 0.25),
+          );
+        let q = along(0.6);
+        low || tray(q.x, P(q.x, q.z) + 0.1, q.z, shoreYaw(p) + 0.6, 0.35);
+        stats.pieces++;
+      } else if (kind === "stakes") {
+        if (opt.bundle) {
+          // a bundle of stakes leaning against the house wall, tied with twine
+          for (let i = 0; i < (low ? 2 : 5); i++)
+            stake(
+              x + h.range(-0.08, 0.08),
+              y,
+              z + h.range(-0.05, 0.05),
+              h.range(1, 1.35),
+              0.22 + h.range(-0.05, 0.05),
+              Math.PI,
+            );
+        } else {
+          let tops = [];
+          for (let i = 0; i < (low ? Math.min(2, opt.n) : opt.n); i++) {
+            let q = along((i - (opt.n - 1) / 2) * opt.along),
+              qq = at(q.x, q.z, j);
+            qq &&
+              tops.push(
+                stake(qq.x, yAt(qq), qq.z, (opt.h || 0.9) * h.range(0.85, 1.1), h.range(0, 0.16), h() * ao),
+              );
+          }
+          for (let i = 0; i + 1 < tops.length; i++) twineAcross(tops[i], tops[i + 1], 0.06);
+        }
+        stats.pieces++;
+      } else if (kind === "poles") {
+        // bean poles crossed in pairs across the row, tied at the top, with twine strung along the row like the harp's strings
+        let rows = [[], [], []];
+        for (let i = 0; i < (low ? 2 : opt.n); i++) {
+          let q = along((i - (opt.n - 1) / 2) * opt.along);
+          for (let side of [-1, 1]) {
+            // a pole either side of the row's line, each leaning across it toward the other, so the pair crosses at the top
+            let qq = at(q.x, q.z, j + side * 0.3);
+            if (!qq) continue;
+            let y0 = yAt(qq) - 0.1,
+              top = stake(qq.x, y0, qq.z, h.range(2, 2.4), 0.17, Math.atan2(-side * p.nz, -side * p.nx)),
+              on = (f) => fi(qq.x + (top.x - qq.x) * f, y0 + (top.y - y0) * f, qq.z + (top.z - qq.z) * f);
+            rows[0].push(top), rows[1].push(on(0.45)), rows[2].push(on(0.25));
+          }
+        }
+        for (let row of rows)
+          for (let i = 0; i + 2 < row.length; i += 2) twineAcross(row[i], row[i + 2], 0.05);
+        stats.pieces++;
+      } else if (kind === "planter") {
+        let top = planter(p.x, y - (p.s > 0 ? opt.h * 0.45 : 0.05), p.z, opt);
+        top && kind === "planter" && g.push({ x: p.x, z: p.z, r: opt.r + 0.3 });
+      } else if (kind === "wall") wall(p.x, p.z, shoreYaw(p), opt.len, low ? 2 : opt.courses);
+      else if (kind === "can") can(p.x, y, p.z, opt), stats.pieces++;
+      else if (kind === "arch") arch(p.x, y, p.z, opt.r);
+      else if (kind === "bench") bench(p.x, y, p.z, shoreYaw(p));
+      else if (kind === "sacks") {
+        for (let i = 0; i < (low ? 1 : opt.n); i++) {
+          let q = along((i - 1) * 0.42);
+          sack(q.x, P(q.x, q.z), q.z, h.range(0.85, 1.1));
+        }
+        stats.pieces++;
+      } else if (kind === "store") {
+        // a plank landing on four posts, along the shore, with seed trays stacked and sacks on it
+        let yaw = shoreYaw(p),
+          dx = Math.cos(yaw),
+          dz = -Math.sin(yaw),
+          deck = 0.24;
+        for (let i = -3; i <= 3; i++)
+          add(
+            o.org,
+            Gn(new Eo(0.2, 0.05, 1.05), {
+              matrix: co(
+                p.x + dx * i * 0.21,
+                deck + h.range(-0.01, 0.01),
+                p.z + dz * i * 0.21,
+                h.range(-0.02, 0.02),
+                yaw,
+                0,
+              ),
+              color: ko(Jn(wood, woodHi, h.range(0, 0.4)), h.range(0.85, 1)),
+            }),
+          );
+        for (let [a, b] of [
+          [-0.7, -0.45],
+          [0.7, -0.45],
+          [-0.7, 0.45],
+          [0.7, 0.45],
+        ])
+          add(
+            o.org,
+            Gn(new Xn(0.06, 0.07, 0.75, 5, 1, !0), {
+              matrix: co(p.x + dx * a + p.nx * b, deck - 0.3, p.z + dz * a + p.nz * b),
+              colorFn: (px, py) => wet(wood, py),
+            }),
+          );
+        for (let i = 0; i < (low ? 2 : 3); i++)
+          tray(
+            p.x - dx * 0.35 + h.range(-0.03, 0.03),
+            deck + 0.06 + i * 0.075,
+            p.z - dz * 0.35 + h.range(-0.03, 0.03),
+            yaw + h.range(-0.2, 0.2),
+          );
+        low || tray(p.x + dx * 0.05, deck + 0.06, p.z + dz * 0.05, yaw + 0.5);
+        for (let i = 0; i < (low ? 1 : 2); i++)
+          sack(
+            p.x + dx * (0.4 + i * 0.3) + p.nx * 0.15,
+            deck + 0.02,
+            p.z + dz * (0.4 + i * 0.3) + p.nz * 0.15,
+            h.range(0.8, 1),
+          );
+        low || cloche(p.x - dx * 0.05 - p.nx * 0.25, deck + 0.025, p.z - dz * 0.05 - p.nz * 0.25, 0.85);
+        g.push({ x: p.x, z: p.z, r: 0.9 });
+        stats.pieces++;
+      } else if (kind === "labels") {
+        for (let i = 0; i < (low ? 2 : opt.n); i++) {
+          let q = along((i - (opt.n - 1) / 2) * opt.along),
+            qq = at(q.x, q.z, j);
+          qq && label(qq.x, yAt(qq), qq.z, shoreYaw(p));
+        }
+        stats.pieces++;
+      }
+    }
+  }
+  return stats;
+}
+// (Sporewood to its target pictures) the gills' and spots' light by the hour: a basic material whose vertex colours
+// are weights (red the gill disc, green the blades, blue the spots) of three colours set each frame from the hour (day,
+// dusk, night, by the world's mood): pink-cream gills on a pink disc by day, warm at dusk, teal blades on a violet disc
+// at night; the spots a paler green by day and glowing teal at dusk and at night. The Mother Cap's own (`gold`) are gold
+// by day and at dusk, brighter while the seedfall glows, and teal at night as the others.
+var gwSporeFx = { seedfall: 0 },
+  GW_GILL_HOURS = {
+    day: [0xc49484, 0xe2cfb4, 0x98ac64],
+    dusk: [0x84584e, 0xcca47e, 0x3cc0b0],
+    night: [0x5c4c80, 0x88d8d0, 0x48dcc8],
+    goldDay: [0xa8783c, 0xe8b24c, 0x98ac64],
+    goldDusk: [0xa45e18, 0xf0a228, 0x3cc0b0],
+    goldNight: [0x5c4c80, 0x88d8d0, 0x48dcc8],
+  };
+function gwGillMaterials(keep) {
+  let mk = () => {
+      let u = { gwTA: { value: new Vt() }, gwTB: { value: new Vt() }, gwTC: { value: new Vt() } },
+        m = keep(new ua({ vertexColors: !0, fog: !0, toneMapped: !1 }));
+      return (
+        (m.onBeforeCompile = (sh) => {
+          Object.assign(sh.uniforms, u),
+            (sh.fragmentShader =
+              "uniform vec3 gwTA;\nuniform vec3 gwTB;\nuniform vec3 gwTC;\n" +
+              sh.fragmentShader.replace(
+                "#include <color_fragment>",
+                "diffuseColor.rgb = vColor.r * gwTA + vColor.g * gwTB + vColor.b * gwTC;",
+              ));
+        }),
+        (m.customProgramCacheKey = () => "gwGills"),
+        (m.userData.gwU = u),
+        { m, u }
+      );
+    },
+    A = mk(),
+    G = mk(),
+    c = new Vt(),
+    hour = (u, d, k, nn, w, sf = 0) => {
+      for (let j = 0; j < 3; j++)
+        u[["gwTA", "gwTB", "gwTC"][j]].value
+          .set(d[j])
+          .lerp(c.set(k[j]), w.dusk)
+          .lerp(c.set(nn[j]), w.night)
+          .multiplyScalar(j === 1 ? 1 + sf : 1 + sf * 0.5);
+    };
+  return {
+    mat: A.m,
+    gold: G.m,
+    set(H, seedfall) {
+      let dusk = Math.min(1, Math.max(0, Number(H?.dusk) || 0)),
+        // (night's colours only once the night is well on: the evening's mood has some night in it from dusk on)
+        n0 = Math.min(1, Math.max(0, ((Number(H?.night) || 0) - 0.72) / 0.26)),
+        night = n0 * n0 * (3 - 2 * n0);
+      hour(A.u, GW_GILL_HOURS.day, GW_GILL_HOURS.dusk, GW_GILL_HOURS.night, { dusk, night });
+      hour(
+        G.u,
+        GW_GILL_HOURS.goldDay,
+        GW_GILL_HOURS.goldDusk,
+        GW_GILL_HOURS.goldNight,
+        { dusk, night },
+        0.35 * Math.min(1, Math.max(0, seedfall)),
+      );
+    },
+  };
+}
 function eN({
   ctx: e,
   L: t,
@@ -81821,15 +84413,96 @@ function eN({
       .map((ye) => ye.out),
     z = (ye, se, ne) =>
       j.some((he) => he.some((X, _) => _ + 1 < he.length && xie(ye, se, X, he[_ + 1]) < ne));
+  // (Sporewood to its target pictures) the caps as the designer's pictures draw them, with the rest of its art: olive caps
+  // over pink-cream undersides with radial gills, cream blades drawn in the hour's gill light (the arena's capGills: cream
+  // by day, warm at dusk, teal at night; the Mother Cap's own in gold, capGold), and spots on the broad caps' tops in the
+  // hour's spot light (capSpots: a paler green by day, glowing teal at dusk and at night)
+  let gwTarget = B?.LOOP?.sporeArt !== !1 && !!o.gills,
+    gwTargetC = {
+      under: Xo(0xd4a493),
+      gillBase: Xo(0xc28274),
+      rim: Xo(0x3c4418),
+    },
+    gwSpotRng = Dr(((t.artSeed | 0) ^ 271828) >>> 0);
+  gwTarget && ((O = Xo(0x56641f)), (T = Xo(0x94a23e)));
+  function gwCapGills(list, r, ch, m, { gold = 0, low = !1 } = {}) {
+    // (on low the Mother Cap's gills are drawn with the others', so low has one draw call more for all of them)
+    let out = gold && !low ? list.goldGills : list.gills;
+    if (!out) return;
+    let n = Math.max(12, Math.min(low ? 26 : 44, Math.round(r * (low ? 3 : 5.2)))),
+      pos = [],
+      col = [],
+      idx = [],
+      // the gills' underside, as the gill disc under the cap lies, a little below it
+      yAt = (q) =>
+        (q < 0.6 ? -ch * (0.05 + (0.035 * (q - 0.16)) / 0.44) : -ch * (0.085 - (0.055 * (q - 0.6)) / 0.35)) -
+        r * 0.012,
+      // (the gill materials' channels: red the gill disc, green the blades, blue the spots; gwGillMaterials)
+      main = [0, 1, 0],
+      fork = [0, 0.82, 0],
+      blade = (a, q0, q1, w, c) => {
+        let v = pos.length / 3,
+          y0 = yAt(q0),
+          y1 = yAt(q1);
+        pos.push(
+          Math.cos(a) * q0 * r,
+          y0,
+          Math.sin(a) * q0 * r,
+          Math.cos(a - w) * q1 * r,
+          y1,
+          Math.sin(a - w) * q1 * r,
+          Math.cos(a + w) * q1 * r,
+          y1,
+          Math.sin(a + w) * q1 * r,
+        ),
+          col.push(...c, ...c, ...c),
+          idx.push(v, v + 1, v + 2);
+      };
+    for (let j = 0; j < n; j++) {
+      let a = (j / n) * ao;
+      blade(a, 0.17, 0.95, (0.42 * Math.PI) / n, main);
+      // every other gap a shorter blade, forking in from the rim
+      (low && j % 2) || blade(a + Math.PI / n, 0.5, 0.93, (0.3 * Math.PI) / n, fork);
+    }
+    let g = new lo();
+    g.setAttribute("position", new Kn(new Float32Array(pos), 3)), g.setIndex(idx);
+    out.push(
+      Gn(g, {
+        matrix: m,
+        colorFn: (x2, y2, z2, a2, b2, c2, k) => [col[k * 3], col[k * 3 + 1], col[k * 3 + 2]],
+      }),
+    );
+  }
+  function gwCapSpot(list, Ye, se, J, N, rad, C, Y) {
+    if (!list.spots) return;
+    let q = Xd(rad / se),
+      tilt = Math.atan2(J * 0.5, se * 0.45) * Xd((q - 0.2) / 0.5),
+      sz = se * (0.055 + 0.035 * Math.abs(Math.sin(N * 7.3 + rad))),
+      m = co(Ye.x, Ye.y, Ye.z, C, 0, Y).multiply(
+        co(
+          Math.cos(N) * rad,
+          J * (1 - q * 0.6) * 0.93 + sz * 0.08,
+          Math.sin(N) * rad,
+          0,
+          -N,
+          -tilt,
+          [1, 0.3, 1],
+        ),
+      );
+    list.spots.push(Gn(new Ao(sz, d ? 5 : 7, 3), { matrix: m, color: [0, 0, 1] }));
+  }
   // (Sporewood's Drowned Greenhouse) its glasshouses, from their own seed so the rest of the plan is as it was; the cap
   // trees and the flora keep clear of their footprint (the caps list). Its pieces go in their own lists (`parts`), which
   // the arena makes into their own meshes; its glass and lamp are made by the arena too.
-  let gwGh = null;
+  let gwGh = null,
+    gwPerches = [];
+  y.perches = gwPerches;
   for (let id of B?.loopPlaceIds?.("sporewood") || []) {
     let place = B?.loopPlace?.(id);
     if (!place?.greenhouse) continue;
     let parts = { org: [], bars: [], rock: [], glow: [] };
     gwGh = gwGreenhouse(place, {
+      art: B?.LOOP?.sporeArt !== !1,
       org: parts.org,
       bars: parts.bars,
       rock: parts.rock,
@@ -81860,6 +84533,7 @@ function eN({
       radial: le = 9,
       list: ie = o,
       stalk: Te = 0.13,
+      gold: gwGold = 0,
     } = {},
   ) {
     let Ye = ye[ye.length - 1],
@@ -81870,12 +84544,27 @@ function eN({
         le,
         Math.max(10, ye.length * 5),
       );
-    ie.org.push(Gn(pe, { colorFn: S(ye[0].y, W) }));
+    // (Sporewood to its target pictures) a creamier, less white stalk, streaked a little along its length
+    let gwStalk = S(ye[0].y, W);
+    ie.org.push(
+      Gn(pe, {
+        colorFn: gwTarget
+          ? (x2, y2, z2) => ko(gwStalk(x2, y2), 0.8 + 0.08 * Math.sin(Math.atan2(z2 - Ye.z, x2 - Ye.x) * 9))
+          : gwStalk,
+      }),
+    );
+    // (Sporewood to its target pictures: on low the cap has no underside of its own inside its rim, which the gill disc,
+    // drawn from its middle there, covers; a lit underside under it cost the frame twice over a broad cap)
     let J = se * ne,
+      gwBare = gwTarget && d,
       Ne = Ar(
         [
-          [0.01, 0],
-          [se * 0.5, -J * 0.02],
+          ...(gwBare
+            ? []
+            : [
+                [0.01, 0],
+                [se * 0.5, -J * 0.02],
+              ]),
           [se * 0.92, -J * 0.06],
           [se, J * 0.08],
           [se * 0.86, J * 0.5],
@@ -81885,39 +84574,104 @@ function eN({
         se > 6 ? 26 : 16,
       );
     _l(Ne, se * 0.035, 1.1, Ye.x);
-    let Xe = Jn(T, M, 0.35);
-    ie.org.push(
-      Gn(Ne, {
-        matrix: co(Ye.x, Ye.y, Ye.z, C, h() * ao, Y),
-        colorFn: (Ze, xe, N, _e, rt) =>
-          rt < -0.2 ? Jn(Xe, T, Xd((xe - Ye.y) / J) * 0.5) : Jn(O, T, Xd((xe - Ye.y) / J) * 0.8),
-      }),
-    );
+    let Xe = Jn(T, M, 0.35),
+      capYaw = h() * ao,
+      capM = co(Ye.x, Ye.y, Ye.z, C, capYaw, Y),
+      // (with the art, the gills a little lower: the cap's rough underside reaches down as far as se * 0.035)
+      gillM = co(Ye.x, Ye.y - 0.03 - (gwTarget ? se * 0.04 : 0), Ye.z, C, 0, Y);
+    if (gwTarget) {
+      // (Sporewood to its target pictures) an olive cap, darker at its rim's edge, over a pink-cream underside with
+      // radial gills (gwCapGills), and a ragged skirt round the stalk under it
+      ie.org.push(
+        Gn(Ne, {
+          matrix: capM,
+          colorFn: (Ze, xe, N, _e, rt) =>
+            rt < -0.2
+              ? gwTargetC.under
+              : rt < 0.45
+                ? Jn(gwTargetC.rim, O, 0.3)
+                : Jn(O, T, Xd((xe - Ye.y) / J) * 0.85),
+        }),
+      );
+      gwCapGills(ie, se, J, gillM, { gold: gwGold, low: d });
+      if (se > 1.6) {
+        // (round five: longer and torn, its hem ragged)
+        let sk = ee * 0.95,
+          skirt = Ar(
+            [
+              [sk * 1.02, 0],
+              [sk * 1.55, -se * 0.08],
+              [sk * 1.95, -se * 0.24],
+            ],
+            se > 6 ? 12 : 9,
+          );
+        _l(skirt, se * 0.055, 2.9, Ye.z);
+        ie.org.push(
+          Gn(skirt, {
+            matrix: co(Ye.x, Ye.y - J * 0.12 - se * 0.12, Ye.z, C, capYaw, Y),
+            colorFn: (Ze, xe) => Jn(M, A, 0.35 + 0.2 * Math.sin(Ze * 7 + xe * 3)),
+          }),
+        );
+      }
+    } else
+      ie.org.push(
+        Gn(Ne, {
+          matrix: capM,
+          colorFn: (Ze, xe, N, _e, rt) =>
+            rt < -0.2 ? Jn(Xe, T, Xd((xe - Ye.y) / J) * 0.5) : Jn(O, T, Xd((xe - Ye.y) / J) * 0.8),
+        }),
+      );
     let lt = Ar(
       [
-        [se * 0.16, -J * 0.05],
+        [gwBare ? 0.01 : se * 0.16, -J * 0.05],
         [se * 0.6, -J * 0.085],
         [se * 0.95, -J * 0.03],
       ],
       se > 6 ? 26 : 16,
     );
-    if ((ie.glow.push(Gn(lt, { matrix: co(Ye.x, Ye.y - 0.03, Ye.z, C, 0, Y), color: ko(he, 1.5) })), X))
+    gwTarget
+      ? (gwGold && !d ? ie.goldGills : ie.gills).push(Gn(lt, { matrix: gillM, color: [1, 0, 0] }))
+      : ie.glow.push(Gn(lt, { matrix: gillM, color: ko(he, 1.5) }));
+    if (X)
       for (let Ze = 0, xe = 2 + ((h() * 4) | 0); Ze < xe; Ze++) {
         let N = h() * ao,
           _e = se * h.range(0.2, 0.7);
-        ie.glow.push(
-          Gn(new Ao(se * 0.045, 5, 4), {
-            matrix: co(
-              Ye.x + Math.cos(N) * _e,
-              Ye.y + J * (1 - (_e / se) * 0.6) * 0.93,
-              Ye.z + Math.sin(N) * _e,
-            ),
-            color: ko(l.accent, 1.6),
-          }),
-        );
+        gwTarget
+          ? gwCapSpot(ie, Ye, se, J, N, _e, C, Y)
+          : ie.glow.push(
+              Gn(new Ao(se * 0.045, 5, 4), {
+                matrix: co(
+                  Ye.x + Math.cos(N) * _e,
+                  Ye.y + J * (1 - (_e / se) * 0.6) * 0.93,
+                  Ye.z + Math.sin(N) * _e,
+                ),
+                color: ko(l.accent, 1.6),
+              }),
+            );
       }
+    // (Sporewood to its target pictures) more spots on the broad caps, by their own seed
+    if (X && gwTarget && se > 2.5)
+      for (let Ze = 0, xe = Math.round(se * (d ? 0.8 : 1.6)); Ze < xe; Ze++)
+        gwCapSpot(ie, Ye, se, J, gwSpotRng() * ao, se * (0.15 + 0.62 * gwSpotRng()), C, Y);
+    // (the art round) a cap top the spore-gliders can rest on (not the Mother Cap, nor the tall rim caps)
+    se <= (gwTarget ? 7.6 : 6) &&
+      Ye.y < (gwTarget ? 22 : 16) &&
+      !gwGold &&
+      gwPerches.push({
+        x: +Ye.x.toFixed(2),
+        y: +(Ye.y + J * 0.97).toFixed(2),
+        z: +Ye.z.toFixed(2),
+        r: +se.toFixed(2),
+      });
     return (
-      i.add(Ye.x, Ye.y - J * 0.3, Ye.z, ko(he, 0.6), Math.min(se * 2.4, 9)),
+      // (Sporewood to its target pictures) a broad cap's glow under it is the gills' pale teal, the Mother Cap's gold
+      i.add(
+        Ye.x,
+        Ye.y - J * 0.3,
+        Ye.z,
+        gwTarget && se > 2.5 ? (gwGold ? [0.7, 0.5, 0.18] : [0.26, 0.5, 0.48]) : ko(he, 0.6),
+        Math.min(se * 2.4, 9),
+      ),
       _ > 0 &&
         c(
           Ye.x,
@@ -81967,13 +84721,29 @@ function eN({
       let C = h.range(28, 40),
         Y = h.range(9, 15),
         le = P(_, W) - 2,
-        ie = h() * ao,
-        Te = ns(
-          [fi(0, -2, 0), fi(h.range(-2, 2), C * 0.5, 0), fi(h.range(-4, 4), C, 0)],
-          (Ne) => 2.2 * (1.3 - Ne * 0.5),
-          7,
-          10,
+        ie = h() * ao;
+      if (gwTarget) {
+        // (Sporewood to its target pictures) the canopy: these far caps stand lower and are drawn as the near ones are
+        // (pale stalks, olive caps, pink-cream gills), no longer as dark shapes against the vault
+        let hh = 15 + (C - 28) * 0.8,
+          lean = [h.range(-2, 2), h.range(-4, 4)];
+        Z(
+          [
+            fi(_, le, W),
+            fi(_ + lean[0] * 0.5, le + hh * 0.5, W + lean[1] * 0.3),
+            fi(_ + lean[0], le + hh, W + lean[1]),
+          ],
+          Y * 0.85,
+          { capH: 0.34, mossTo: 4, radial: 9, stalk: 0.1 },
         );
+        continue;
+      }
+      let Te = ns(
+        [fi(0, -2, 0), fi(h.range(-2, 2), C * 0.5, 0), fi(h.range(-4, 4), C, 0)],
+        (Ne) => 2.2 * (1.3 - Ne * 0.5),
+        7,
+        10,
+      );
       a.ink.push(Gn(Te, { matrix: co(_, le, W, 0, ie, 0), color: f }));
       let Ye = Y * 0.38,
         ee = Ar(
@@ -82030,7 +84800,7 @@ function eN({
           fi(ne - (ne - _) * 0.45, X + 12, he - (he - W) * 0.45),
           fi(_ + (ne - _) * 0.1, 20, W + (he - W) * 0.1),
         ],
-        Y = Z(C, 11, { capH: 0.4, anchor: 2.4, mossTo: 6, radial: 12, tiltX: 0.12, stalk: 0.11 });
+        Y = Z(C, 11, { capH: 0.4, anchor: 2.4, mossTo: 6, radial: 12, tiltX: 0.12, stalk: 0.11, gold: 1 });
       for (let le = 0; le < 6; le++) {
         let ie = (le / 6) * ao + h.range(-0.3, 0.3),
           Te = h.range(2.6, 4.2),
@@ -82060,16 +84830,29 @@ function eN({
     ]) {
       let X = vy(u, ye.x + he, ye.z, 0, ne, ne > 0 ? 6.5 : 3, 30);
       if (!X) continue;
-      let _ = P(X.x, X.z) - 0.4,
-        W = ye.z + ne * 1.2,
-        C = ye.x + he * 0.6,
-        Y = [
-          fi(X.x, _, X.z),
-          fi(X.x - he * 0.05, _ + 3.2, X.z - ne * 0.6),
-          fi((X.x + C) / 2, _ + 6.8, (X.z + W) / 2 + ne * 0.6),
-          fi(C, 10.4 + (ne > 0 ? 0.8 : 0), W),
-        ],
-        le = Z(Y, ne > 0 ? 4.6 : 5.4, { capH: 0.4, anchor: 2, mossTo: 3.5, tiltX: -ne * 0.12, stalk: 0.085 });
+      // (Sporewood to its target pictures) the north cap is the great leaning one of the designer's picture, its cap
+      // reaching right across the neck; the south one smaller
+      let big = gwTarget && ne < 0,
+        _ = P(X.x, X.z) - 0.4,
+        W = big ? ye.z - ne * 0.9 : ye.z + ne * 1.2,
+        C = ye.x + he * (big ? 0.45 : 0.6),
+        Y = big
+          ? [0, 0.34, 0.67, 1].map((q) =>
+              fi(X.x + (C - X.x) * q, _ + (9.8 - _) * q + Math.sin(Math.PI * q) * 0.8, X.z + (W - X.z) * q),
+            )
+          : [
+              fi(X.x, _, X.z),
+              fi(X.x - he * 0.05, _ + 3.2, X.z - ne * 0.6),
+              fi((X.x + C) / 2, _ + 6.8, (X.z + W) / 2 + ne * 0.6),
+              fi(C, 10.4 + (ne > 0 ? 0.8 : 0), W),
+            ],
+        le = Z(Y, big ? 7.4 : gwTarget ? 4.2 : ne > 0 ? 4.6 : 5.4, {
+          capH: big ? 0.34 : 0.4,
+          anchor: 2,
+          mossTo: 3.5,
+          tiltX: -ne * (big ? 0.2 : 0.12),
+          stalk: big ? 0.1 : 0.085,
+        });
       for (let ie = 0; ie <= 6; ie++) {
         let Te = ie / 6;
         w.push({ x: X.x + (C - X.x) * Te, z: X.z + (W - X.z) * Te, r: 0.9 });
@@ -82342,25 +85125,107 @@ function eN({
           });
         }
     }
-    let ne = {};
-    for (let he = 0; he < 900 && se < ye; he++) {
-      if ((Mc(u, h() * u.len, ne), ne.nz > 0.3 || ne.h < 1.4)) continue;
-      let X = h.range(3, 8),
+    let ne = {},
+      // (Sporewood to its target pictures) the canopy over each place: more cap trees and broader, standing on the
+      // terraces, low and thick-stalked, their caps reaching out over the water (`gwCanopy` of them; their anchors'
+      // lights are the old trees' number)
+      gwCanopy = gwTarget ? Math.round(o3(d ? n.canopy?.low : n.canopy?.trees, d ? 10 : 26)) : ye,
+      gwLit = 0;
+    // ... the broadest and lowest first, on the banks nearest each place, leaning out over its water: chunky, faceted
+    // stalks and caps 6.8 to 9.2 m up, so from the place the caps hang overhead (`atPlaces` a place, one on low)
+    if (gwTarget) {
+      let sp = {};
+      for (let [id, k] of [
+        ["lullaby", 3],
+        ["veilwater", 0],
+        ["gill_harp", 1],
+        ["mothers_cup", 2],
+      ]) {
+        let A = B?.loopPlace?.(id)?.area;
+        if (!A) continue;
+        let cand = [],
+          here = [],
+          // (on low one a place, but none more at the Gill Harp, whose own great cap hangs over it)
+          per = d ? (id === "gill_harp" ? 0 : 1) : k;
+        for (let q = 0; q < u.len; q += 1.5) {
+          Mc(u, q, sp);
+          let dd = Math.hypot(sp.x - A.x, sp.z - A.z);
+          dd < A.r + 9 && cand.push({ x: sp.x, z: sp.z, nx: sp.nx, nz: sp.nz, d: dd });
+        }
+        cand.sort((a2, b2) => a2.d - b2.d);
+        for (let c2 of cand) {
+          if (here.length >= per || se >= gwCanopy) break;
+          let back = h.range(2.2, 3.6),
+            bx = c2.x + c2.nx * back,
+            bz = c2.z + c2.nz * back;
+          if (
+            vi(u, bx, bz) > -1.5 ||
+            here.some((p2) => Math.hypot(p2.x - bx, p2.z - bz) < 8.5) ||
+            g.some((ee) => Math.hypot(ee.x - bx, ee.z - bz) < ee.r + 2.5) ||
+            z(bx, bz, 2.5)
+          )
+            continue;
+          let gy = P(bx, bz) - 0.3,
+            tall = Math.max(4.5, h.range(6.8, 9.2) - gy),
+            tx = A.x - bx,
+            tz = A.z - bz,
+            tl = Math.hypot(tx, tz) || 1,
+            lean = Math.min(tl * 0.55, 5.5);
+          Z(
+            [
+              fi(bx, gy, bz),
+              fi(bx + (tx / tl) * lean * 0.25, gy + tall * 0.5, bz + (tz / tl) * lean * 0.25),
+              fi(bx + (tx / tl) * lean, gy + tall, bz + (tz / tl) * lean),
+            ],
+            h.range(6.2, 8.6),
+            { capH: 0.32, mossTo: 2.6, stalk: 0.17, radial: 7 },
+          );
+          g.push({ x: bx, z: bz, r: 1.6 }), here.push({ x: bx, z: bz }), se++;
+        }
+      }
+      // the Veilwater's own great cap on its far bank, over its pool, as the designer's night picture has it
+      let vc = n.veilCap;
+      if (vc && vi(u, vc.x, vc.z) < -1) {
+        let gy = P(vc.x, vc.z) - 0.4;
+        Z(
+          [
+            fi(vc.x, gy, vc.z),
+            fi(vc.x + (vc.tx - vc.x) * 0.3, gy + (vc.y - gy) * 0.5, vc.z),
+            fi(vc.tx, vc.y, vc.tz),
+          ],
+          vc.r,
+          { capH: 0.36, anchor: d ? 0 : 2.2, mossTo: 3, stalk: 0.16, radial: 8 },
+        ),
+          g.push({ x: vc.x, z: vc.z, r: 2 }),
+          se++;
+      }
+    }
+    for (let he = 0; he < (gwTarget ? 1600 : 900) && se < gwCanopy; he++) {
+      if ((Mc(u, h() * u.len, ne), (!gwTarget && ne.nz > 0.3) || ne.h < (gwTarget ? 0.6 : 1.4))) continue;
+      let X = gwTarget ? h.range(3.5, 9) : h.range(3, 8),
         _ = ne.x + ne.nx * X,
         W = ne.z + ne.nz * X;
-      if (vi(u, _, W) > -2 || g.some((ee) => Math.hypot(ee.x - _, ee.z - W) < 9) || z(_, W, 6)) continue;
-      let C = h.range(6, 11),
-        Y = h.range(2.4, 4.2),
+      if (
+        vi(u, _, W) > -2 ||
+        g.some((ee) => Math.hypot(ee.x - _, ee.z - W) < (gwTarget ? 10 : 9)) ||
+        z(_, W, gwTarget ? 4 : 6)
+      )
+        continue;
+      let C = gwTarget ? h.range(5.5, 9.5) : h.range(6, 11),
+        Y = gwTarget ? h.range(4.5, 7.5) : h.range(2.4, 4.2),
         le = P(_, W) - 0.3,
         ie = h.range(-0.25, 0.25),
-        Te = -ne.nx * C * 0.18,
-        Ye = -ne.nz * C * 0.18;
+        Te = -ne.nx * C * (gwTarget ? 0.26 : 0.18),
+        Ye = -ne.nz * C * (gwTarget ? 0.26 : 0.18),
+        lit = se % 3 === 0 && gwLit < Math.ceil(ye / 3);
       Z([fi(_, le, W), fi(_ + Te * 0.3 + ie, le + C * 0.5, W + Ye * 0.3), fi(_ + Te, le + C, W + Ye)], Y, {
-        capH: 0.45,
-        anchor: se % 3 === 0 ? 2.8 : 0,
+        capH: gwTarget ? 0.34 : 0.45,
+        anchor: lit ? 2.8 : 0,
         mossTo: 2.4,
+        ...(gwTarget ? { stalk: 0.16, radial: 7 } : {}),
       }),
-        g.push({ x: _, z: W, r: 0.8 }),
+        lit && gwLit++,
+        g.push({ x: _, z: W, r: gwTarget ? 1.1 : 0.8 }),
         se++;
     }
     y.capTrees = se;
@@ -82481,6 +85346,187 @@ function eN({
       }
     }
   }
+  // (Sporewood to its target pictures) the banks' terraces: the blocks of moss on brown earth the ground steps in (the
+  // ground's mesh draws them)
+  u.gwTerr && (y.terraces = u.gwTerr.blocks || 0);
+  // ... and what grows on them, as the designer's pictures have it: grass tufts and ferns along each step, and now and
+  // then a cluster of small glowing caps (best; medium about half as many, low a few)
+  if (u.gwTerr) {
+    let T = u.gwTerr,
+      share = d ? 0.12 : dMid ? 1.6 : 3.2,
+      rp = Dr(((t.artSeed | 0) ^ 577215) >>> 0),
+      q0 = { x: 0, z: 0, nx: 0, nz: 0, h: 0, shelf: 0 },
+      q1 = { x: 0, z: 0, nx: 0, nz: 0, h: 0, shelf: 0 },
+      grown = 0;
+    for (let bi = 0, nb = Math.floor(u.len / T.len); bi < nb; bi++) {
+      Mc(u, bi * T.len, q0), Mc(u, (bi + 1) * T.len, q1);
+      let H = gwTerraceSteps(T, bi);
+      for (let k = 0; k < T.d.length; k++)
+        for (let j = 0, nj = Math.floor(share) + (rp() < share % 1 ? 1 : 0); j < nj; j++) {
+          let tq = rp.range(0.15, 0.85),
+            sq = bi * T.len + tq * T.len,
+            d0 = k ? gwTerraceDepth(T, sq, k - 1) : 0.2,
+            d1 = gwTerraceDepth(T, sq, k),
+            dq = d0 + (d1 - d0) * rp.range(0.25, 0.75),
+            px = q0.x + (q1.x - q0.x) * tq + ((q0.nx + q1.nx) / 2) * dq,
+            pz = q0.z + (q1.z - q0.z) * tq + ((q0.nz + q1.nz) / 2) * dq;
+          if (
+            vi(u, px, pz) > -0.5 ||
+            Math.abs(P(px, pz) - H[k]) > 0.12 ||
+            g.some((c2) => Math.hypot(c2.x - px, c2.z - pz) < c2.r + 0.4)
+          )
+            continue;
+          let r = rp(),
+            kind =
+              r < 0.18
+                ? r < 0.1
+                  ? "capCluster"
+                  : "paleCluster"
+                : r < 0.48
+                  ? "sedge"
+                  : r < 0.8
+                    ? "fern"
+                    : "fernUp";
+          m.push({
+            k: kind,
+            x: px,
+            y: H[k] - 0.03,
+            z: pz,
+            ry: rp() * ao,
+            s:
+              kind === "sedge"
+                ? rp.range(1, 1.4)
+                : kind.endsWith("Cluster")
+                  ? rp.range(0.9, 1.3)
+                  : rp.range(0.8, 1.2),
+            sy: rp.range(0.85, 1.2),
+          }),
+            grown++;
+        }
+    }
+    y.terracePlants = grown;
+  }
+  // (Sporewood to its target pictures) the bank beside the Greenhouse strewn with old seed trays and clay pots, some on
+  // their sides, as the designer's picture has it
+  if (gwTarget && gwGh?.layout) {
+    let L2 = gwGh.layout,
+      rt = Dr(((t.artSeed | 0) ^ 161803) >>> 0),
+      yaw = Math.atan2(-L2.sz, L2.sx),
+      clay = Xo(0x8a4a30),
+      soil = Xo(0x2a2018);
+    for (let q = 0; q < (d ? 6 : 14); q++) {
+      let at = L2.at(rt.range(6.2, 10.5), rt.range(-2.5, 7.5)),
+        kind = rt(),
+        tilt = rt.range(-0.08, 0.08),
+        turn = yaw + rt.range(-0.7, 0.7);
+      if (vi(u, at.x, at.z) > -0.4) continue;
+      let y0 = P(at.x, at.z);
+      if (kind < 0.5) {
+        // a seed tray: a shallow wooden box of soil, its cells marked by two slats each way
+        o.org.push(
+          Gn(new Eo(0.64, 0.1, 0.46), {
+            matrix: co(at.x, y0 + 0.05, at.z, tilt, turn, tilt),
+            colorFn: (x2, y2) => (y2 > y0 + 0.08 ? soil : Jn(r.wood, soil, 0.1)),
+          }),
+        );
+        if (!d)
+          for (let k = -1; k <= 1; k += 2)
+            o.org.push(
+              Gn(new Eo(0.62, 0.03, 0.025), {
+                matrix: co(
+                  at.x + Math.sin(turn) * 0.08 * k,
+                  y0 + 0.11,
+                  at.z + Math.cos(turn) * 0.08 * k,
+                  0,
+                  turn,
+                  0,
+                ),
+                color: r.wood,
+              }),
+              Gn(new Eo(0.025, 0.03, 0.44), {
+                matrix: co(
+                  at.x + Math.cos(turn) * 0.11 * k,
+                  y0 + 0.11,
+                  at.z - Math.sin(turn) * 0.11 * k,
+                  0,
+                  turn,
+                  0,
+                ),
+                color: r.wood,
+              }),
+            );
+      } else {
+        // a clay pot, upright or fallen on its side
+        let side = rt() < 0.45,
+          rr = rt.range(0.12, 0.2);
+        o.org.push(
+          Gn(
+            Ar(
+              [
+                [rr * 0.62, 0],
+                [rr, rr * 1.25],
+                [rr * 1.12, rr * 1.3],
+                [rr * 1.08, rr * 1.45],
+                [rr * 0.9, rr * 1.42],
+              ],
+              d ? 6 : 9,
+            ),
+            {
+              matrix: co(at.x, y0 + (side ? rr * 0.95 : 0), at.z, side ? Math.PI / 2 : 0, rt() * ao, 0),
+              colorFn: (x2, y2, z2, nx2, ny2) => Jn(ko(clay, 0.65), clay, Xd(0.5 + 0.5 * ny2)),
+            },
+          ),
+        );
+      }
+    }
+  }
+  // (Sporewood to its target pictures) a lantern afloat in the Veilwater's pool, as the designer's night picture has it:
+  // a wooden float, an iron lantern with warm glass, its glow and its light on the water
+  if (gwTarget)
+    for (let [lx, lz] of n.lanterns || []) {
+      if (vi(u, lx, lz) < 0.8) continue;
+      y.lanterns = (y.lanterns || 0) + 1;
+      let iron = [0.07, 0.06, 0.055];
+      o.org.push(
+        Gn(new Xn(0.32, 0.38, 0.14, 10), { matrix: co(lx, 0.02, lz), color: Jn(r.wood, M, 0.12) }),
+        Gn(new Xn(0.15, 0.17, 0.05, 8), { matrix: co(lx, 0.12, lz), color: iron }),
+        Gn(new ii(0.17, 0.12, 8), { matrix: co(lx, 0.47, lz), color: iron }),
+        Gn(new Ao(0.035, 6, 4), { matrix: co(lx, 0.55, lz), color: iron }),
+      );
+      for (let q = 0; q < 4; q++) {
+        let a = (q / 4) * ao + 0.4;
+        o.org.push(
+          Gn(new Eo(0.025, 0.3, 0.025), {
+            matrix: co(lx + Math.cos(a) * 0.12, 0.29, lz + Math.sin(a) * 0.12),
+            color: iron,
+          }),
+        );
+      }
+      o.glow.push(Gn(new Xn(0.105, 0.105, 0.26, 6), { matrix: co(lx, 0.29, lz), color: [2.1, 1.3, 0.5] }));
+      // (its glow, and its light on the water and on what stands near: not on low, where each light near the raft costs
+      // every pixel of water a step and a glow close by covers much of the frame)
+      d ||
+        (i.add(lx, 0.32, lz, [0.95, 0.58, 0.22], 2.8),
+        c(lx, 0.7, lz, 0xffb060, 1.6, 7),
+        p.push({ key: `lantern${p.length}`, kind: "cap", x: lx, y: 0.4, z: lz, k: 1 }));
+    }
+  // (the art round) the places redressed: what is left of the old gardens at each of the five (gwSporeRedress)
+  y.redress =
+    (B?.LOOP?.sporeArt !== !1 || null) &&
+    gwSporeRedress({
+      L: u,
+      ground: P,
+      kit: o,
+      extra: m,
+      caps: g,
+      halos: i,
+      K: r,
+      PL: l,
+      rng: Dr(((t.artSeed | 0) ^ 613247) >>> 0),
+      low: d,
+      medium: dMid,
+      step: gwGh?.layout ? { y: gwGh.layout.landing.y } : null,
+    });
   let Se = null;
   {
     let ye = n.haze || {},
@@ -84540,6 +87586,23 @@ function aN(e, t, n = {}) {
     L = (H) => (H && y.texs.add(H), H),
     E = new fo();
   E.name = "arena:" + (o.id || l);
+  // (Sporewood to its target pictures) its banks in terraces (gwTerraceGround), with the rest of its art: the ground
+  // under each step lies a cell and a third further back, so the steps' blocks cover its slopes
+  if (t.outline) {
+    let gh = l === "sporewood" ? e?.data?.loopPlace?.("drowned_greenhouse")?.greenhouse : null;
+    t.outline.gwTerr =
+      l === "sporewood" && c?.terrace && e?.data?.LOOP?.sporeArt !== !1
+        ? {
+            ...c.terrace,
+            under: g ? 3.9 : 2.6,
+            keep: [
+              ...(gh ? [{ x: gh.x, z: gh.z, r: 9 }] : []),
+              ...(t.docks?.[0] ? [{ x: t.docks[0].x, z: t.docks[0].z, r: 5 }] : []),
+              ...(c.terrace.keep || []),
+            ],
+          }
+        : null;
+  }
   let O = {},
     T = performance.now(),
     x = (H) => {
@@ -84603,6 +87666,8 @@ function aN(e, t, n = {}) {
     Se = b(J2(ny(0.09, gl))),
     ye = b(J2(ny(0.05, gl))),
     se = { rock: [], org: [], glow: [], fine: [] },
+    // (Sporewood to its target pictures) its caps' gills and spots, and the Mother Cap's gold gills (eN's gwCapGills)
+    gwGillTint = l === "sporewood" && c && e?.data?.LOOP?.sporeArt !== !1 ? gwGillMaterials(b) : null,
     ne = l === "mossmere" && n.face !== !1 && Ud(e?.data, o.id || "mossmere"),
     he = ne
       ? {
@@ -84616,6 +87681,7 @@ function aN(e, t, n = {}) {
       : null,
     X = { i: 0, t: 0, linked: !1 },
     _ = ne || c ? Ek() : null;
+  gwGillTint && Object.assign(se, { gills: [], spots: [], goldGills: [] });
   _ && (_.add(Z, !0), _.add(Se, !1), _.add(D, !0), _.add(ye, !1));
   let W = (H) => {
       _ &&
@@ -85078,7 +88144,7 @@ $1`,
         let bt = vi(H, nn, En),
           Kt = Math.abs(bt) < Ee * 0.45;
         Kt && (ld(H, nn, En, zt), (nn -= zt.x * bt), (En -= zt.z * bt));
-        let $e = Kt ? 0 : Ff(H, nn, En);
+        let $e = Kt ? 0 : Ff(H, nn, En, !0);
         (st[fn * 3] = nn), (st[fn * 3 + 1] = $e), (st[fn * 3 + 2] = En), (Mt[fn] = Kt ? 0 : bt);
         let Fe = Sg(nn * 0.12 + ke, $e * 0.2, En * 0.12 + Ce, 3),
           pt = Gs(nn * 0.45 + Ce, $e * 0.5, En * 0.45 + ke),
@@ -85117,6 +88183,26 @@ $1`,
             ? ue.push(fn, En, vt, fn, vt, nn)
             : ue.push(fn, En, nn, nn, En, vt));
       }
+    // (Sporewood to its target pictures) its terraces' blocks join the ground's mesh (gwTerraceBlocks)
+    let gwTB = H.gwTerr
+      ? gwTerraceBlocks(H, {
+          moss: U ? [ko(U[0], 0.62), ko(U[1], 0.62)] : [i.moss, i.mossHi],
+          low: g,
+          rng: Dr(((t.artSeed | 0) ^ 314159) >>> 0),
+          k: 0.66,
+        })
+      : null;
+    if (gwTB) {
+      let n0 = qe,
+        grow = (a, add, w) => {
+          let out = new Float32Array(a.length + add.length);
+          return out.set(a), out.set(add, a.length), out;
+        };
+      (st = grow(st, gwTB.pos)), (xt = grow(xt, gwTB.col)), Ut && (Ut = grow(Ut, gwTB.moss));
+      // (the blocks first, so the ground behind them is never shaded where they stand in front of it)
+      ue = gwTB.idx.map((q) => q + n0).concat(ue);
+      H.gwTerr.blocks = gwTB.count;
+    }
     let Oe = v(new lo());
     Oe.setAttribute("position", new Kn(st, 3)),
       Oe.setAttribute("color", new Kn(xt, 3)),
@@ -85323,7 +88409,7 @@ $1`,
         power: H.power,
       };
     }),
-    lt = QI(Xe);
+    lt = QI(Xe, l === "sporewood" && !!c);
   lt.geos.forEach(v),
     lt.mats.forEach(b),
     E.add(lt.mesh, lt.pools),
@@ -86571,6 +89657,14 @@ $1`,
   // (the reeds take no cast shadow: a bed at a rock's shaded foot read as a black scatter, and thin blades gain nothing)
   let gwFineMesh = Re(se.fine, ge, null, "fine", !1);
   ne && gwFineMesh && (gwFineMesh.receiveShadow = !1), Re(se.glow, be, null, "glows");
+  // (Sporewood to its target pictures) its caps' gills and spots in the hour's gill light, and the Mother Cap's in gold
+  // (drawn before the rest, so the caps' lit undersides behind their gills are never shaded)
+  if (gwGillTint)
+    for (let gm of [
+      Re([...se.gills, ...se.spots], gwGillTint.mat, null, "capGills", !1),
+      Re(se.goldGills, gwGillTint.gold, null, "capGold", !1),
+    ])
+      gm && (gm.renderOrder = -1);
   let k = b(
     el(
       {
@@ -86672,6 +89766,7 @@ $1`,
       caps: ve?.caps || [],
       extra: ve?.extra || [],
       rafts: H?.LOOP?.wildlife?.[Ee]?.frogs?.groups || [],
+      art: H?.LOOP?.sporeArt !== !1,
     });
     ($ = HO(t, c, { tier: K, low: g, K: i, rimC: z, plan: Ce })), E.add($.group);
     for (let qe of $.meshes) Qe.push(qe);
@@ -86687,6 +89782,7 @@ $1`,
   if (ve?.greenhouse)
     try {
       gwGhLamp = gwGreenhouseLamp(ve.greenhouse, {
+        art: e.data?.LOOP?.sporeArt !== !1,
         group: E,
         halos: P,
         anchor: j,
@@ -87309,6 +90405,8 @@ $1`,
       Mn.lerp(at.copy(Mn).lerp(gn.dawnMist, 0.35).lerp(gn.warm, 0.22).multiplyScalar(1.22), je * 0.65),
       H.horizon && Mn.lerp(H.horizon, 0.7),
       kn.copy(gn.ink).lerp(H.fog, 0.14);
+    // (Sporewood to its target pictures) its far forest stands in the hour's haze, never black against the vault
+    gwGillTint && kn.lerp(H.fog, 0.55);
     let K = J.length;
     for (let te = 0; te < K; te++) {
       let ke = J[te],
@@ -87353,12 +90451,13 @@ $1`,
       (P.uniforms.uBright.value = H.glowK),
       gwTowerMat && gwTowerMat.color.setScalar(0.82 - 0.52 * Ee),
       // (Mossmere's lamp glass glows with the hour: a paler, quieter glass in the early evening's light, full and warm at night)
-      l === "mossmere" &&
-        (be.color.setRGB(0.8 + 0.3 * Ee, 0.78 + 0.28 * Ee, 0.74 + 0.22 * Ee),
+      l === "mossmere" && be.color.setRGB(0.8 + 0.3 * Ee, 0.78 + 0.28 * Ee, 0.74 + 0.22 * Ee),
+      // (its buoy lamps too; and, the art round, Sporewood's by the same rule: its own glows are its caps', which keep theirs)
+      (l === "mossmere" || (l === "sporewood" && c && e.data?.LOOP?.sporeArt !== !1)) &&
         Nt.color
           .set(r.lamp)
           .lerp(gwHueT.set(r.candle), 0.4 * (1 - Ee))
-          .multiplyScalar(2.2 * (0.72 + 0.4 * Ee))),
+          .multiplyScalar(2.2 * (0.72 + 0.4 * Ee)),
       Se.color.set(gl).lerp(H.fog, 0.1 + 0.2 * Ee),
       ye.color.copy(Se.color);
     for (let te of We) te.uniforms.uBright.value = H.partK;
@@ -87376,6 +90475,7 @@ $1`,
       ke.uColor.value.set(te.tint ?? 15124172).lerp(H.fog, 0.35 + 0.3 * Ee),
         (ke.uAmt.value = (te.amt ?? 0.42) * Ce);
     }
+    gwGillTint && gwGillTint.set(H, gwSporeFx.seedfall || 0);
     ve?.falls &&
       (ve.falls.mat.uniforms.uColor.value.set(r.foam).lerp(H.fog, 0.15 + 0.35 * Ee),
       (ve.falls.mat.uniforms.uK.value = 1 - 0.35 * Ee));
@@ -91486,6 +94586,8 @@ function qie(e) {
               }
             : null;
       },
+      // (the art round) builds the lake's scenery again for the quality now set, as loading the lake does (scenarios)
+      rebuildScenery: () => (wt(), !!c),
       debugInfo: () => ({
         zone: l?.id,
         radius: y.radius,
@@ -113097,11 +116199,25 @@ function qre(e) {
         // (Sporewood's look pass: on its dark green water the lantern's light pool is a small warm pool round the raft, about half
         // as wide and softer; at full width it laid one amber wash over the whole foot of the frame. How far the light counts in
         // play is unchanged, and so is Mossmere's pool)
-        gwSmallPool = e.state?.run?.zone === "sporewood";
+        gwSmallPool = e.state?.run?.zone === "sporewood",
+        // (Sporewood's water, the designer's "the water looks terrible", 28 November 2026: by day the pool is faint on the
+        // sunlit water, as the water's own lamp light is; at dusk and at night it is as it was)
+        gwPoolDay = 1;
+      if (gwSmallPool)
+        try {
+          let md = e.world?.getMood?.();
+          gwPoolDay =
+            1 -
+            0.65 *
+              (1 - Math.min(1, Math.max(0, Number(md?.dusk) || 0))) *
+              (1 - Math.min(1, Math.max(0, Number(md?.night) || 0)));
+        } catch {
+          gwPoolDay = 1;
+        }
       (ct.uT.value = ve),
         (ct.uPulse.value = Math.sin(ve * 1.6) * 0.5 + 0.5 + (re - 1) * 2),
         (ct.uK.value = De
-          ? (0.5 + 0.5 * Ft) * (1 + b.boost * 1.4) * (gwSmallPool ? 0.6 : 1)
+          ? (0.5 + 0.5 * Ft) * (1 + b.boost * 1.4) * (gwSmallPool ? 0.6 * gwPoolDay : 1)
           : rc(ct.uK.value, 0, 6, Me)),
         (ct.uDanger.value = De ? Ct : 0);
       let Lt = Math.max(0.5, b.radiusCur * (1 + b.boost * 0.08)) * (gwSmallPool ? 0.5 : 1);
@@ -195442,6 +198558,8 @@ var ij = () => (Array.isArray(X0?.skip?.keys) ? X0.skip.keys : ["Escape", "Enter
   xp = null,
   // Sporewood's spore drift on the water (sporeDriftFx), made when first needed.
   driftFx = null,
+  // (the art round) Sporewood's own creatures (sporeWildlife), made when first needed.
+  sporeWildFx = null,
   li = ms
     ? nI({
         ctx: $t,
@@ -196371,6 +199489,14 @@ function Mj(e) {
         driftFx && driftFx.update(l ? n : 0, { show: i });
     } catch (c) {
       (driftFx = !1), _a("update(drift)", c);
+    }
+  if (ms && sporeWildFx !== !1)
+    try {
+      sporeWildFx ||
+        ((sporeWildFx = sporeWildlife($t) || !1), sporeWildFx && ($t.debug.sporeWild = sporeWildFx)),
+        sporeWildFx && sporeWildFx.update(l ? n : 0, { show: i });
+    } catch (c) {
+      (sporeWildFx = !1), _a("update(sporeWild)", c);
     }
   if (gs) {
     if ($t.firstEvening)

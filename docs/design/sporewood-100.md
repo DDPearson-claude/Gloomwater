@@ -79,7 +79,7 @@ nothing beforehand, playing a timed session.
 | ☑  | A rival can be met again           | Once its part is bought it comes back where it was lost, takes the hook and is named in its toasts; its bent hook hangs on a seed tag ("Old Rivals in Sporewood, met again") |
 | ☑  | Each lake keeps its own            | Mossmere's never shows in Sporewood or the other way round, on the water, the Sheet or Murk's counter, through tows and a reload ("Old Rivals by lake", "an old save")       |
 | ☑  | None at her eddy in her time       | No rival comes within 10 m of the evening's eddy from the seedfall's first sigh to the end of her time ("her eddy in her time")                                              |
-| ☐   | The names read as the old gardens' | You approve the titles and words: "Mother Huskclaw", "Gaffer Thornclaw", "Abbot Seedcoil"                                                                                    |
+| ☑  | The names read as the old gardens' | You approve the titles and words: "Mother Huskclaw", "Gaffer Thornclaw", "Abbot Seedcoil"                                                                                    |
 
 ## The places
 
@@ -101,6 +101,14 @@ nothing beforehand, playing a timed session.
 | ☐   | Burr looks like the lake's keeper    | You approve Burr at his door, by day and by lamp light                                                                  |
 | ☐   | Her meadow reads as an islet         | Testers who see her rise say "an island" or "a meadow" before they say "a fish"                                         |
 | ☐   | It runs on the handheld              | On the device, the Greenhouse and the set-out spot hold their frame rate on the setting "auto" picks                    |
+| ☑  | Its places dressed, margins full     | Margin beds at five places (none on low), props, Burr's moss: build, rebuild clean ("art round, built and freed")       |
+| ☑  | Its own creatures and debris         | Capcrest flees the raft and roosts, a glider leaves its cap, husks edge away, none on low ("its creatures and debris")  |
+| ☑  | Its lamps glow with the hour         | Buoys and Greenhouse lamp paler and warmer early, full at night; nothing in Mossmere ("lamps by the hour")              |
+| ☑  | Its water is its own                 | Lit by the hour at low, medium and best; its own pools and pads; Mossmere's as it was ("Sporewood's water")             |
+| ☐   | The art round looks right            | You approve each place by day and dusk, Burr's spot, the lamps, the capcrest, gliders and debris, low and best          |
+| ☐   | The water looks right                | You approve the water at the Lullaby, the Gill Harp and the Veilwater by day, dusk and night, low and best              |
+| ☑  | Its pieces as the pictures draw them | Terraces, canopy, gills, gold Mother Cap, lantern: build, free, none in Mossmere ("target pictures, built and freed")   |
+| ☐   | It looks like the five pictures      | You approve each concept picture's view beside the concept, low, medium and best                                        |
 
 ## Words
 
