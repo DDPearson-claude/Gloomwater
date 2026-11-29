@@ -534,6 +534,7 @@ at dusk, the chandeliers and the Scrivener's desk at night, the Sleeper beneath 
 - H14: the designer's unfinished playtest note, "The camera angle when unlocking the ...". The Bell Pool reveal reuses the existing mist-lift camera until this is answered.
 - The designer's approval of the Mossbell Isle rock artwork.
 - A play-through by people, told nothing about the case, has not been done yet.
+- Sporewood's look, accepted for now (29 November 2026): the designer is happy with it as built. The gaps to its concept pictures, kept for a later art round: the Veilwater is too dark, its steps dominate and its mist is weak; the Greenhouse frames read as cages and its sky is olive, not teal; the Mother's Cup drift ribbon is faint; the terraced banks read as hard steps, with less haze and foliage than the pictures.
 
 ## Timed play-through by script, 22 November 2026
 
