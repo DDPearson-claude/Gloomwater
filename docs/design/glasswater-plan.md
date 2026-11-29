@@ -131,4 +131,6 @@ varied item by item as Sporewood's are (`economy.prices`), never a flat step.
    the notepad, the frost marks and shards, the motes, the two scenes as stand-ins of light and motes, the landing,
    the bounty and the Twelfth Lamp. The Lanterneye Sleeper's model waits for the designer's look; until then she is
    never drawn: only the line and the water in the fight, and the Journal's "?" for her picture. Same entry.)
-6. The look pass, then a words pass, a timed play-through, `glasswater-100.md` and the full test suite.
+6. The look pass, then a words pass, a timed play-through, `glasswater-100.md` and the full test suite. (Glasswater
+   opened to players first, by the designer's ruling: decisions.md, "Glasswater is open to players". Then built:
+   "Glasswater's words pass" and "Glasswater's timed play-through by script", and the checklist in `glasswater-100.md`.)

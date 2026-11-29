@@ -17,7 +17,7 @@
 // - Shelf buys use the shelf's own call (loop.buy) and fitting uses the tackle screen's calls (fitDepth, fit).
 //
 // Usage: node tools/playthrough.mjs [--out run.json] [--evenings 40] [--page Gloomwater-Mossmere.html]
-//   [--lake sporewood --from save.txt]
+//   [--lake sporewood|glasswater --from save.txt]
 //
 // With --lake sporewood it plays Sporewood's hunt (sporewood-plan.md) from a save whose barge is in Sporewood (by
 // default tools/fixtures/sporewood-crossed.json made into a first arrival: no Sporewood evening played yet), evening
@@ -31,6 +31,21 @@
 // seedfall (the raft put on floating pods); in her time to where the drift ends, following the moss rafts in; then
 // two ordinary casts by her eddy (which may bring up a cracked pod) and her own answer (fishHerCast) on Spore Cake
 // until the refusal is drawn, then on a Capseed under the Drift Float. Its evenings in the summary are Sporewood's own.
+//
+// With --lake glasswater it plays Glasswater's hunt (glasswater-plan.md) the same way, from a save whose barge is in
+// Glasswater (by default tools/fixtures/glasswater-crossed.json made into a first arrival: no Glasswater evening
+// played, no clams there, its plain kit, and Hob's Lamp and Burr's Seed, which a player who got there holds). Its
+// keen player keeps the same clock (Glasswater's night is where her time is: 60 to 240 s after dark, the evening's
+// 120 to 300 s), fishes the best place and rig for the hour, fits the Glowbead Float, and buys the bait it fishes,
+// the Circle Hook, the Sharkskin Trace, Glass-Gut and the Frostsilk as Murk shelves them. It follows the clues: to
+// the Scrivener's green lamp at dusk once the tale has named him, until his open line is drawn; then each night in
+// her time to the chandelier that went out last (glassDimmingOf: the one a player watches go out last), 12 m off to
+// see a pale mote, two casts 9 m off (which may bring up a frosted shard), then in under it; once the light has risen,
+// her own answer (fishHerCast) on what is on the hook until the refusal is drawn, then on cut bait from the cooler
+// (the first fish landed that evening cut for bait, two pieces) under the Glowbead Float, a cast every 12 s of her
+// time. On a night of her time it keeps one place in the hold free, since the game refuses every cast with a full
+// hold. Its evenings in the summary are Glasswater's own, and each beat's second on the evening's clock is kept
+// beside its evening.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -684,6 +699,7 @@ const MILESTONES = [
 
 async function main() {
   if (LAKE === "sporewood") return mainSporewood();
+  if (LAKE === "glasswater") return mainGlasswater();
   const browser = await launchBrowser();
   const save = FROM ? readFileSync(FROM, "utf8") : null;
   const s = await GameSession.open(browser, {
@@ -1398,6 +1414,727 @@ async function mainSporewood() {
     sales,
     meanSale: sales.length ? Math.round(sales.reduce((a, b) => a + b, 0) / sales.length) : null,
     baitSpent: evenings.reduce((n, e) => n + (e.baitSpent || 0), 0),
+    stopped,
+    minutes: (Date.now() - t0) / 60000,
+    errors: evenings.flatMap((e) => (e.errors || []).map((x) => `E${e.evening}: ${x}`)),
+  };
+  say("SUMMARY", JSON.stringify(summary, null, 1));
+  if (OUT) writeFileSync(OUT, JSON.stringify({ summary, evenings }, null, 1));
+}
+
+// ---- Glasswater's hunt (--lake glasswater) -------------------------------------------------------------------
+
+const GW_LEGEND = "lanterneye_sleeper";
+// The water by the Scrivener's desk, within his reach (his chair at the ledger, 0.1, 19.3), and the set-out spot.
+const SCRIVENER_NEAR = { x: 7.2, z: 21.5 };
+const GW_START = { x: 3.5, z: -42.5 };
+// The keen player's evening, on the clock of the game's own evening (day 40 s, dusk 20 s, then night): home when the
+// hold is full or at 300 s, except on a night of her time once the open line is drawn, which it stays out for. The
+// Dimming starts 20 s after dark (80 s on the clock), the last chandelier goes out at 60 s after dark (120 s), and her
+// time runs to 240 s after dark (300 s).
+const GW_CLOCK = { day: 40, dusk: 20, evening: 300, lastOut: 60, herTimeEnds: 240 };
+const GW_PLACES = ["nave", "stacks", "reading_room", "undercroft", "scriveners_desk"];
+const GW_BAIT_KEPT = 15; // each bait the best spots fish, bought at each tally up to this many
+const GW_CUT = 2; // pieces of cut bait the player cuts on an evening it wants them for her
+
+const gwState = (s) =>
+  s.eval(() => {
+    const g = window.__gw,
+      st = g.progression.loop.state();
+    return JSON.parse(
+      JSON.stringify({
+        clams: st.clams,
+        evenings: st.evenings,
+        lake: st.eveningsAt?.glasswater ?? 0,
+        tackle: st.tackle,
+        parts: st.parts,
+        fitted: st.fitted,
+        shelved: st.arrivals?.shelved ?? [],
+        hunt: st.hunt?.glasswater ?? null,
+        relics: st.relics ?? [],
+        bait: st.bait?.glasswater ?? {},
+        holdSlots: st.holdSlots,
+        next: g.progression.loop.notepad?.("glasswater")?.next ?? null,
+      }),
+    );
+  });
+
+// The hunt's events on the water: pale motes (hunt:boil), the find, its scenes and frosted shards (hunt:pod).
+const listenGw = (s) =>
+  s.eval(() => {
+    const g = window.__gw;
+    if (g.bus.__ptGwListening) return;
+    g.bus.__ptGwListening = true;
+    window.__ptGw ||= { found: [], scene: [], pods: [], motes: [] };
+    g.bus.on("hunt:found", (e) => window.__ptGw.found.push(JSON.parse(JSON.stringify(e))));
+    g.bus.on("hunt:scene", (e) => window.__ptGw.scene.push(`${e.kind}:${e.phase}`));
+    g.bus.on("hunt:pod", (e) => window.__ptGw.pods.push(JSON.parse(JSON.stringify(e))));
+    g.bus.on("hunt:boil", (e) => window.__ptGw.motes.push(JSON.parse(JSON.stringify(e))));
+  });
+
+// The clock put `tau` seconds after dark (the Dimming's first chandelier goes out at 20, the last at 60), with two
+// frames run; or at dusk when `dusk` is given.
+const atDark = (s, tau) =>
+  s.eval(async (tau) => {
+    const g = window.__gw,
+      run = g.state.run;
+    // forward only: the Dimming's clock never goes back
+    run.phase !== "gloomtide" && g.debug.setPhase("gloomtide");
+    run.phaseTime = Math.max(run.phaseTime, tau);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    return {
+      open: g.data.herTimeOpen(run),
+      mid: run.midnight ? JSON.parse(JSON.stringify(run.midnight)) : null,
+    };
+  }, tau);
+const atDuskGw = (s, t) =>
+  s.eval(async (t) => {
+    const g = window.__gw,
+      run = g.state.run;
+    run.phase !== "dusk" && g.debug.setPhase("dusk");
+    run.phaseTime = t;
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  }, t);
+
+// Tonight's point under the chandelier that goes out last (the one the player watched go out last).
+const gwHerPoint = (s) =>
+  s.eval(() => window.__gw.data.herWaterAt("glasswater", window.__gw.state.run.evening));
+// The raft put `off` metres along the nave from her point (south of it, or north for one at the south end).
+const raftOffHer = (s, off) =>
+  s.eval((off) => {
+    const g = window.__gw,
+      at = g.data.herWaterAt("glasswater", g.state.run.evening),
+      dz = at.z > 10 ? -off : off;
+    g.player.teleport({ x: at.x, z: at.z + dz }, at.z > 10 ? 0 : Math.PI);
+    return at;
+  }, off);
+
+// The best place and rig for each light, by value a cast, as bestSwSpots: the game's own shares of the bites at each
+// place the player can fish, on each bait held (the cooler's cut bait kept for her) and each lure owned.
+const bestGwSpots = (s) =>
+  s.eval((places) => {
+    const g = window.__gw,
+      d = g.debug,
+      run = g.state.run,
+      loop = g.progression.loop,
+      st = loop.state();
+    const was = {
+      phase: run.phase,
+      t: run.phaseTime,
+      lure: st.fitted.lure ?? null,
+      bait: st.fitted.bait ?? null,
+    };
+    const raft = { x: g.player.position.x, z: g.player.position.z };
+    const rigs = [
+      ...Object.entries(st.bait?.glasswater || {})
+        .filter(([id, n]) => n > 0 && id !== "cod_head" && id !== "fresh_strip")
+        .map(([id]) => ({ bait: id })),
+      ...(st.lures || []).map((id) => ({ lure: id })),
+    ];
+    const price = {};
+    const value = (id) => (price[id] ??= Number(loop.priceOf?.({ speciesId: id, z: 0 })) || 0);
+    const best = {},
+      table = {};
+    try {
+      for (const light of ["calm", "dusk", "gloomtide"]) {
+        d.setPhase(light);
+        // (by day and at dusk, before the Dimming's clock starts)
+        run.phaseTime = 2;
+        for (const place of places)
+          for (const rig of rigs) {
+            if (rig.bait) loop.fit("lure", null), loop.fit("bait", rig.bait);
+            else loop.fit("lure", rig.lure);
+            if (rig.lure && loop.state().fitted.lure !== rig.lure) continue; // not a lure for this water
+            const roll = d.fishPoolRoll(1, { place, bait: rig.bait ?? null });
+            if (!roll || roll.mist || roll.place !== place || !roll.shares) continue;
+            let ev = 0;
+            for (const [id, p] of Object.entries(roll.shares))
+              ev += p * (id === "lanterneye_sleeper" ? 0 : value(id));
+            const key = `${place}:${rig.bait || rig.lure}`;
+            table[`${light}|${key}`] = Math.round(ev * 10) / 10;
+            if (!best[light] || ev > best[light].ev)
+              best[light] = { place, ...rig, ev: Math.round(ev * 10) / 10 };
+          }
+      }
+    } finally {
+      d.setPhase(was.phase);
+      run.phaseTime = was.t;
+      if (was.lure) loop.fit("lure", was.lure);
+      else loop.fit("lure", null), was.bait && loop.fit("bait", was.bait);
+    }
+    for (const light of Object.keys(best)) {
+      const at = d.loop.at(best[light].place);
+      Object.assign(best[light], { x: at.x, z: at.z });
+    }
+    g.player.teleport(raft, 0);
+    return { best, table };
+  }, GW_PLACES);
+
+// Works the catch card: Cut for bait while the evening still wants cut bait and the card offers it, else Keep while
+// the hold has room and `keep`, else Let go. Returns what was done and any mark line.
+async function workGwCard(s, keep, ctx) {
+  for (const end = Date.now() + 30000; Date.now() < end; ) {
+    await s.pause(300);
+    const card = await s.eval(() => {
+      const vis = (el) => el && el.getBoundingClientRect().width > 0;
+      const keep = document.querySelector(".gw-cc-keep");
+      if (!vis(keep)) return null;
+      const hold = window.__gw.progression.loop.hold?.() || {};
+      return {
+        full: window.__gw.progression.loop.holdFull?.() === true,
+        room: (hold.slots | 0) - (hold.fish?.length | 0),
+        cut: [...document.querySelectorAll("button")].some(
+          (b) => /^Cut for bait/.test(b.textContent.trim()) && vis(b) && !b.disabled,
+        ),
+        mark: document.querySelector(".gw-cc-markline")?.textContent ?? null,
+      };
+    });
+    if (!card) {
+      await press(s, /^Got it$/);
+      continue;
+    }
+    let did;
+    if (ctx.wantCut > 0 && card.cut) {
+      await press(s, /^Cut for bait/);
+      ctx.wantCut--;
+      did = "cut";
+    } else {
+      // On a night of her time the last place stays free: with a full hold the game refuses every cast.
+      did = keep && !card.full && !(ctx.keepRoom && card.room <= 1) ? "keep" : "let go";
+      await press(s, did === "keep" ? /^\d?Keep\b/ : /^\d?Let go\b/);
+    }
+    await s.pause(400);
+    await s.closeGuides(2000);
+    return { did, mark: card.mark };
+  }
+  return { did: "no card" };
+}
+
+// The keen player fishes the best place for the light until the hold is full (and no cut bait is wanted) or the
+// evening's clock reaches `until`, as keenFishSw. At night the Dimming's clock is the script's: t = T - 60.
+async function keenFishGw(s, rec, ctx, until) {
+  let refreshed = false;
+  while (ctx.T < until) {
+    const hold = await s.eval(() => window.__gw.progression.loop.hold?.() || {});
+    const room = (hold.slots | 0) - (hold.fish?.length | 0);
+    if (!(ctx.wantCut > 0) && (room <= 0 || (ctx.keepRoom && room <= 1))) {
+      room <= 0 ? (rec.fullAt ??= Math.round(ctx.T)) : (rec.roomKeptAt ??= Math.round(ctx.T));
+      break;
+    }
+    const light = ctx.T < GW_CLOCK.day ? "calm" : ctx.T < GW_CLOCK.day + GW_CLOCK.dusk ? "dusk" : "gloomtide";
+    const spot = ctx.spots.best[light];
+    if (!spot) break;
+    const key = `${light}:${spot.place}:${spot.bait || spot.lure}`;
+    if (rec.spotKey !== key) {
+      rec.spotKey = key;
+      rec.spots.push(`${light} ${spot.place} ${spot.bait || spot.lure} (${spot.ev})`);
+      await s.eval((spot) => {
+        const g = window.__gw,
+          loop = g.progression.loop;
+        if (spot.bait) loop.fit("lure", null), loop.fit("bait", spot.bait);
+        else loop.fit("lure", spot.lure);
+        g.player.teleport({ x: spot.x, z: spot.z + 6 }, 0);
+      }, spot);
+      await s.pause(800);
+      await s.closeGuides(1500);
+    }
+    const night = ctx.T - GW_CLOCK.day - GW_CLOCK.dusk;
+    const c = await s.eval(
+      ([light, spot, night]) => {
+        const g = window.__gw,
+          run = g.state.run;
+        // The day and the dusk are the script's clock: the game's own is held short of their end while it fishes.
+        if (run.phase !== light) g.debug.setPhase(light);
+        if (light === "calm" && run.phaseTime > 25) run.phaseTime = 5;
+        if (light === "dusk" && run.phaseTime > 15) run.phaseTime = 5;
+        if (light === "gloomtide") run.phaseTime = Math.max(run.phaseTime, night);
+        if (g.fishing.state !== "idle") return g.fishing.reelInQuiet?.(), { busy: g.fishing.state };
+        if (spot.bait && !(g.progression.loop.state().bait?.glasswater?.[spot.bait] > 0))
+          return { out: true };
+        let rolled = null;
+        if (spot.lure) {
+          const r = g.debug.fishPoolRoll(1, { place: spot.place });
+          rolled = Object.keys(r?.counts || {}).find((k) => k !== "none") || null;
+        }
+        const cast = g.debug.castAt(spot.x, spot.z, 0.6);
+        const ok = spot.lure
+          ? rolled
+            ? g.debug.forceBite({ speciesId: rolled })
+            : false
+          : g.debug.forceBite({ natural: true });
+        const f = g.debug.fishing();
+        return { cast, ok, species: spot.lure ? rolled : f.species, wait: spot.lure ? null : f.wait };
+      },
+      [light, spot, night],
+    );
+    if (c.out) {
+      if (refreshed) break;
+      refreshed = true;
+      ctx.spots = await bestGwSpots(s);
+      rec.notes.push(`out of ${spot.bait}`);
+      continue;
+    }
+    if (c.busy) {
+      rec.busy = (rec.busy || 0) + 1;
+      await press(s, /^Got it$/);
+      await press(s, /^\d?Let go\b/);
+      await s.pause(500);
+      ctx.T += 0.5;
+      if (rec.busy > 40) break;
+      continue;
+    }
+    rec.casts++;
+    ctx.T += 1.5 + (Number(c.wait) || 0);
+    if (!c.species || c.species === GW_LEGEND) {
+      await s.eval(() => window.__gw.fishing.reelInQuiet?.());
+      ctx.T += 0.6;
+      await settle(s);
+      continue;
+    }
+    const r = await hookAndPlay(s, c.species);
+    ctx.T += (Number(r.end) || 5) + 2;
+    if (r.landed || r.find) {
+      const got = await workGwCard(s, true, ctx);
+      rec.landed.push(`${c.species}:${got.did}${got.mark ? "*" : ""}`);
+    } else rec.landed.push(`${c.species}:${r.escape ? "lost" : "?"}`);
+    await settle(s);
+  }
+}
+
+// Two ordinary casts toward her point from `from` metres along the nave, landing `land` metres from it, which may
+// bring up a frosted shard (within 10 m); the line is brought in after each. Once she can answer (the light has
+// risen) they land outside her 7 m, so only an ordinary fish or a shard can come.
+async function castsNearHer(s, rec, { from = 9, land = 4.5 } = {}) {
+  for (let k = 0; k < 2; k++) {
+    const cast = await s.eval(
+      ([from, land]) => {
+        const g = window.__gw,
+          at = g.data.herWaterAt("glasswater", g.state.run.evening),
+          sign = at.z > 10 ? -1 : 1;
+        g.player.teleport({ x: at.x, z: at.z + sign * from }, at.z > 10 ? 0 : Math.PI);
+        return g.debug.castAt(at.x + 1.5, at.z + sign * land, 0.6);
+      },
+      [from, land],
+    );
+    if (!cast) rec.notes.push("a cast near her was refused");
+    await s
+      .waitFor(
+        "the cast near her",
+        20000,
+        (n) => {
+          const f = window.__gw.debug.fishing();
+          return (
+            window.__ptGw.pods.length > n ||
+            (f?.state === "waiting" && !f.podDue) ||
+            (!!f && f.state !== "waiting" && f.state !== "casting")
+          );
+        },
+        await s.eval(() => window.__ptGw.pods.length),
+      )
+      .catch(() => {});
+    await s.eval(() => {
+      const g = window.__gw;
+      g.debug.fishPlayTo?.(0.995);
+      g.fishing.reelInQuiet?.();
+    });
+    await settle(s);
+  }
+  rec.shards = await s.eval(() => window.__ptGw.pods.length);
+}
+
+// Her answer under her chandelier in her time: what is on the hook until the refusal is drawn, then the cooler's cut
+// bait under the Glowbead Float, up to three tries; a take is hooked and fought out with the game's own roll.
+async function fishGwHer(s, rec, ctx) {
+  const st = await gwState(s);
+  // As many casts as her time holds (to 240 s after dark, 300 s on the evening's clock), a cast and its wait about
+  // 12 s each.
+  for (let k = 0; k < 16 && ctx.T < GW_CLOCK.evening - 6; k++) {
+    const cut = await s.eval(() => {
+      const b = window.__gw.state.run.bait || {};
+      return (b.cod_head | 0) > 0 ? "cod_head" : (b.fresh_strip | 0) > 0 ? "fresh_strip" : null;
+    });
+    const bait = st.hunt?.sketches?.swirl && cut ? cut : st.fitted.bait || "glass_larva";
+    await s.eval(() => {
+      const loop = window.__gw.progression.loop;
+      loop.state().parts.includes("glowbead_float") && loop.fitDepth("glow");
+    });
+    const a = await s.eval((b) => {
+      const g = window.__gw,
+        at = g.data.herWaterAt("glasswater", g.state.run.evening);
+      return g.debug.fishHerCast({ bait: b, u: Math.random(), at: { x: at.x + 2, z: at.z } });
+    }, bait);
+    if (!a) {
+      rec.her.push("closed");
+      break;
+    }
+    rec.her.push(`${bait}:${a.part || (a.take ? "take" : "none")}${a.said ? `: ${short(a.said, 7)}` : ""}`);
+    ctx.T += 12; // a cast and its wait
+    a.part && (rec.beatAt.refusal ??= Math.round(ctx.T));
+    await settle(s);
+    if (a.take) {
+      rec.beatAt.take ??= Math.round(ctx.T);
+      const r = await hookAndPlay(s, GW_LEGEND);
+      rec.hook = {
+        p: r.p,
+        reason: r.escape?.legendLossReason ?? null,
+        line: r.line ?? null,
+        landed: r.landed === GW_LEGEND,
+      };
+      ctx.hookups++;
+      if (r.landed === GW_LEGEND) {
+        await press(s, /^\d?Let go\b/);
+        await s.pause(1500);
+      }
+      await settle(s);
+      break;
+    }
+    if (!a.open) break;
+  }
+}
+
+async function playGlassEvening(s, n, ctx) {
+  const rec = {
+    evening: n,
+    notes: [],
+    landed: [],
+    murk: [],
+    hob: [],
+    toasts: [],
+    bought: [],
+    wanted: [],
+    gifts: [],
+    her: [],
+    spots: [],
+    casts: 0,
+    beatAt: {},
+  };
+  const before = await gwState(s);
+  rec.clamsAtStart = before.clams;
+  rec.sail = await s.sail({ wick: "Tallow", water: "glasswater", timeoutMs: 300000 });
+  await listen(s);
+  await listenGw(s);
+  await s.eval(() => {
+    for (const k of ["toasts", "boils", "escaped", "landed", "scene"]) window.__pt[k].length = 0;
+    for (const k of ["found", "scene", "pods", "motes"]) window.__ptGw[k].length = 0;
+  });
+  let st = await gwState(s);
+  const h = () => st.hunt || {};
+  const lake = await s.eval(() => window.__gw.state.run.lakeEvening ?? null);
+  rec.lake = lake;
+  await s.eval(() => {
+    const loop = window.__gw.progression.loop;
+    loop.state().parts.includes("glowbead_float") && loop.fitDepth("glow");
+  });
+  // Cut bait for her, once the refusal has said she wants it and the cooler is owned: the first fish of the evening.
+  const hunting = lake >= 2 && !h().landed && h().sketches?.map > 0;
+  // A night of her time: the hold keeps one place free for her casts.
+  ctx.keepRoom = hunting;
+  ctx.wantCut = hunting && h().sketches?.swirl > 0 && st.parts.includes("bait_cooler") ? GW_CUT : 0;
+  // 1. By day: the best place and rig for the day, until the hold is full or the day ends.
+  ctx.T = 0;
+  ctx.spots = await bestGwSpots(s);
+  rec.spotTable = ctx.spots.table;
+  await keenFishGw(s, rec, ctx, GW_CLOCK.day);
+  // 2. Dusk, from Glasswater's evening 2: the Scrivener's green lamp is lit; sail to him until his open line is drawn.
+  if (lake >= 2 && !h().landed && h().taleAt > 0 && !h().sketches?.map) {
+    ctx.T = Math.max(ctx.T, GW_CLOCK.day);
+    await atDuskGw(s, 2);
+    await s.closeGuides(3000);
+    await teleport(s, SCRIVENER_NEAR);
+    const lines = await hearHob(s, 25000);
+    rec.hob.push(...lines);
+    if (lines.length) rec.beatAt.scrivener = Math.round(ctx.T);
+    ctx.T += 6 * lines.length; // reading his boxes
+    await teleport(s, GW_START);
+    await s.pause(800);
+    await settle(s);
+    st = await gwState(s);
+    // His line says where the light rises: from now on tonight the hold keeps a place free for her casts.
+    ctx.keepRoom = h().sketches?.map > 0;
+  }
+  // 3. The rest of the dusk and the night until the last chandelier goes out (60 s after dark).
+  await keenFishGw(s, rec, ctx, GW_CLOCK.day + GW_CLOCK.dusk + (lake >= 2 ? GW_CLOCK.lastOut : 0));
+  // 4. The Dimming and her time, once the open line is drawn: under the chandelier that went out last.
+  st = await gwState(s);
+  if (lake >= 2 && !h().landed) {
+    await atDark(s, 21);
+    await atDark(s, 59);
+    await s.closeGuides(2000);
+    rec.dimming = true;
+  }
+  if (lake >= 2 && !h().landed && h().sketches?.map > 0) {
+    rec.herTime = true;
+    ctx.T = Math.max(ctx.T, GW_CLOCK.day + GW_CLOCK.dusk + GW_CLOCK.lastOut);
+    const at = await gwHerPoint(s);
+    rec.her.push(`chandelier ${at.id ?? at.index ?? `${at.x},${at.z}`}`);
+    await atDark(s, 61);
+    if (!h().found) {
+      // The pale motes: 12 m off, until the first one rises; then two casts 9 m off, then in under it.
+      await raftOffHer(s, 12);
+      let tau = 62;
+      for (; tau < 120 && !(await s.eval(() => window.__ptGw.motes.length)); tau += 3) await atDark(s, tau);
+      const mote = await s.eval(() => window.__ptGw.motes[0] ?? null);
+      // (the evening's clock: the night starts at 60 s)
+      ctx.T = GW_CLOCK.day + GW_CLOCK.dusk + tau;
+      if (mote) (rec.beatAt.mote = Math.round(ctx.T)), rec.notes.push(`a pale mote ${mote.word ?? ""}`);
+      await castsNearHer(s, rec);
+      ctx.T += 6; // two casts and their waits
+      if (rec.shards) rec.beatAt.shard = Math.round(ctx.T);
+      await raftOffHer(s, 4);
+      ctx.T += 3; // sailing in under it
+      await s.waitFor("the light to rise", 30000, () => window.__ptGw.found.length > 0).catch(() => {});
+      if (await s.eval(() => window.__ptGw.found.length)) {
+        rec.beatAt.rise = Math.round(ctx.T);
+        // (the scene plays at the game's own pace: 5 s of the game's clock, slow on this machine's software drawing)
+        // A guide card that comes up meanwhile holds the game (and the scene) until it is closed, as a player would.
+        let ended = false;
+        for (const end = Date.now() + 300000; !ended && Date.now() < end; ) {
+          ended = await s.eval(() => window.__ptGw.scene.some((x) => x.startsWith("light:end")));
+          if (!ended) await s.closeGuides(1500);
+        }
+        if (!ended) {
+          rec.notes.push("the light's scene did not end: skipped");
+          await s.page.keyboard.press("Enter");
+        }
+        rec.notes.push("the light rose");
+      } else rec.notes.push("the light did not rise");
+      await settle(s);
+    } else {
+      // The pass comes at the first Dimming after the night the light rose, 6 s after the last chandelier goes out.
+      if (!h().scenesSeen?.pass) {
+        await atDark(s, 67);
+        await s
+          .waitFor("the pass", 60000, () => window.__ptGw.scene.some((x) => x.startsWith("pass:start")))
+          .then(() => (rec.beatAt.pass = Math.round(ctx.T + 7)))
+          .catch(() => rec.notes.push("no pass"));
+        await s
+          .waitFor("the pass to end", 60000, () => window.__ptGw.scene.some((x) => x.startsWith("pass:end")))
+          .catch(() => {});
+        await settle(s);
+      }
+      await atDark(s, 80);
+      ctx.T = GW_CLOCK.day + GW_CLOCK.dusk + 80;
+      await castsNearHer(s, rec, { from: 13, land: 8.5 });
+      ctx.T += 6;
+      if (rec.shards) rec.beatAt.shard = Math.round(ctx.T);
+      await raftOffHer(s, 2);
+      await fishGwHer(s, rec, ctx);
+    }
+    rec.end = await atDark(s, GW_CLOCK.herTimeEnds + 1);
+    await s.pause(1200);
+    await settle(s);
+    ctx.T = GW_CLOCK.evening;
+  }
+  // 5. The rest of the evening: the best place for the hour until the hold is full or the clock runs out.
+  if (lake >= 2 && !rec.herTime) await atDark(s, GW_CLOCK.herTimeEnds + 1);
+  await keenFishGw(s, rec, ctx, GW_CLOCK.evening);
+  rec.clock = Math.round(ctx.T);
+  rec.toasts.push(...(await takeToasts(s)));
+  rec.scenes = await s.eval(() => window.__ptGw.scene.slice());
+  // 6. Home, and the tally.
+  rec.clamsBeforeTally = (await gwState(s)).clams;
+  const t = await tally(s);
+  rec.murk.push(...t.murk);
+  rec.tallyHunt = t.hunt;
+  rec.tallyGift = t.gift;
+  rec.trip = t.trip;
+  rec.pad = t.pad;
+  st = await gwState(s);
+  rec.clamsAfterTally = st.clams;
+  if (t.trip?.gift) rec.gifts.push(t.trip.gift);
+  rec.sale = (t.trip?.total ?? 0) - (t.trip?.bounty || 0);
+  // 7. At home: buy the bait it fishes and what the hunt needs next, and fit the hunt's parts.
+  await shopGw(s, rec, ctx);
+  rec.after = await gwState(s);
+  rec.notepad = await s.eval(() => {
+    const v = window.__gw.progression.loop.notepad?.("glasswater");
+    return v ? JSON.parse(JSON.stringify(v)) : null;
+  });
+  await s.collectGameErrors();
+  rec.errors = s.errors.splice(0);
+  return rec;
+}
+
+async function shopGw(s, rec, ctx) {
+  let st = await gwState(s);
+  if (st.parts.includes("glowbead_float") && st.fitted.depth !== "glow") {
+    await s.eval(() => window.__gw.progression.loop.fitDepth("glow"));
+    rec.notes.push("fitted the Glowbead Float");
+  }
+  // The baits its best spots fish, in tins, from the clams earned.
+  const baits = [
+    ...new Set(
+      Object.values(ctx.spots?.best || {})
+        .map((b) => b.bait)
+        .filter(Boolean),
+    ),
+  ];
+  rec.baitSpent = await s.eval(
+    ([baits, kept]) => {
+      const loop = window.__gw.progression.loop;
+      let spent = 0;
+      for (const bait of baits)
+        for (let k = 0; k < 4 && (loop.state().bait?.glasswater?.[bait] | 0) < kept; k++) {
+          const it = loop
+            .shelf()
+            .tabs.flatMap((t) => t.items || [])
+            .find((i) => i.id === `tin:${bait}`);
+          if (!it || loop.state().clams < it.price || !loop.buy(`tin:${bait}`)?.ok) break;
+          spent += it.price;
+        }
+      return spent;
+    },
+    [baits, GW_BAIT_KEPT],
+  );
+  if (rec.baitSpent) rec.bought.push(`bait (${rec.baitSpent})`);
+  const shelf = await shelfNow(s);
+  st = await gwState(s);
+  const want = [];
+  const onShelf = (id) => shelf.find((i) => i.id === id && !i.bought);
+  for (const id of ["circle_hook", "sharkskin_trace"])
+    if (onShelf(`part:${id}`) && !st.parts.includes(id)) want.push(`part:${id}`);
+  if (st.tackle.line < 1 && onShelf("line:1")) want.push("line:1");
+  if (st.tackle.line >= 1 && st.tackle.line < 2 && onShelf("line:2")) want.push("line:2");
+  for (const id of want) {
+    const item = shelf.find((i) => i.id === id);
+    st = await gwState(s);
+    if (st.clams >= item.price) {
+      const r = await s.eval((id) => window.__gw.progression.loop.buy(id), id);
+      if (r?.ok) rec.bought.push(`${item.name} (${item.price})`);
+      else rec.notes.push(`buy ${id} refused: ${r?.msg ?? ""}`);
+    } else {
+      rec.wanted.push(`${item.name} (${item.price}, had ${st.clams})`);
+      break;
+    }
+  }
+  await s.eval(() => {
+    const loop = window.__gw.progression.loop,
+      p = loop.state().parts;
+    p.includes("circle_hook") && loop.fitPart("hook", "circle_hook");
+    p.includes("sharkskin_trace") && loop.fitPart("leader", "sharkskin_trace");
+  });
+  await s.closeGuides(3000);
+}
+
+const GW_MILESTONES = [
+  ["Glowbead Float given", (r) => r.after.parts.includes("glowbead_float")],
+  ["Bait Cooler given", (r) => r.after.parts.includes("bait_cooler")],
+  ["the Dimming", (r) => r.dimming === true],
+  ["tale told, notepad opens", (r) => r.after.hunt?.taleAt > 0],
+  ["the Scrivener's open line (sketch 1)", (r) => r.after.hunt?.sketches?.map > 0],
+  ["line-up (sketch 3)", (r) => r.after.hunt?.sketches?.lineup > 0],
+  ["Circle Hook on the shelf", (r) => r.after.shelved.includes("circle_hook")],
+  ["Ghostline on the shelf", (r) => r.after.shelved.includes("ghostline")],
+  ["Sharkskin Trace on the shelf", (r) => r.after.shelved.includes("sharkskin_trace")],
+  ["first pale mote", (r) => r.beatAt.mote != null],
+  ["first frosted shard", (r) => r.after.hunt?.marks?.frost > 0],
+  ["the light rises (sketch 2)", (r) => r.after.hunt?.found === true],
+  ["the pass", (r) => r.after.hunt?.scenesSeen?.pass > 0],
+  ["refusal (sketch 4)", (r) => r.after.hunt?.sketches?.swirl > 0],
+  ["Circle Hook bought", (r) => r.after.parts.includes("circle_hook")],
+  ["Sharkskin Trace bought", (r) => r.after.parts.includes("sharkskin_trace")],
+  ["Glass-Gut bought", (r) => r.after.tackle.line >= 1],
+  ["Frostsilk bought", (r) => r.after.tackle.line >= 2],
+  ["first hook-up", (r) => !!r.hook],
+  ["what came back (sketch 5)", (r) => r.after.hunt?.sketches?.back > 0],
+  ["landed", (r) => r.hook?.landed === true || r.after.hunt?.landed > 0],
+  ["ending tally (bounty, the Twelfth Lamp)", (r) => r.after.relics.includes("twelfth_lamp")],
+];
+
+async function mainGlasswater() {
+  const browser = await launchBrowser();
+  let save = FROM ? readFileSync(FROM, "utf8") : null;
+  if (!save) {
+    // glasswater-crossed made into a first arrival: the barge in Glasswater, no evening played there, no clams in its
+    // purse and its plain kit; Hob's Lamp and Burr's Seed, as a player who landed the two legends before it holds.
+    const fixture = JSON.parse(
+      readFileSync(
+        join(new URL("..", import.meta.url).pathname, "tools/fixtures/glasswater-crossed.json"),
+        "utf8",
+      ),
+    );
+    const loop = fixture.meta.loop;
+    loop.eveningsAt = { ...loop.eveningsAt, glasswater: 0 };
+    loop.evenings = (loop.eveningsAt.mossmere || 0) + (loop.eveningsAt.sporewood || 0);
+    loop.clams = 0;
+    loop.sold = (loop.sold || []).filter((w) => w !== "glasswater");
+    loop.relics = [...new Set([...(loop.relics || []), "hobs_lamp", "burrs_seed"])];
+    save = JSON.stringify(fixture);
+  }
+  const s = await GameSession.open(browser, {
+    page: PAGE,
+    save,
+    debug: true,
+    viewport: { width: 480, height: 270 },
+  });
+  const evenings = [];
+  const ctx = { hookups: 0 };
+  const milestones = {};
+  const beatClock = {};
+  let stopped = null;
+  try {
+    await s.boot();
+    say("booted");
+    for (let n = 1; n <= MAX_EVENINGS; n++) {
+      let rec;
+      const wall = Date.now();
+      try {
+        rec = await playGlassEvening(s, n, ctx);
+      } catch (err) {
+        stopped = `evening ${n}: ${err.message}`;
+        say("STOPPED", stopped);
+        await s.collectGameErrors();
+        evenings.push({ evening: n, crashed: err.message, errors: s.errors.splice(0) });
+        break;
+      }
+      rec.wallSeconds = Math.round((Date.now() - wall) / 1000);
+      for (const [name, test] of GW_MILESTONES)
+        if (!(name in milestones) && test(rec)) milestones[name] = rec.lake ?? n;
+      for (const [beat, t] of Object.entries(rec.beatAt)) beatClock[beat] ??= { lake: rec.lake ?? n, t };
+      evenings.push(rec);
+      const sk = rec.after.hunt?.sketches || {};
+      const pad = Object.entries(sk)
+        .filter(([, v]) => v > 0)
+        .map(([k]) => k)
+        .join(",");
+      say(
+        `E${rec.lake ?? n}`,
+        `clams ${rec.clamsBeforeTally}->${rec.clamsAfterTally} (sold ${rec.sale}, bait ${rec.baitSpent || 0})`,
+        `casts ${rec.casts} clock ${rec.clock}s${rec.fullAt != null ? ` full@${rec.fullAt}s` : ""}`,
+        `at ${rec.spots.join(" > ")}`,
+        `fish ${rec.landed.join(" ")}`,
+        rec.murk.length ? `Murk: ${rec.murk.map((m) => `"${short(m, 6)}"`).join(" ")}` : "",
+        rec.hob.length ? `Scrivener: ${rec.hob.map((m) => `"${short(m, 6)}"`).join(" ")}` : "",
+        rec.gifts.length ? `gift ${rec.gifts}` : "",
+        rec.bought.length ? `bought ${rec.bought.join(", ")}` : "",
+        rec.wanted.length ? `wanted ${rec.wanted.join(", ")}` : "",
+        `pad [${pad}]`,
+        rec.shards ? `shards ${rec.shards}` : "",
+        rec.scenes?.length ? `scenes ${rec.scenes.join(",")}` : "",
+        rec.her.length ? `her: ${rec.her.join(" / ")}` : "",
+        Object.keys(rec.beatAt).length ? `beats ${JSON.stringify(rec.beatAt)}` : "",
+        rec.hook ? `HOOK p=${rec.hook.p} ${rec.hook.landed ? "LANDED" : `lost: ${rec.hook.reason}`}` : "",
+        rec.notes.length ? `(${rec.notes.join("; ")})` : "",
+        rec.errors.length ? `ERRORS ${rec.errors.length}: ${rec.errors.join(" | ").slice(0, 300)}` : "",
+        `wall ${rec.wallSeconds}s`,
+      );
+      if (OUT) writeFileSync(OUT, JSON.stringify({ evenings, milestones, beatClock, stopped }, null, 1));
+      if (SAVES) writeFileSync(join(SAVES, `e${n}.save`), await s.saved());
+      if (rec.after.relics.includes("twelfth_lamp")) break;
+    }
+  } finally {
+    await browser.close();
+  }
+  const sales = evenings.filter((e) => e.sale != null).map((e) => e.sale);
+  const summary = {
+    evenings: evenings.length,
+    landedOn: milestones.landed ?? null,
+    milestones,
+    beatClock,
+    sales,
+    meanSale: sales.length ? Math.round(sales.reduce((a, b) => a + b, 0) / sales.length) : null,
+    baitSpent: evenings.reduce((n, e) => n + (e.baitSpent || 0), 0),
+    hookups: ctx.hookups,
     stopped,
     minutes: (Date.now() - t0) / 60000,
     errors: evenings.flatMap((e) => (e.errors || []).map((x) => `E${e.evening}: ${x}`)),

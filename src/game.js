@@ -53439,7 +53439,7 @@ Ca.murk.at.glasswater = {
   home: "Put Glass Larvae on your hook here. Most of the fish in this water will take them.",
   second: "There are six chandeliers up there under the roof. They light up after dark, so stay out and see.",
   third:
-    "I have two more waters on my shelf, the Reading Room and the Undercroft. Have a look when you want somewhere new to fish.",
+    "I have maps of two more spots on my shelf, the Reading Room and the Undercroft. Have a look when you want somewhere new to fish.",
   away: "A big one got away from you? Stronger gear will hold them, and you'll find it on my shelf.",
   darter: "That's a Rainglass Darter, and this is the very water it comes from.",
   perch: "That's a Glassgill Perch, back home in its own cold water.",
@@ -57905,14 +57905,14 @@ function fishUndrawn(species) {
 }
 // Her losses (Mossmere's thief's, in her own words): the hook spat out, the knot worn through, the line parted.
 Ca.legendAway.lanterneye_sleeper = {
-  hook: "That one got away! Your hook comes back clean. It was rolled in the jaw and spat out. You draw it in your notepad.",
+  hook: "That one got away! It rolled your hook in its jaw and spat it out clean. You draw it in your notepad.",
   leader:
     "That one got away! Your knot comes back worn through, as fine as if it were sanded. You draw it in your notepad.",
   line: "That one got away! Your line parts by the rod. You draw it in your notepad.",
   fight: "It shook free right under the raft. Everything held.",
   weaker: "It will be a little weaker next time.",
   after: {
-    hook: "That one got away! Your hook comes back clean, spat out.",
+    hook: "That one got away! It rolled your hook in its jaw and spat it out clean.",
     leader: "That one got away! Your knot comes back worn through.",
     line: "That one got away! Your line parts by the rod.",
   },
@@ -57948,7 +57948,7 @@ Object.assign(Ca.hunts.glasswater, {
       "A light rose right under your raft? The Scrivener has marked all six chandeliers on your chart for you.",
     spot: "Fish under the last chandelier after it goes out, and keep a close eye on your rig.",
     lineup:
-      "Something has been rubbing the bookcase glass, and it comes up frosted. Five fish here could do it, so catch each of them and see.",
+      "Something has been rubbing the glass on the bookcases, and now it is frosted. Five fish here could do it, so catch each of them and see.",
   },
   drawn: "You draw it in your notepad.",
   // The marks: each suspect's own, on its catch card (`own`), and hers, on the shards (`pod`, and its mark's line).
@@ -58057,7 +58057,7 @@ Object.assign(Ca.hunts.glasswater, {
     },
     // Sketch 5, What came back.
     back: {
-      hook: "The hook came back clean. It was rolled in the jaw and spat out.",
+      hook: "The hook came back clean. Something rolled it in its jaw and spat it out.",
       leader: "The knot came back worn through, as fine as if it were sanded.",
       line: "The line parted by the rod, so it is too heavy for this line.",
       held: "Your hook, your leader and your line all held.",

@@ -535,6 +535,9 @@ at dusk, the chandeliers and the Scrivener's desk at night, the Sleeper beneath 
 - H14: the designer's unfinished playtest note, "The camera angle when unlocking the ...". The Bell Pool reveal reuses the existing mist-lift camera until this is answered.
 - The designer's approval of the Mossbell Isle rock artwork.
 - A play-through by people, told nothing about the case, has not been done yet.
+- A full hold refuses every cast, while the line shown when the hold fills before her time says "You can still fish
+  and let them go." (in all three lakes): let a full hold still cast, every catch let go, or say plainly that a full
+  hold ends the evening's fishing (below, "Glasswater's timed play-through by script").
 - Sporewood's look, accepted for now (29 November 2026): the designer is happy with it as built. The gaps to its concept pictures, kept for a later art round: the Veilwater is too dark, its steps dominate and its mist is weak; the Greenhouse frames read as cages and its sky is olive, not teal; the Mother's Cup drift ribbon is faint; the terraced banks read as hard steps, with less haze and foliage than the pictures.
 
 ## Timed play-through by script, 22 November 2026
@@ -2150,3 +2153,106 @@ plan) follows.
   "Glasswater hunt, pale motes" (a mote far off within 25 m of the raft's new spot gave a word), passes alone with
   `GW_SLOW=4`. Prettier, ESLint, the build and the smoke test pass.
 - **Built size:** 9,345,822 bytes before, 9,347,024 after (1,202 more).
+
+## Glasswater's words pass, 29 November 2026
+
+Step 6 of the Glasswater plan: every Glasswater line a player can see, read against `voice.md` and against the rules
+as built (Murk's and the Scrivener's lines, the tale and the nudges, the notepad, the Journal and its hints, the catch
+cards and their marks, the shelf, the chart and the places, the Dimming's signs, the refusals and losses, the
+measuring card and the ending, the intro film, the field guide). The lines were read in the source (332 strings, 3,288
+words, from the lake's blocks of `src/game.js`) and measured by a small script: no sentence is over 25 words, and none
+has a semicolon, a dash or a symbol. Nothing names her or her kind before her landing ("Glasswater hunt, she stays
+hidden" checks every screen). Five lines broke the voice, and only they changed:
+
+- Murk on his third evening in Glasswater: "I have two more waters on my shelf, the Reading Room and the Undercroft."
+  becomes "I have maps of two more spots on my shelf, the Reading Room and the Undercroft." ("Water" is a lake; the
+  two are places, which Murk sells as maps.)
+- Murk's line-up: "Something has been rubbing the bookcase glass, and it comes up frosted." becomes "Something has
+  been rubbing the glass on the bookcases, and now it is frosted." (Nothing comes up before the shards do; the glass
+  is frosted where it stands.)
+- Her loss on the Mere Hook: "That one got away! Your hook comes back clean. It was rolled in the jaw and spat out.
+  You draw it in your notepad." becomes "That one got away! It rolled your hook in its jaw and spat it out clean. You
+  draw it in your notepad." (four sentences to three, and the subject first); its short form after the lesson, "That
+  one got away! Your hook comes back clean, spat out.", becomes "That one got away! It rolled your hook in its jaw and
+  spat it out clean."
+- Sketch 5's line for the hook: "The hook came back clean. It was rolled in the jaw and spat out." becomes "The hook
+  came back clean. Something rolled it in its jaw and spat it out."
+- Read and kept: the shelf's short item lines ("A lamp maker's rod. It holds.", "Quiet as the old reading rooms."),
+  which are in Sporewood's style and passed its pass; the Scrivener's "Things that old often do.", a whole sentence in
+  his own manner; Murk's passed copy, "He says the light rises under a chandelier.", which is plain and true, with the
+  notepad's line and the nudges naming the last one out; Glasswater's own ending, "There's no water past this one on
+  my chart yet. When a new one is charted, the barge will take you there.", which says plainly that a fourth water
+  opens when it exists.
+
+## Glasswater's timed play-through by script, 29 November 2026
+
+Step 6 of the Glasswater plan. `tools/playthrough.mjs --lake glasswater` plays a keen player as Sporewood's does, from
+`glasswater-crossed` made into a first arrival (no Glasswater evening played, no clams in its purse, its plain kit, and
+Hob's Lamp and Burr's Seed, which a player who got there holds), with Tallow's hold of 4. On the clock of the game's own
+evening (day 40 s, dusk 20 s, then night; home when the hold is full or at 300 s) it fishes the best place and rig for
+the hour by value a cast with the game's own cast, bite, size, landing chance and fight, sells the hold at the tally,
+buys the bait it fishes, then the hunt's parts as Murk shelves them (the Circle Hook, the Sharkskin Trace, Glass-Gut,
+the Frostsilk), and keeps the Glowbead Float fitted. It follows the clues: to the Scrivener's green lamp at dusk once
+the tale names him; then each night in her time to the chandelier that went out last, 12 m off until a pale mote
+rises, two casts 9 m off, then in under it; once the light has risen, its own casts there every 12 s of her time (her
+answer is the game's, `fishHerCast`), on what is on the hook until the refusal is drawn, then on cut bait cut from the
+evening's first two fish. The raft is moved by teleport, so sailing time is not counted. It never hands out clams or
+parts. It ran on the build of this step before main's river test strip was merged (Glasswater draws none of it).
+12 of Glasswater's evenings were played in one run, with no game errors, and it landed her on evening 12.
+
+- **The beats, by Glasswater's evenings, against the plan** (the second on the evening's clock in brackets; her time is
+  120 to 300 s): the Glowbead Float 1 (planned 1); the Bait Cooler, the Dimming, the tale and the notepad 2 (2); the
+  Scrivener's open line 3 (dusk, 47 s; planned 3), the first pale mote 3 (149 s), the light rising 3 (158 s; planned
+  after the line-up), the line-up 3 (at that tally, with Murk's word on the light); the pass 4 (127 s, 6 s after the
+  last chandelier went out), the refusal 4 (182 s); the first frosted shard 5 (146 s), the first take and hook-up 5
+  (182 s), lost to the line on Glass-Gut (sketch 5); she then only turned away ("It remembers the line") on evenings
+  6 to 8; the Frostsilk bought at the tally of 8; hook-ups lost in the fight on 9, 10 and 11 (her chance 0.37, 0.42,
+  0.45, rising after each); landed on 12 (0.47), with the ending tally the same evening: 1,050 and the Twelfth Lamp.
+  The parts: Glass-Gut 2, the Sharkskin Trace 3, the Circle Hook 4 (each shelved at that tally), the Frostsilk 8.
+- **Against Mossmere and Sporewood**, by the same kind of script: Mossmere (22 November, a player who fished the
+  set-out spot) had every clue by evening 8 and did not land her in 13 (projected about 36); Sporewood (25 November, a
+  keen player) landed her on 20, with its hunt's line bought on 17 (it cost 2,400 then). Glasswater's keen player got
+  every clue by evening 5 and landed her on 12, with its line bought on 8. Its character's clue, its water found and
+  its line-up came on evening 3 as Sporewood's did; its first hook-up came two evenings sooner (5 against 7).
+- **Earnings, the tally's sale each evening:** 34, 433, 42, 44, 142, 0, 227, 247, 109, 27, 18 and 62: a mean of 115
+  and a median of 53. The Crystalback Kaluga makes the big evenings (433, 227, 247); the Nave on Glass Larvae was the
+  best place by value a cast at every hour (15.6 to 22.5). Bait cost 15 an evening. Many hooked fish got away on the
+  starter rod and reel, which it never changed: 7 of 21 on evenings 1 to 4, 30 of 58 from evening 5 (the hunt's rig
+  on, and on her nights one place of the hold kept free), which kept those evenings' sales low.
+- **Waits and places a player could be stuck:**
+  - **A full hold refuses every cast**, but the line the time clue shows when the hold fills before her time says
+    "Your hold is full. You can still fish and let them go." (Mossmere's and Sporewood's say the same.) On evenings 1
+    and 2 the hold of 4 filled at 100 and 115 s of the clock, before her time at 120 s. A player who keeps every fish
+    cannot cast for her that night, and has only Home. The script kept one place free on each night of her time. This
+    needs the designer: let a full hold still cast (every catch let go), or say plainly that a full hold ends the
+    evening's fishing.
+  - **Three evenings of "It remembers the line"** (6 to 8) while saving 750 clams for the Frostsilk, with nothing new
+    on the notepad; Sporewood's keen player had ten.
+  - **Each night, the 60 s from dark to the last chandelier**, then her time: her takes came 50 to 62 s into it, after
+    two or three casts. Neither felt long against the 300 s evening.
+  - The light rising and the pass each played and ended by themselves; a guide card that comes up while one plays
+    holds it until it is closed, as with every scene.
+- **Only one of the three losses was met,** as in Sporewood: a keen player has the Circle Hook and the Sharkskin Trace
+  before her first take, so only the line is taught. A slower player meets more.
+- **Not checked by this run:** sailing time (the raft is teleported), a player who switches to a plain rig for
+  ordinary fish, buys a creel, a better rod or reel, or fills orders (each would earn more or land her sooner), and how
+  the scenes and the Dimming read at the device's own frame rate.
+- **The full suite after the words pass,** on this step's build merged with main (the river test strip and its 13
+  scenarios in it): every scenario in `tools/scenarios.mjs`, 247, with `--jobs 3` and `GW_SLOW=4`: 242 of 247 in
+  11,679 s. Of the five that failed, four pass run again alone with `GW_SLOW=4` ("Sporewood's visitor from Mossmere",
+  "Sporewood hunt, cracked pods", "Sporewood's art round, its creatures and debris", "river strip: the cast aims along
+  the channel"). "Real time at 144 Hz" fails again alone ("the light did not change twice", after 2,436 s), as the
+  river strip's entry found on the build before its own work: the game's clock runs the same on this build and on the
+  build before this step (a probe of mid-Mossmere at 144 frames a second: calm, dusk and night in the same seconds on
+  both), so it is this machine's load and the scenario's own, not Glasswater. The smoke test passes. The checklist's
+  ticks in `glasswater-100.md` rest on these and on the play-through.
+- **Words, counted** (the table is in `glasswater-100.md`, "Words"): 197 strings and 2,570 words in Glasswater, 0.91
+  of Mossmere's words. Under three quarters: places and finds (0.24; Glasswater has no finds), hints and guides (0.32;
+  Mossmere's first-play guide) and fish lore (0.64). No lines were written for them.
+- **Looks, reported and not changed:** pictures at best (`tools/scenery-shots.mjs --lake glasswater`) of the four
+  concept views, the set-out spot by the hour, the Undercroft at night and the Deep Stair at dusk. Besides the Stacks at
+  dusk, already known to be the weakest, two read as weak: the Undercroft at night, whose water is a flat, pale grey
+  sheet round plain dark columns in an empty black hall, where the rest of the night water is dark and rich; and the
+  set-out spot at night, a flat blue-grey sheet with the windows' blue beams lying on it in the dark and the hall
+  behind it a black void. The nave by day and the desk at night read well.
+- **Built size:** 9,424,510 bytes before (this step's build merged with main), 9,424,535 after (25 more: the words).
