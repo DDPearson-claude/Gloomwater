@@ -124,10 +124,10 @@ const FIXTURES = [
     },
   },
   {
-    // Glasswater is built but not open to players (decisions.md, "Glasswater's groundwork"): no landing lays its chart
-    // yet. The game's debug hook lays it (the lake and its two free places) and tows the barge there, a first arrival
-    // with a fresh kit and purse; then one Glasswater evening, two Glassgill Perch sold. The barge is left at
-    // Glasswater, and the save's tow to it ships the lake while the save is played.
+    // Made while Glasswater was not open to players (decisions.md, "Glasswater's groundwork"; it is open since
+    // "Glasswater is open to players", where landing Sporewood's legend lays its chart). The game's debug hook lays the
+    // chart (the lake and its two free places) and tows the barge there, a first arrival with a fresh kit and purse;
+    // then one Glasswater evening, two Glassgill Perch sold. The barge is left at Glasswater.
     name: "glasswater-crossed",
     from: "sporewood-crossed",
     async play(session) {

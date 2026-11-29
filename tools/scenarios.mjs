@@ -2508,6 +2508,36 @@ async function hearBurr(session, waitMs = 20_000) {
   }
   return lines;
 }
+// From the title: Continue to the barge at home and hear Murk's box there, page by page, with any tally and guide
+// cards closed, until home has been quiet for a few seconds. Returns his pages' words.
+async function murkAtHome(session, waitMs = 60_000) {
+  await session.clickButton(/^Continue$/);
+  await session.waitFor("home", 60_000, () => window.__gw.flow === "home");
+  const said = [];
+  let calm = 0;
+  for (const end = Date.now() + waitMs * SLOW; Date.now() < end && calm < 8; ) {
+    const step = await session.eval((murkSel) => {
+      const vis = (el) => el && el.getBoundingClientRect().width > 0;
+      const murk = document.querySelector(murkSel);
+      if (murk) {
+        const text =
+          document.querySelector('.gw-modal.gw-in[data-modal="murktalk"] .gw-murk-text')?.textContent ?? "";
+        return murk.click(), { murk: text };
+      }
+      for (const label of ["Sold", "Got it"]) {
+        const b = [...document.querySelectorAll("button")].find(
+          (x) => x.textContent.trim() === label && vis(x),
+        );
+        if (b) return b.click(), { pressed: label };
+      }
+      return { idle: !window.__gw.ui.isBlocking?.() };
+    }, MURK_BOX_BUTTON);
+    step.murk != null && said.push(step.murk);
+    calm = step.idle ? calm + 1 : 0;
+    await session.pause(600);
+  }
+  return said;
+}
 // Goes home and works the tally: Murk's box page by page (its tag and words), Sold, and the notepad if it opens by
 // itself (read, then closed with one press). Returns { hunt, gift, murk: [{ tag, text }], pad, trip }.
 async function sporeTally(session) {
@@ -15899,7 +15929,7 @@ const SCENARIOS = [
   },
 
   {
-    name: "Sporewood hunt, the ending: landed, she gets the measuring card as the Meadowback Pacu and one Let go with Burr's seed taken; the tally puts 1,000 into Sporewood's purse with Murk's line first, then Burr's Seed, then his word that Glasswater is not charted; no chart is laid; the notepad is solved; each landing makes her next fight harder",
+    name: "Sporewood hunt, the ending: landed, she gets the measuring card as the Meadowback Pacu and one Let go with Burr's seed taken; the tally puts 1,000 into Sporewood's purse with Murk's line first, then Burr's Seed, then his word that Glasswater is on the chart now; her landing lays Glasswater's chart and its two free places, once; the notepad is solved; each landing makes her next fight harder",
     fixture: "sporewood-crossed",
     debug: true,
     timeoutMs: 900_000,
@@ -15916,8 +15946,10 @@ const SCENARIOS = [
       const before = await session.eval(() => ({
         clams: window.__gw.progression.loop.state().clams,
         lakes: window.__gw.progression.loop.state().maps.lakes.slice(),
+        places: window.__gw.progression.loop.state().maps.places.slice(),
         growth: window.__gw.data.legendGrowthLandings?.(window.__gw.state.meta, "drifting_grove") ?? null,
       }));
+      check(!before.lakes.includes("glasswater"), `Glasswater's chart before her landing: ${before.lakes}`);
       await session.eval(() => {
         const f = window.__gw.progression.loop.state().fitted;
         (f.hook = "burl_hook"), (f.leader = "brass_trace"), (f.depth = "drift");
@@ -15952,6 +15984,7 @@ const SCENARIOS = [
         `Murk's pages in order: ${JSON.stringify(pages)}`,
       );
       check(t.trip?.bounty === 1000 && t.trip.gift === "burrs_seed", `the tally: ${JSON.stringify(t.trip)}`);
+      check(words.ending.murk.next === GLASS_ON_CHART, `his word on Glasswater: ${words.ending.murk.next}`);
       const after = await session.eval(() => {
         const g = window.__gw,
           L = g.progression.loop.state();
@@ -15959,6 +15992,9 @@ const SCENARIOS = [
           clams: L.clams,
           relics: L.relics.slice(),
           lakes: L.maps.lakes.slice(),
+          places: L.maps.places.slice(),
+          open: g.progression.loop.isOpen("glasswater"),
+          chartNote: L.chartNote ?? null,
           landed: L.hunt.sporewood.landed,
           bounty: L.hunt.sporewood.bountyPaid,
           next: g.progression.loop.notepad("sporewood")?.next ?? null,
@@ -15974,8 +16010,11 @@ const SCENARIOS = [
         `after the tally: ${JSON.stringify(after)}`,
       );
       check(
-        JSON.stringify(after.lakes) === JSON.stringify(before.lakes),
-        `a chart was laid: ${JSON.stringify(after.lakes)}`,
+        JSON.stringify(after.lakes) === JSON.stringify([...before.lakes, "glasswater"]) &&
+          JSON.stringify(after.places) === JSON.stringify([...before.places, "nave", "stacks"]) &&
+          after.open === true &&
+          after.chartNote == null,
+        `Glasswater's chart: ${JSON.stringify({ before, after })}`,
       );
       check(after.next === "solved", `the notepad's foot: ${after.next}`);
       check(after.growth === 1 && before.growth === 0, `her landings: ${before.growth} then ${after.growth}`);
@@ -15986,7 +16025,7 @@ const SCENARIOS = [
         !again.trip?.bounty && !again.murk.some((m) => m.text === words.ending.murk.landed),
         `paid twice: ${JSON.stringify(again.trip)}`,
       );
-      return `measured as the Meadowback Pacu; 1,000 and Burr's Seed after Murk's line; Glasswater not charted; her landings ${after.growth}`;
+      return `measured as the Meadowback Pacu; 1,000 and Burr's Seed after Murk's line; Glasswater on the chart (${after.places.slice(-2).join(", ")}); her landings ${after.growth}`;
     },
   },
 
@@ -16867,7 +16906,7 @@ const SCENARIOS = [
   },
   // ---- Glasswater's groundwork (decisions.md, "Glasswater's groundwork"), from the debug path's save -------------
   {
-    name: "Glasswater's groundwork: from its fixture Glasswater is a fresh lake with its own purse and kit (plain tackle, its own creel, rigs on Glass Larvae, its own shelf of glass names), Mossmere's and Sporewood's kits wait as the save left them, the lake is shipped for this save only, and its list is the plan's eight, the old glass fish retired",
+    name: "Glasswater's groundwork: from its fixture Glasswater is a fresh lake with its own purse and kit (plain tackle, its own creel, rigs on Glass Larvae, its own shelf of glass names), Mossmere's and Sporewood's kits wait as the save left them, the lake is shipped, and its list is the plan's eight, the old glass fish retired",
     fixture: "glasswater-crossed",
     debug: true,
     async run(session, { fixture }) {
@@ -17644,7 +17683,7 @@ const SCENARIOS = [
     },
   },
   {
-    name: "Glasswater stays closed to players: from Sporewood the chart shows it coming soon and offers no chart of it, Sporewood's legend opens nothing, her ending tally still says Glasswater is not charted and lays no chart, and a save never towed there leaves it unshipped",
+    name: "Glasswater is open to players: it is shipped and Sporewood's legend opens it; from Sporewood before her landing the chart shows it sealed under her seal with no chart of it to buy, Murk's shelf sells none, and her ending's word is that Glasswater is on the chart",
     fixture: "sporewood-crossed",
     debug: true,
     async run(session) {
@@ -17657,26 +17696,42 @@ const SCENARIOS = [
         return {
           shipped: L.shipped,
           opens: L.hunts.sporewood.opens,
-          monster: Object.keys(L.access.monster || {}),
+          monster: L.access.monster?.glasswater ?? null,
           next: g.data.TEXT_LOOP.hunts.sporewood.ending.murk.next,
+          seal: g.data.TEXT_LOOP.hunts.sporewood.seal,
           sealed: loop
             .shelf()
             .tabs.flatMap((t) => t.items || [])
             .filter((i) => /glasswater/.test(i.id))
-            .map((i) => ({ id: i.id, price: i.price ?? null })),
+            .map((i) => ({
+              id: i.id,
+              price: i.price ?? null,
+              sealed: i.sealed ?? null,
+              label: i.seals?.monster?.label ?? null,
+            })),
           lakes: s.maps.lakes.slice(),
+          open: loop.isOpen("glasswater"),
         };
       });
       check(
-        r.shipped === "sporewood" &&
-          r.opens == null &&
-          !r.monster.includes("glasswater") &&
-          r.sealed.every((i) => i.price == null) &&
-          !r.lakes.includes("glasswater"),
-        `Glasswater is reachable: ${JSON.stringify(r)}`,
+        r.shipped === "glasswater" &&
+          r.opens === "glasswater" &&
+          r.monster?.legend === "drifting_grove" &&
+          r.monster?.from === "sporewood",
+        `Glasswater is not opened by her: ${JSON.stringify(r)}`,
       );
-      check(r.next === GLASS_NOT_CHARTED, `Sporewood's ending line: ${JSON.stringify(r.next)}`);
-      // The chart from Sporewood: Glasswater is the sealed next water, coming soon, with no price.
+      check(
+        r.sealed.length === 1 &&
+          r.sealed[0].id === "lake:glasswater" &&
+          r.sealed[0].sealed === true &&
+          r.sealed[0].price == null &&
+          r.sealed[0].label === r.seal &&
+          !r.lakes.includes("glasswater") &&
+          r.open === false,
+        `Glasswater before her landing: ${JSON.stringify(r)}`,
+      );
+      check(r.next === GLASS_ON_CHART, `Sporewood's ending line: ${JSON.stringify(r.next)}`);
+      // The chart from Sporewood: Glasswater is the sealed next water, with no price; nothing to pick or turn to.
       await session.clickButton(/^Chart$/);
       await session.waitFor("the chart", 10_000, () => !!document.querySelector(".gw-chart-hit"));
       await session.pause(800);
@@ -17687,33 +17742,308 @@ const SCENARIOS = [
       );
       await backToJetty(session);
       check(
-        chart.some((h) => h.startsWith("sealed:glasswater|") && /Coming soon/.test(h)) &&
+        chart.some((h) => h.startsWith("sealed:glasswater|") && !/\d/.test(h)) &&
           !chart.some((h) => h.startsWith("water:glasswater") || h.startsWith("sheet:glasswater")),
         `the chart: ${chart.join(" ; ")}`,
       );
-      // Her landing and its tally: the bounty and Burr's Seed, the line that Glasswater is not charted, no chart.
-      const tally = await session.eval(() => {
-        const g = window.__gw,
-          loop = g.progression.loop,
-          s = loop.state(),
-          h = s.hunt.sporewood;
-        h.landed = s.evenings + 1;
-        h.bountyPaid = false;
-        const run = loop.createTrip({ startZone: "sporewood" });
-        g.state.run = run;
-        const t = loop.endTrip();
-        g.state.run = null;
+      return `shipped ${r.shipped}, opened by ${r.monster.legend}; sealed under "${r.seal}"; ending: "${r.next}"`;
+    },
+  },
+  {
+    name: "Glasswater opens from a new game: played to the Meadowback Pacu's landing (each legend hooked and landed by debug in her own lake, on her right parts), her landing lays Glasswater's chart and its two free places and Murk says it is on the chart; the leaving card names Hob's Lamp and Burr's Seed, the tow takes the barge to Glasswater with its film, and it is a fresh lake with its Journal page; the Flourwater stays sealed and Coming soon",
+    fixture: null,
+    debug: true,
+    open: { init: [[VIRTUAL_CLOCK, 15]] },
+    timeoutMs: 1_800_000,
+    async run(session) {
+      // Mossmere: a new game's first evening (two fish kept and sold), then the Bellhead Catfish landed on the next,
+      // on her right parts.
+      await session.sail();
+      await recordLakeFilms(session);
+      await session.catchFish("dusk_minnow");
+      await session.catchFish("mossback_perch");
+      await session.goHomeAndTally();
+      await session.eval(() => {
+        const s = window.__gw.progression.loop.state();
+        s.tackle.line = Math.max(2, s.tackle.line | 0);
+      });
+      await fitHerParts(session, { depth: "lead" });
+      await session.sail({ ...SLOW_SAIL });
+      const bell = await hookAndPlayOut(session, LEGEND_ID, "land");
+      check(bell.landed === LEGEND_ID, `the Bellhead was not landed: ${JSON.stringify(bell)}`);
+      await session.clickButton(/^\d?Let go\b/);
+      await session.pause(1500);
+      await sporeTally(session);
+      const moss = await session.eval(() => {
+        const s = window.__gw.progression.loop.state();
+        return { lakes: s.maps.lakes.slice(), relics: s.relics.slice() };
+      });
+      check(
+        moss.lakes.includes("sporewood") && !moss.lakes.includes("glasswater") && moss.relics.includes(LAMP),
+        `after Mossmere's landing: ${JSON.stringify(moss)}`,
+      );
+      // Sporewood: the tow and its film, then its first evening, and the Pacu landed on her right parts.
+      check((await towWithFilm(session, "sporewood")).act === "film", "the tow to Sporewood played no film");
+      await session.waitFor(
+        "Sporewood's film's last line",
+        300_000,
+        () => window.__lake.films[0]?.lines.some(([i]) => i === 2) || !!window.__lake.films[0]?.done,
+      );
+      await session.eval(() => document.querySelector(".gw-intro-skip")?.click());
+      await session.waitFor(
+        "Sporewood's first evening",
+        300_000,
+        () => window.__gw.flow === "playing" && window.__gw.state.run?.zone === "sporewood",
+      );
+      await session.waitUntilFree();
+      await session.eval(() => {
+        const s = window.__gw.progression.loop.state();
+        for (const id of ["burl_hook", "brass_trace", "drift_float"])
+          s.parts.includes(id) || s.parts.push(id);
+        s.tackle.line = Math.max(2, s.tackle.line | 0);
+        (s.fitted.hook = "burl_hook"), (s.fitted.leader = "brass_trace");
+      });
+      const pacu = await hookAndPlayOut(session, "drifting_grove", "land");
+      check(pacu.landed === "drifting_grove", `the Pacu was not landed: ${JSON.stringify(pacu)}`);
+      const laid = await session.eval(() => {
+        const s = window.__gw.progression.loop.state();
+        return { lakes: s.maps.lakes.slice(), places: s.maps.places.slice() };
+      });
+      check(
+        laid.lakes.includes("glasswater") && ["nave", "stacks"].every((p) => laid.places.includes(p)),
+        `her landing laid no chart of Glasswater: ${JSON.stringify(laid)}`,
+      );
+      await session.clickButton(/^\d?Let go\b/);
+      await session.pause(1500);
+      const words = await swWords(session);
+      const t = await sporeTally(session);
+      const pages = t.murk.map((m) => m.text);
+      check(
+        pages.indexOf(words.ending.murk.lamp) >= 0 &&
+          pages.indexOf(GLASS_ON_CHART) > pages.indexOf(words.ending.murk.lamp),
+        `Murk's pages: ${JSON.stringify(pages)}`,
+      );
+      // The Journal has Glasswater's page now, before the tow.
+      await session.eval(() => window.__gw.ui.openJournal({ zone: "glasswater" }));
+      await session.pause(1500);
+      const journal = await session.eval(
+        () => document.querySelector('.gw-modal.gw-in[data-modal="journal"]')?.innerText ?? "",
+      );
+      await backToJetty(session);
+      check(
+        /Glasswater Vault/i.test(journal),
+        `the Journal has no Glasswater page: ${journal.slice(0, 300)}`,
+      );
+      // The leaving card, then the tow and Glasswater's film.
+      let leave = null;
+      const acts = [];
+      for (let picked = false, end = Date.now() + 120_000 * SLOW; !leave && Date.now() < end; ) {
+        const act = await session.eval(
+          ([pick, murkSel]) => {
+            const button = (text) =>
+              [...document.querySelectorAll("button")].find(
+                (b) => b.getBoundingClientRect().width > 0 && b.textContent.trim() === text,
+              );
+            const hit = (kind) =>
+              pick && document.querySelector(`.gw-chart-hit[data-id="${kind}:glasswater"]`);
+            const card = document.querySelector('[data-modal="leave"], .gw-p-leave');
+            if (card)
+              return {
+                act: "leave",
+                leave: [...card.querySelectorAll(".gw-leave-line")].map((p) => p.textContent),
+              };
+            const murk = document.querySelector(murkSel);
+            if (murk) return murk.click(), { act: "hear Murk" };
+            if (button("Got it")) return button("Got it").click(), { act: "close guide" };
+            if (hit("water")) return hit("water").click(), { act: "pick", picked: true };
+            if (hit("sheet")) return hit("sheet").click(), { act: "turn" };
+            const chart = document.querySelector(".gw-m-chart");
+            if (chart && !pick && button("Sail")) return button("Sail").click(), { act: "sail" };
+            if (chart) return { act: "wait for the chart" };
+            if (window.__gw.flow === "home" && !window.__gw.ui.isBlocking?.() && button("Chart"))
+              return button("Chart").click(), { act: "open chart" };
+            return { act: "wait" };
+          },
+          [!picked, MURK_BOX_BUTTON],
+        );
+        act.picked && (picked = true);
+        acts.at(-1) !== act.act && acts.push(act.act);
+        leave = act.leave ?? null;
+        await session.pause(500);
+      }
+      check(
+        !!leave && leave.includes("Hob's Lamp, Burr's Seed and the things you found come with you."),
+        `the leaving card: ${JSON.stringify(leave)} (${acts.join(" > ")})`,
+      );
+      const tow = await towWithFilm(session, "glasswater");
+      check(tow.act === "film", `the tow to Glasswater played no film: ${tow.seen}`);
+      await session.waitFor(
+        "the film's last line",
+        300_000,
+        () => window.__lake.films.at(-1)?.lines.some(([i]) => i === 2) || !!window.__lake.films.at(-1)?.done,
+      );
+      await session.eval(() => document.querySelector(".gw-intro-skip")?.click());
+      await session.waitFor(
+        "Glasswater's first evening",
+        300_000,
+        () =>
+          !!window.__lake.films.at(-1)?.done &&
+          window.__gw.flow === "playing" &&
+          window.__gw.state.run?.zone === "glasswater",
+      );
+      const films = (await session.eval(() => window.__lake)).films;
+      const film = films.at(-1);
+      check(
+        films.map((f) => f.id).join(" ") === "sporewood_seeds glasswater_ledger" &&
+          sameJson(
+            film.lines.map(([, text]) => text),
+            LAKE_FILM_LINES.glasswater,
+          ),
+        `the films: ${JSON.stringify(films.map((f) => ({ id: f.id, lines: f.lines })))}`,
+      );
+      const there = await session.eval(() => {
+        const s = window.__gw.progression.loop.state();
         return {
-          lakes: s.maps.lakes.slice(),
-          ending: JSON.stringify(t ?? null),
-          shipped: g.data.LOOP.shipped,
+          barge: s.barge.water,
+          towed: s.barge.towed.slice(),
+          film: s.films?.glasswater ?? null,
+          clams: s.clams,
+          tackle: { ...s.tackle },
+          relics: s.relics.slice(),
+          lakeEvening: window.__gw.state.run?.lakeEvening ?? null,
         };
       });
       check(
-        !tally.lakes.includes("glasswater") && tally.shipped === "sporewood",
-        `her landing opened Glasswater: ${JSON.stringify(tally)}`,
+        there.barge === "glasswater" &&
+          there.towed.includes("glasswater") &&
+          there.film === "skipped" &&
+          there.clams === 0 &&
+          sameJson(there.tackle, { rod: 0, line: 0, reel: 0 }) &&
+          [LAMP, "burrs_seed"].every((id) => there.relics.includes(id)) &&
+          there.lakeEvening === 1,
+        `in Glasswater: ${JSON.stringify(there)}`,
       );
-      return `shipped ${r.shipped}, opens ${r.opens}; ending: "${r.next}"; chart: Glasswater coming soon`;
+      // From Glasswater the next water is the Flourwater: sealed, Coming soon, nothing to buy.
+      await session.goHomeAndTally();
+      const shelf = await session.eval(() =>
+        window.__gw.progression.loop
+          .shelf()
+          .tabs.flatMap((t) => t.items || [])
+          .filter((i) => /^lake:/.test(i.id))
+          .map((i) => ({ id: i.id, sealed: i.sealed ?? null, price: i.price ?? null })),
+      );
+      check(
+        sameJson(shelf, [{ id: "lake:paleabyss", sealed: true, price: null }]),
+        `Murk's shelf past Glasswater: ${JSON.stringify(shelf)}`,
+      );
+      await session.clickButton(/^Chart$/);
+      await session.waitFor("the chart", 20_000, () => !!document.querySelector(".gw-chart-hit"));
+      await session.pause(800);
+      const chart = await session.eval(() =>
+        [...document.querySelectorAll(".gw-chart-hit")].map(
+          (h) => `${h.dataset.id}|${h.getAttribute("aria-label") || h.textContent.trim()}`,
+        ),
+      );
+      await backToJetty(session);
+      check(
+        chart.some((h) => h === "sealed:paleabyss|Coming soon") &&
+          chart.some((h) => h.startsWith("water:glasswater")),
+        `the chart from Glasswater: ${chart.join(" ; ")}`,
+      );
+      return `Mossmere's and Sporewood's legends landed; Glasswater laid with ${laid.places.slice(-2).join(", ")}; "${GLASS_ON_CHART}"; ${tow.seen}; its film; a fresh kit; the Flourwater Coming soon`;
+    },
+  },
+  {
+    name: "Glasswater for an old save: a save that landed the Meadowback Pacu before Glasswater opened loads with its chart and two free places laid and Murk's note at home, once, never after a reload; a save part way through her hunt loads with no chart of it until she is landed",
+    fixture: "sporewood-crossed",
+    debug: true,
+    timeoutMs: 600_000,
+    editSave: (save) => {
+      const loop = save.meta.loop;
+      loop.hunt = { ...(loop.hunt || {}) };
+      loop.hunt.sporewood = { ...SW_RISEN, landed: SWG(7), landedBy: "catch", bountyPaid: true, landings: 1 };
+      loop.relics = [...new Set([...(loop.relics || []), "burrs_seed"])];
+    },
+    async run(session, { fixture, page, browser }) {
+      check(!fixture.meta.loop.maps.lakes.includes("glasswater"), "the save already has Glasswater's chart");
+      const said = await murkAtHome(session);
+      const r = await session.eval(() => {
+        const loop = window.__gw.progression.loop,
+          s = loop.state();
+        return {
+          lakes: s.maps.lakes.slice(),
+          places: s.maps.places.slice(),
+          open: loop.isOpen("glasswater"),
+          said: s.said["at:glasswater:charted"] === true,
+        };
+      });
+      check(
+        r.lakes.includes("glasswater") && ["nave", "stacks"].every((p) => r.places.includes(p)) && r.open,
+        `Glasswater's chart on load: ${JSON.stringify(r)}`,
+      );
+      check(
+        said.filter((t) => t === GLASS_CHARTED_NOTE).length === 1 && r.said,
+        `Murk's note at home: ${JSON.stringify(said)}`,
+      );
+      await session.clickButton(/^Chart$/);
+      await session.waitFor("the chart", 20_000, () => !!document.querySelector(".gw-chart-hit"));
+      await session.pause(800);
+      const chart = await session.eval(() =>
+        [...document.querySelectorAll(".gw-chart-hit")].map((h) => h.dataset.id),
+      );
+      await backToJetty(session);
+      check(
+        chart.some((id) => id === "water:glasswater" || id === "sheet:glasswater") &&
+          !chart.includes("sealed:glasswater"),
+        `the chart: ${chart.join(" ; ")}`,
+      );
+      // A reload: the chart kept once, and no note again.
+      const saved = await session.saved();
+      const again = await GameSession.open(browser, { page, save: saved, debug: true, viewport: VIEWPORT });
+      try {
+        await again.boot();
+        const later = await murkAtHome(again);
+        const lakes = await again.eval(() => window.__gw.progression.loop.state().maps.lakes.slice());
+        check(!later.includes(GLASS_CHARTED_NOTE), `the note again after a reload: ${JSON.stringify(later)}`);
+        check(
+          lakes.filter((w) => w === "glasswater").length === 1,
+          `Glasswater's chart after a reload: ${lakes}`,
+        );
+        await again.collectGameErrors();
+        check(!again.errors.length, `the reload: ${again.errors.join("; ")}`);
+      } finally {
+        await again.close();
+      }
+      // Part way through her hunt: no chart of Glasswater and no note.
+      const partWay = JSON.parse(JSON.stringify(fixture));
+      partWay.meta.loop.hunt.sporewood = { ...SW_RISEN };
+      partWay.meta.loop.relics = partWay.meta.loop.relics.filter((id) => id !== "burrs_seed");
+      const mid = await GameSession.open(browser, {
+        page,
+        save: JSON.stringify(partWay),
+        debug: true,
+        viewport: VIEWPORT,
+      });
+      try {
+        await mid.boot();
+        const heard = await murkAtHome(mid);
+        const m = await mid.eval(() => {
+          const s = window.__gw.progression.loop.state();
+          return { lakes: s.maps.lakes.slice(), note: s.chartNote ?? null, landed: s.hunt.sporewood.landed };
+        });
+        check(
+          !m.lakes.includes("glasswater") &&
+            m.note == null &&
+            !(m.landed > 0) &&
+            !heard.includes(GLASS_CHARTED_NOTE),
+          `a save part way through her hunt: ${JSON.stringify({ m, heard })}`,
+        );
+        await mid.collectGameErrors();
+        check(!mid.errors.length, `the save part way: ${mid.errors.join("; ")}`);
+      } finally {
+        await mid.close();
+      }
+      return `chart and ${r.places.filter((p) => p === "nave" || p === "stacks").join(", ")} laid on load; Murk's note once; none after a reload; none part way through her hunt`;
     },
   },
   {
@@ -21515,7 +21845,7 @@ const SCENARIOS = [
       check(!plain.buttons.includes("River test strip"), "the title shows the strip's button");
       check(!plain.debug && !plain.river, "the debug path is there without ?debug=1");
       check(!plain.open, "the strip opened without its way in");
-      check(plain.shipped === "sporewood", `shipped: ${plain.shipped}`);
+      check(plain.shipped === "glasswater", `shipped: ${plain.shipped}`);
       check(
         !plain.waters.includes("flourwater_strip") && !plain.zones.includes("flourwater_strip"),
         "the strip is a water",
@@ -22218,8 +22548,12 @@ function glassMoneyRows(data) {
     { id: "bounty", s: SHOP_AMOUNT(data.bounty * table.bounty), m: data.bounty, x: table.bounty },
   ];
 }
-const GLASS_NOT_CHARTED =
-  "The next water is Glasswater. Nobody has charted it yet, so this is as far as the barge goes.";
+// Murk's word after Burr's Seed at Sporewood's ending, and his note at home for a save that landed her before
+// Glasswater was open (decisions.md, "Glasswater is open to players").
+const GLASS_ON_CHART =
+  "The next water is Glasswater, and it's on your chart now. Pick it there when you're ready, and the barge will take you.";
+const GLASS_CHARTED_NOTE =
+  "Glasswater has been charted at last, and I've put it on your chart for you. Pick it there when you're ready, and the barge will take you.";
 
 // A shopkeeper's amount, as the game rounds a lake's own prices (lakeShelfRound): whole clams under 30, then fives
 // under 100, tens under 500, 25s under 1,000, 50s under 10,000 and hundreds above.

@@ -409,7 +409,8 @@ stand in for a scene and the notepad's words for a drawing.
   snood) bitten through halfway, a line under the Mothsilk snaps at the end, each named, taught, notched and drawn
   (sketch 5). Landed, the measuring card names her, she is let go, and at the tally Murk's line comes first, then
   Burr's Seed (Burr took it from her back), then "The next water is Glasswater. Nobody has charted it yet, so this
-  is as far as the barge goes." The 3,000 bounty (990 since "Sporewood's economy", 1,000 since "Sporewood's prices, varied") goes into Sporewood's purse, no chart is laid, and each landing
+  is as far as the barge goes." (since "Glasswater is open to players": "The next water is Glasswater, and it's on your
+  chart now. ...") The 3,000 bounty (990 since "Sporewood's economy", 1,000 since "Sporewood's prices, varied") goes into Sporewood's purse, no chart is laid (Glasswater's since "Glasswater is open to players"), and each landing
   makes her next fight 2 harder, as Mossmere's.
 - **Gaps filled during the build:**
   - Sporewood counts its own evenings for the hunt (`lakeEvenings`): the tale, Burr's lamp and the seedfall come from
@@ -903,7 +904,7 @@ Scrivener (step 4) and its hunt (step 5) are not here.
   lays the chart and tows the barge there); a save whose barge has been towed to Glasswater ships it while it is played
   (`glasswaterOpen`). **To open it:** set `wo.shipped` to "glasswater", set `wo.hunts.sporewood.opens` to "glasswater"
   (landing the Meadowback Pacu then lays its chart, by `wo.access.monster`), and change Sporewood's ending line
-  (`Ca.hunts.sporewood.ending.murk.next`).
+  (`Ca.hunts.sporewood.ending.murk.next`). (Done on 29 November 2026: "Glasswater is open to players".)
 - **The chart.** Glasswater's own sheet: the Glass Run south from Sporewood's lower pool to the Vault's round lake, its
   tow leg along it through a lock, and its place on the chart's map. Its image loads only once its chart is laid.
 - **Its look, a base pass** (`PP.glasswater`; Mossmere's and Sporewood's code paths are unchanged): its own light by the
@@ -2096,3 +2097,56 @@ they are not in the repository.
 - **Not done (later steps of the plan):** no fish, no hunt, no Alder, no economy, no chart or tow change. The full look
   to the concept picture is step 3 of the plan and will be shown to the designer first; the strip is dressed plainly
   (the bridge a simple stone arch, the far hills plain ridges, the banks soft earth).
+
+## Glasswater is open to players, 29 November 2026
+
+The designer ruled: "Open it now". Glasswater, the Drowned Library, is the third water a player can reach, opened as
+Sporewood is after Mossmere: landing the lake's legend before it lays its chart. Its finishing step (step 6 of the
+plan) follows.
+
+- **How it opens.** `wo.shipped` is "glasswater" and `wo.hunts.sporewood.opens` is "glasswater", so landing the
+  Meadowback Pacu lays Glasswater's chart, the lake and its two free places (the Nave and the Stacks), by
+  `wo.access.monster` (its Glasswater entry is added once Sporewood's hunt is defined, since the table was made from
+  Mossmere's hunt before it). Before her landing, from Sporewood, the chart shows Glasswater's sealed scroll with no
+  price, and Murk's Maps tab its sealed card under her seal, "Land the wandering island.", as Sporewood is sealed
+  under the thief's from Mossmere. Nothing sells its chart. The groundwork's opening for one save
+  (`glasswaterOpen`, a save towed there by the debug path) is gone; `__gw.debug.loop.glasswater()` is still the
+  fixtures' quick way there.
+- **Sporewood's ending.** After Burr's Seed, Murk said "The next water is Glasswater. Nobody has charted it yet, so
+  this is as far as the barge goes." He now says "The next water is Glasswater, and it's on your chart now. Pick it
+  there when you're ready, and the barge will take you." Burr's Seed's line ("In every lake after this one, giant
+  fish bite more often.") is now true of a lake: in Glasswater a giant bites 1.5 times as often with it, as built.
+- **Old saves.** A save that landed her before Glasswater opened loads with its chart and two free places laid, as
+  her landing lays them now (`layOpenedChart`), and the first time home comes up Murk says, once: "Glasswater has
+  been charted at last, and I've put it on your chart for you. Pick it there when you're ready, and the barge will
+  take you." (`Ca.murk.at.glasswater.charted`; the water waits in `loop.chartNote` until it is said, and `said` keeps
+  it said through a reload). A save part way through her hunt is unchanged until it lands her. Gap filled: a save from
+  before her hunt that had sold her gets the chart through the old rule (`settleOldLanding`), with no note.
+- **The leaving card** said "Hob's Lamp and the things you found come with you." On the first tow from Sporewood a
+  player also carries Burr's Seed, so it now names each keepsake the save holds: "Hob's Lamp, Burr's Seed and the
+  things you found come with you." The first tow from Mossmere reads as before.
+- **What a player reaches, as before for a save towed there:** the chart and its Glasswater sheet, the tow up the
+  Lockwater and Glasswater's film on the first arrival, a fresh kit and purse, Murk's shelf at Glasswater's prices,
+  the Journal's Glasswater page and the Giants tab, the prints wall's first wing and the Sheet. Past Glasswater the
+  fourth water, the Flourwater, stays sealed: "Coming soon" on the chart and a sealed card with no price on Murk's
+  shelf. Glasswater's own ending is unchanged: "There's no water past this one on my chart yet. When a new one is
+  charted, the barge will take you there."
+- **A fault on the way there, fixed.** The new scenario from a new game found that the chart could fail to draw
+  (no places to press, "loop.chart.paint" in the error log) once a second sheet was laid, in a page that had played
+  the opening tow: when the tow drew its first frame before the chart's art was decoded, only the tow's own leg had
+  its points made, and the chart then took the first piece's points as a sign that all had them. Every caller now
+  makes them for the whole list (`Mb` skips the pieces that have them). A page that is reloaded before opening the
+  chart, as every fixture's is, never met it.
+- **Scenarios.** "Glasswater stays closed to players" becomes "Glasswater is open to players" (shipped, opened by
+  her, sealed under her seal from Sporewood with nothing to buy, the ending's new line); "Sporewood hunt, the ending"
+  now checks that her landing lays Glasswater's chart and its two free places, once, after his word that it is on the
+  chart. Two new: "Glasswater opens from a new game" (a new game's first evening, the Bellhead Catfish and then the
+  Meadowback Pacu hooked and landed by debug on their right parts, each tally, the tow to Sporewood with its film, the
+  chart laid at her landing, the Journal's Glasswater page, the leaving card's keepsakes, the tow to Glasswater with
+  its film, a fresh kit there, and past it the Flourwater "Coming soon"); and "Glasswater for an old save" (the chart
+  and its two places on load, Murk's note once, none after a reload, none for a save part way through her hunt).
+  Every scenario whose name holds "Glasswater", "Sporewood hunt, the ending", "chart", "tow", "arriv", "film", "old
+  save", "Old save" or "older save", 82 in all, with `--jobs 3` and `GW_SLOW=3`: 81 of 82 in 5,351 s; the one failure,
+  "Glasswater hunt, pale motes" (a mote far off within 25 m of the raft's new spot gave a word), passes alone with
+  `GW_SLOW=4`. Prettier, ESLint, the build and the smoke test pass.
+- **Built size:** 9,345,822 bytes before, 9,347,024 after (1,202 more).

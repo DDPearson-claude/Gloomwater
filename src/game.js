@@ -33125,7 +33125,7 @@ function lampBiteMult(species, lamp) {
 function lampOf(meta) {
   let relic = Sr(meta?.loop?.relics).find((id) => ka(wo.relics?.[id]?.stat?.unmetBite, 0) > 0),
     // A relic that makes giants bite (Burr's Seed, stat.giantBite) counts only in a lake after its own (wo.waters'
-    // order), which no lake is yet: the barge's water is where the bites are rolled.
+    // order: Glasswater, after Sporewood): the barge's water is where the bites are rolled.
     here = wo.waters?.[meta?.loop?.barge?.water]?.order,
     seed = Sr(meta?.loop?.relics).find(
       (id) =>
@@ -47856,7 +47856,8 @@ var pP = {
       pull: { perEvening: 1, cap: 6, keeperFloor: -0.25, floorFrom: 1, sureFrom: 8 },
     },
     waters: { mossmere: { order: 1, tier: 7, prices: { day: 60, old: 150, night: 260, crown: 500 } } },
-    shipped: "sporewood",
+    // The last water open to players (decisions.md, "Glasswater is open to players").
+    shipped: "glasswater",
     species: {
       mossmere: [
         "dusk_minnow",
@@ -50617,7 +50618,10 @@ Ca.leave = {
   bounty: "Any bounty you were paid stays here too, with your clams.",
   keeps: "You start fresh in the new lake, with plain tackle.",
   wait: "It all waits here for you, just as you left it.",
-  come: "Hob's Lamp and the things you found come with you.",
+  // {things}: each keepsake the save holds, by its name, then `finds` ("Hob's Lamp, Burr's Seed and the things you
+  // found").
+  come: "{things} come with you.",
+  finds: "the things you found",
   tow: "Tow",
   notYet: "Not yet",
 };
@@ -51449,7 +51453,8 @@ Object.assign(wo.rig.parts, {
 //   bait is graded in her bait table on the lead.
 // - marks: each line-up fish leaves its own mark (`own`, on its catch card), and the cracked pods carry hers
 //   ("person"): in her time, a cast within `pod.near` metres of her eddy brings one up at `pod.chance`.
-// - opens: nothing yet. Her landing would open Glasswater, which does not exist, and the ending says so.
+// - opens: Glasswater (decisions.md, "Glasswater is open to players"): her landing lays its chart, and the ending
+//   says so.
 wo.hunts.sporewood = {
   legend: "drifting_grove",
   hidden: !0,
@@ -51554,8 +51559,11 @@ wo.hunts.sporewood = {
   // Mossmere's bounty (900) at Sporewood's own multiplier for it (lakePriceScale, "bounty"): 1,000.
   bounty: lakeShelfRound(wo.hunts.mossmere.bounty, lakePriceScale(wo, "sporewood", "bounty")),
   relic: "burrs_seed",
-  opens: null,
+  opens: "glasswater",
 };
+// The water her landing opens, with its chart (wo.access.monster, made from each hunt's `opens`): made above from
+// Mossmere's hunt, so Sporewood's is added now that it is defined.
+wo.access.monster[wo.hunts.sporewood.opens] = { legend: wo.hunts.sporewood.legend, from: "sporewood" };
 // ---- Old Rivals, by lake (Mossmere's, and Sporewood's by its rules) ------------------------------------------------
 // A lake listed here has Old Rivals (loseOldRival): an elder fish lost over the gear's limit, that needs something from
 // Murk to be held, may stay out there, named, carrying the hook, and come back to be met again where it was lost.
@@ -51874,8 +51882,8 @@ Ca.hunts.sporewood.ending = {
   murk: {
     landed: "You landed the wandering island at last! Sit down, and I'll count this one twice.",
     lamp: "Burr came by while you were out. He took one seed from her back as she went, and left it here for you.",
-    // After the keepsake: the water her landing would open does not exist yet.
-    next: "The next water is Glasswater. Nobody has charted it yet, so this is as far as the barge goes.",
+    // After the keepsake: the water her landing opens, now on the chart.
+    next: "The next water is Glasswater, and it's on your chart now. Pick it there when you're ready, and the barge will take you.",
   },
   lamp: {
     name: "Burr's Seed",
@@ -52355,7 +52363,7 @@ Ca.tackle.screen = { rod: "Rod", line: "Line", reel: "Reel", done: "Done", hold:
 // step 4 and its hunt in step 5: until then its list holds only the two glass fish that visit the other lakes (the
 // Rainglass Darter, Mossmere's guest, and the Glassgill Perch, Sporewood's), and the old glass fish of an earlier
 // version of the game are retired (wo.leftOut.glasswater).
-// It is not open to players: see glasswaterOpen below for the debug path, and for what opens it.
+// It is open to players (decisions.md, "Glasswater is open to players"): landing Sporewood's legend lays its chart.
 //
 // The economy (decisions.md, "Glasswater's groundwork" and "Glasswater's ten fish and prices, as built"): Mossmere's
 // plus about a fifth, by the same numbers as Sporewood's (lakeScale, lakePriceScale, lakeSaleFactor, lakeLike).
@@ -53435,6 +53443,9 @@ Ca.murk.at.glasswater = {
   away: "A big one got away from you? Stronger gear will hold them, and you'll find it on my shelf.",
   darter: "That's a Rainglass Darter, and this is the very water it comes from.",
   perch: "That's a Glassgill Perch, back home in its own cold water.",
+  // At home, once, for a save that landed the Meadowback Pacu before Glasswater was open (layOpenedChart).
+  charted:
+    "Glasswater has been charted at last, and I've put it on your chart for you. Pick it there when you're ready, and the barge will take you.",
 };
 wo.guestSold.glasswater = { rainglass_darter: "darter", glassgill_perch: "perch" };
 // The evenings whose set-out has Murk's own Glasswater line, in place of his usual one (glassSetOutKey).
@@ -53527,21 +53538,11 @@ Object.assign(bs.glasswater.hookSet, { rainglass_darter: "quick", glassgill_perc
 for (let rows of [bs.glasswater.hook.table, bs.glasswater.hook.guests])
   for (let [speciesId, row] of Object.entries(rows))
     row && typeof row == "object" && (row.plant_tag = plantTagGrade("glasswater", speciesId, row));
-// ---- Glasswater is built but not open (decisions.md, "Glasswater's groundwork") ----------------------------------
-// Nothing in normal play reaches it: wo.shipped stays "sporewood", so the chart shows it as coming soon, no shelf
-// sells its chart, and Sporewood's legend lays none (wo.hunts.sporewood.opens is null, and Sporewood's ending says
-// Glasswater is not charted). The debug path is a save the barge was towed to Glasswater in
-// (tools/fixtures/glasswater-crossed.json, made by tools/make-fixtures.mjs with __gw.debug.loop.glasswater()): for a
-// save whose barge has been towed there, Glasswater is shipped while the page is open (glasswaterOpen), so the chart,
-// the Journal and the shelf show it as they show Sporewood.
-// To open it to players: set wo.shipped to "glasswater"; set wo.hunts.sporewood.opens to "glasswater", so landing
-// the Meadowback Pacu lays its chart (wo.access.monster, built from each hunt's `opens`, then needs to be built after
-// that change); and change Sporewood's ending line (Ca.hunts.sporewood.ending, murk's `next`) to say so.
-function glasswaterOpen(loop) {
-  let towed = Array.isArray(loop?.barge?.towed) ? loop.barge.towed : [];
-  if (!towed.includes("glasswater") || wo.shipped === "glasswater") return !1;
-  return (wo.shipped = "glasswater"), !0;
-}
+// ---- Glasswater is open to players (decisions.md, "Glasswater is open to players") ---------------------------------
+// wo.shipped is "glasswater" and landing the Meadowback Pacu lays its chart (wo.hunts.sporewood.opens), as landing
+// Mossmere's legend lays Sporewood's; Sporewood's ending says so. A save that landed her before Glasswater opened has
+// its chart laid on load, and Murk says so once at home (layOpenedChart). The fixtures' quick way there is still
+// __gw.debug.loop.glasswater() (tools/make-fixtures.mjs makes tools/fixtures/glasswater-crossed.json with it).
 // ---- The river engine (river-design.md: the designer's river design, "Gloomwater River Maps", waters design v7.1) ------
 // Built once for every river. A river is a path of points and widths joined into one smooth curve (the design's own
 // Catmull-Rom with its widths eased between points), with a bed that is deep outside each bend and shallow inside, one
@@ -128466,7 +128467,7 @@ function UH(e, t, n) {
     s = Dy(),
     r = a ? Dy() : lc(kl(t?.kits?.[n]) ? t.kits[n] : t),
     l = { ...r, raft: { ...r.raft } };
-  return { to: n, from: al(e, t), first: a, add: s, carry: l, line: VH(e, l) };
+  return { to: n, from: al(e, t), first: a, add: s, carry: l, line: VH(e, l), relics: Vu(t?.relics).slice() };
 }
 // ---- Each lake's own kit and purse (mossmere-gear-deeper.md "The rule for travel" and B4 "Each lake's own kit
 // and purse"; decisions.md "Between lakes") ----
@@ -130749,6 +130750,21 @@ function settleOldLanding(loop, meta, water) {
   (record.landed = evening), (record.landedBy = "save"), (record.bountyPaid = !0);
   hunt.relic && grantRelic(loop, hunt.relic);
   layMonsterChart(loop, id);
+  return !0;
+}
+// A save that landed her before the water her landing opens was open to players (the Meadowback Pacu, landed before
+// Glasswater opened) loads with that water's chart laid, as her landing lays it now, and Murk says so once at home:
+// the water waits in loop.chartNote until he has ("at:<water>:charted", Ca.murk.at). A save part way through her
+// hunt is unchanged until it lands her. Returns whether the chart was laid.
+function layOpenedChart(loop, water) {
+  let hunt = huntOf(water),
+    opens = hunt?.opens;
+  if (!opens || wo.access?.monster?.[opens]?.from !== water || !(huntRecordOf(loop, water)?.landed > 0))
+    return !1;
+  if (Sr(loop.maps?.lakes).includes(opens)) return !1;
+  layMonsterChart(loop, hunt.legend);
+  Array.isArray(loop.chartNote) || (loop.chartNote = []);
+  loop.chartNote.includes(opens) || loop.chartNote.push(opens);
   return !0;
 }
 // The character's rod (Hob's) comes up on the first cast in her water after she is landed (section 5), once.
@@ -134002,8 +134018,6 @@ function a8(e, t, { hasTrip: n = !1 } = {}) {
       (c.fitted[slot] = o.fitted[slot]);
   normaliseRigs(c, t);
   settleLakeKits(c, t, hadKits);
-  // Glasswater is shipped for a save the debug path towed there (glasswaterOpen).
-  glasswaterOpen(c);
   {
     let arrivals = c.arrivals;
     arrivals.seq = ha(arrivals.seq);
@@ -134031,7 +134045,9 @@ function a8(e, t, { hasTrip: n = !1 } = {}) {
   for (let water of huntWaters()) foundByChart(c, water), carryHerLineLesson(c, water);
   // Relics: known ids only, each once.
   c.relics = c.relics.filter((g, p, w) => Ln(wo.relics?.[g]) && w.indexOf(g) === p);
-  for (let water of huntWaters()) settleOldLanding(c, e, water), carryHerLandings(c, e, water);
+  // (layOpenedChart first, so it reads only a landing from before this load; settleOldLanding lays its own chart.)
+  for (let water of huntWaters())
+    layOpenedChart(c, water), settleOldLanding(c, e, water), carryHerLandings(c, e, water);
   for (let [g, p] of Object.entries(c.eveningsAt)) c.eveningsAt[g] = Math.max(0, ha(p));
   for (let [g, p] of Object.entries(t?.LOOP?.lostTackle || {}))
     p?.slot === "lure" && Zl(c, g) && !c.lures.includes(g) && c.lures.push(g);
@@ -136412,7 +136428,6 @@ function CF(e) {
       }
     else changeLakeKit(n(), H, ze);
     (H.barge.water = ze), H.barge.towed.includes(ze) || H.barge.towed.push(ze), (Ne = []);
-    glasswaterOpen(H);
     try {
       e.invalidate?.();
     } catch {}
@@ -183444,6 +183459,8 @@ function oC({
     i
   );
 }
+// Each chart piece's points, lengths and path, made once (a piece that has them is skipped, so every caller passes
+// the whole list: the tow draws its own leg first, so the first piece having them says nothing of the rest).
 function Mb(e) {
   for (let t of e)
     if (!t.pts) {
@@ -185281,7 +185298,7 @@ function PU(e, t, n, o, a, s, r, l, i) {
       ));
   w.edges && (Xue(e, g, w.edges), g.screenSpace(e)),
     p.pieces &&
-      (p.pieces[0]?.pts || Mb(p.pieces),
+      (Mb(p.pieces),
       i4(e, g, w.pieces, {
         own: w.pieces.map((E, O) => O),
         wisp: n?.tutorial || !n?.next ? null : w.wisp,
@@ -195284,8 +195301,15 @@ function Xhe({
   // each guest's first sale (wo.guestSold).
   sold = [],
   soldLines: sl = [],
+  // The waters whose chart an old save was given on load (loop.chartNote, layOpenedChart) that have Murk's line for
+  // it: the first he has not said comes before anything else, at the tally or as home comes up.
+  charted = [],
 } = {}) {
   let i = Oa(t) ? t : {};
+  let chartedKey = ri(charted)
+    .map((w) => `at:${w}:charted`)
+    .find((key) => !i[key]);
+  if (chartedKey) return chartedKey;
   if ((s === !0 || ri(e).some((u) => u.find === "veil_notebook")) && !i.brook) return "brook";
   // Each lake's list has its own "list complete" line. Mossmere's keeps the old key, so a save that heard it
   // there is unchanged, and Murk still says it when another lake's list is done.
@@ -199520,7 +199544,8 @@ function WV(e) {
         Tt.querySelector(".gw-tally")?.appendChild(g);
     }
     huntEl && !huntBeat.landed && Tt.querySelector(".gw-tally")?.appendChild(huntEl);
-    // At the ending's tally, after the keepsake: Murk's word that the next water is not charted yet (ending.murk.next).
+    // At the ending's tally, after the keepsake: Murk's word on the next water (ending.murk.next): on the chart now, or
+    // not charted yet.
     if (huntBeat?.landed && relicWater && endingText.murk?.next) {
       let nextEl = n("div", `gw-tally-hunt${Le.empty ? " gw-in" : ""}`),
         line = n("p", "gw-murk-line gw-in");
@@ -199787,6 +199812,9 @@ function WV(e) {
         at: Ct,
         sold,
         soldLines: Object.keys(Oa(f().murk?.firstSold) ? f().murk.firstSold : {}),
+        charted: ri(i("state")?.chartNote).filter(
+          (w) => typeof w == "string" && typeof f().murk?.at?.[w]?.charted == "string",
+        ),
       }),
       De = re ? i("sayOnce", re) : null;
     return {
@@ -208412,7 +208440,7 @@ function tj(e) {
         ),
         ye = s.art?.paper || (Z.paper ? await r(Z.paper.uri) : null);
       (s.art = { box: Se[0].box, image: Se[0].image, sheets: Se, paper: ye }),
-        Z.live?.pieces && !Z.live.pieces[0]?.pts && Mb(Z.live.pieces),
+        Z.live?.pieces && Mb(Z.live.pieces),
         (s.status = "ready");
     } catch (Z) {
       (s.status = "failed"), a("decode", Z);
@@ -208949,6 +208977,23 @@ function tj(e) {
         z.stroke();
     z.restore();
   }
+  // What comes with you on the leaving card: each keepsake the save holds (wo.relics), by its name in its hunt's
+  // ending, then the things you found.
+  function leaveComes(relics, text) {
+    let leave = text?.leave || {},
+      things = [
+        ...(Array.isArray(relics) ? relics : [])
+          .map((id) => text?.hunts?.[huntWaterOfRelic(id)]?.ending?.lamp?.name)
+          .filter((name) => typeof name == "string" && name),
+        leave.finds || "the things you found",
+      ].map((name, k) => (k > 0 ? name.replace(/^The /, "the ") : name)),
+      list =
+        things.length > 1 ? `${things.slice(0, -1).join(", ")} and ${things[things.length - 1]}` : things[0];
+    return String(leave.come || "{things} come with you.").replace(
+      "{things}",
+      list.charAt(0).toUpperCase() + list.slice(1),
+    );
+  }
   function B({ water: z = null, terms: Z = null, onTow: D = null } = {}) {
     let be = e.screens?.parts || {},
       { panel: Se, btn: ye } = be,
@@ -209002,7 +209047,7 @@ function tj(e) {
             pe.setAttribute("aria-label", Z.line || ""),
             ["rod", "line", "reel"].some((J) => Math.round(Number(ee[J]) || 0) > 0) && le.appendChild(pe),
             Ye(ne.wait || ""),
-            Ye(ne.come || ""),
+            Ye(leaveComes(Z.relics, se)),
             ie.classList.add("gw-leave-foot"),
             ie.appendChild(
               ye(e.esc(String(ne.notYet || "Not yet")), {
@@ -212197,9 +212242,9 @@ ms &&
       return t.wick?.() ?? null;
     },
     tow: (e) => nf?.debug?.(e) ?? null,
-    // The debug path to Glasswater (decisions.md, "Glasswater's groundwork"), at home: its chart laid down as a
-    // landing would lay it (the lake and its two free places), then the barge towed there, which ships it for this
-    // save (glasswaterOpen). tools/make-fixtures.mjs makes glasswater-crossed.json with it.
+    // The quick way to Glasswater (decisions.md, "Glasswater's groundwork"), at home: its chart laid down as
+    // Sporewood's landing lays it (the lake and its two free places), then the barge towed there.
+    // tools/make-fixtures.mjs makes glasswater-crossed.json with it.
     glasswater() {
       let t = Cd()?.state?.();
       if (!t || typeof t != "object" || $t.flow === "playing") return null;

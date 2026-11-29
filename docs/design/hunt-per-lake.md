@@ -64,7 +64,7 @@ there is no record, tale, character, find, rig or ending there), and only the pi
 - `hob`: the character's talk (`tag`, `first`, `nights`, `greeting`, `after`, `next`, `ok`).
 - `pad`: the notepad's words, with `lake` (the name at the head of each page) and `tab`.
 - `refusal`, `ending` (the measuring card, the bounty row, Murk's lines, the relic's name and line, the rod).
-  `ending.murk.next`, when given, is said after the keepsake (Sporewood's word that Glasswater is not charted).
+  `ending.murk.next`, when given, is said after the keepsake (Sporewood's word that Glasswater is on the chart now, Glasswater's that no water past it is charted yet).
 - `time`: the time clue's lines (`strikes`, `missing`, `still`, `birds`, `birdTaken`, `odds`, `holdFull`, `bites`, `feeds`). `first`, when given, is said at the lake's very first time clue in place of `strikes` (kept in `said["time:<water>:first"]`); `missing` is said only by a hunt that has her water.
 - `seal`: what the chart her landing opens calls her until she is landed.
 
