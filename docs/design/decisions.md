@@ -1464,3 +1464,150 @@ concept pictures the designer approved. Glasswater stays closed to players, as t
   chandeliers lit at night and out by day, one dimmed by `glassChandelier` and lit again; the doors' frost set; each
   quality setting built and freed). With the fish builder's: 23 of 23 pass (every Glasswater scenario, "lake kits" and
   the two "home" ones), and the smoke test.
+
+## Glasswater's light, the Dimming and its tackle, built 29 November 2026
+
+Step 3 of the Glasswater plan ("The light"), built as Sporewood's step 3 was (its drift, Drift Float, seedfall, Seed
+Pouch, Burl Hook, Brass Trace and Mossthread Snood), through the same systems and in one block of `src/game.js`
+("Glasswater's light: the Dimming, its tackle and its signs", after its prices). There is no hunt yet: no Scrivener,
+motes, frost, pass, refusal, take or losses, and Glasswater stays closed to players (`wo.shipped` unchanged).
+
+- **The Dimming** (beat 3; `wo.hunts.glasswater.time`, a time clue with no legend, as Sporewood's seedfall was before
+  its hunt). From Glasswater's own evening 2 (`lakeEvenings`), 20 s after nightfall the six chandeliers go out one every
+  8 s; the last, at 60 s, is her chandelier for the night. Her time follows the last one (`herFrom: "last"`,
+  `herTimeSpan`) for 180 s, from 60 to 240 s on the night's clock, as Mossmere's bell and Sporewood's seedfall run 180 s;
+  1 s after it ends they light again, one every 1.6 s. Mossmere's and Sporewood's spans are unchanged (60 to 240 and 1
+  to 181).
+  - **The order.** Her chandelier is rolled by the game's evening (the seeded evening roll, as Sporewood's eddy) and is
+    never the one of the evening before; the other five go out before it in a shuffle of that evening. So it changes
+    each night, and it is the same for the same evening of a save, after a reload too (30 evenings, 30 orders, each
+    chandelier last on 4 to 7 of them).
+  - **Exposed for the hunt step:** `glassDimmingOf(evening)` (the order, her chandelier with its index and place, each
+    one's second out, her time, each one's second lit again) and `glassDimmingNow(run)`, which the fish step's hook
+    `wo.dimming.glasswater(run)` now returns (which are out now, going, her time, lit again).
+  - **Seen and heard.** Each one's candles gutter for 1.4 s, then it fades over about 7 s, with a quiet sound (a soft
+    breath, a faint ring of its crystal, a low hum: `chandelier_out`). The hall's own light dims with them
+    (`glassHallDim`): its hemisphere light by up to 45% and the water's own colour by up to 35% with all six out, so each
+    one going out is seen from anywhere in the hall, the Stacks and the Undercroft too; the other lakes' light is
+    untouched. `glassChandelier(i, lit)` still lights or dims one by hand, apart from the Dimming.
+  - **Words** (the time clue's, as the seedfall's): the first Dimming ever, "The chandeliers begin to go out, one at a
+    time. Watch which one goes out last."; later ones, "One by one, the chandeliers begin to go out."; the last one,
+    "The last chandelier goes out, and the hall is very still."; as her time ends, "The chandeliers light again, one by
+    one."; a full hold before it, "Your hold is full. You can still fish and let them go. The chandeliers go out after
+    dark." Nothing about her.
+  - **Gaps filled:** the night has no end in play (the player goes home), so "before dawn" is soon after her time. The
+    Scrivener's Desk's green lamp read the game's evening while Glasswater had no time clue; it now counts Glasswater's
+    own evenings, as Burr's lamp counts Sporewood's.
+- **Murk's gifts** (beats 1 and 2; `wo.arrivals.glasswater.gifts`, `lakeGiftAtTally`): the Glowbead Float at
+  Glasswater's first tally with a sale ("This float has a little lit bead on top. After dark, fish come to its light,
+  so you get more bites." and where to fit it), the Bait Cooler at the next ("Here's a cooler for bait. Put a fish you
+  catch in it, and it keeps as cut bait for the night."). Neither is sold, and neither leaves Glasswater's kit.
+- **The rig parts, from 3 to 8.** Prices are Mossmere's counterparts' at Glasswater's own multipliers
+  (`economy.prices`):
+  - Float: the Cork Float and the **Glowbead Float** (`fit: "glow"`, `wo.glowbead`). Under it, on bait, at night, a
+    bite comes after 0.8 times the cork's wait, so night bites come 1.25 times as often; who bites is as on the cork.
+    By day and at dusk it is a plain float. A gift.
+  - Leader: the Plain Knot, the **Ghostline** (65, Chafe Gut's 60, 1.08: clear gut drawn as fine as the scribes'
+    thread) and the **Sharkskin Trace** (85, Pike Wire's 60, 1.42: cut from an old book's sharkskin binding). On the
+    Ghostline line-shy fish bite 1.4 times as often and the suspects have 4 less Grip (teeth, thorns and scutes cut
+    it); on the trace the suspects have 4 more Grip and line-shy fish bite 0.7 times as often.
+  - Hook: the Mere Hook and the **Circle Hook** (45, the Turnback Hook's 40, 1.12: bent by hand from a clock's
+    spring steel). On bait it adds 4 Grip on a fish that rolls or spits (`corner`, `hookGrip`); a quick nibbler's
+    clean strike counts as struck on it (`quickCost`). Nothing else changes.
+  - Gathered: the **Bait Cooler** and **cut bait** (`wo.cooler`): on any catch card in Glasswater but a giant's, "Cut
+    for bait (3 left)" keeps the fish as one piece of cut bait instead of selling it, a Vault Cod as a **Cod's Head**
+    and any other as a **Fresh Strip**, three pieces at most. They keep for the night and are gone at the tally, which
+    says "Your cut bait went off overnight. It only keeps for one night."; the hook goes back to the lake's bait. The
+    first one says "Your fish goes into the cooler as cut bait. It keeps until the night is over."
+  - The table's 34 multipliers average 1.1997 (from 1.199), each within 0.85 to 1.45, none at 1.2 times its
+    counterpart or where 1.2 times would round to (72 and 48: 70 and 50).
+- **Who each part is for, and why** (they replace the fish step's placeholder tags; the unused `light` and `still`
+  tags are gone):
+  - **Line-shy:** the Prism Dace (a small shoaling fish of clear, shallow water that scatters at a shadow), the
+    Glassgill Perch (it looks a bait over before it takes it), the Lampfin Grayling (a clear-water fish with big eyes
+    that rises slowly and turns from anything odd) and the Glasseye Zander (big glassy eyes made for dim water, and it
+    drops a bait the moment it feels the line).
+  - **The suspects on the trace:** the Shelf Skate's thorns, the Mirror Musky's and the zander's teeth, the Crystalback
+    Kaluga's scutes and the Ghost Ratfish's spine. The Moonmane Taimen has teeth but is not a suspect, so it is plain.
+  - **Rollers and spitters:** the kaluga rolls on the line as sturgeon do, the taimen rolls at the top as it fights; the
+    musky shakes its head to throw a hook, the zander drops a bait it feels, the grayling's soft mouth lets a hook
+    slip. Nibblers: the dace and the perch (and the darter).
+  - **Cut bait** (two new hook-table columns, appended last): a Fresh Strip is for meat eaters (the cod, zander,
+    ratfish, skate, musky and kaluga take it best, the perch and the taimen well; the dace and the grayling, insect
+    eaters, never); a Cod's Head is big bait for big fish (the skate and both giants best, the musky well, the cod,
+    zander and ratfish a little, the small fish never). The giants and the five suspects favour both: they bite 1.25
+    times as often on cut bait as its grade alone gives (`baitFavourMult`), as big, old fish follow the smell of fresh
+    meat. It grips the fish that take it well as Cut Strip grips hunters (4), and it has no size limit, where Cut Strip
+    lands only up to a prize.
+- **Practice orders** for the four new parts (`wo.orders.practice.glasswater`), each naming a fish the part truly
+  helps: "Bring me a Vault Cod, caught under the Glowbead Float after dark." (or a Glasseye Zander), "... a Glassgill
+  Perch, caught on the Ghostline." (or a Prism Dace), "... a Shelf Skate, caught on the Sharkskin Trace." (or a Ghost
+  Ratfish) and "... a Lampfin Grayling, caught on the Circle Hook." (or a zander). A catch counts for the Glowbead
+  Float's only when its bite came under it after dark (`castRig.glow`).
+- **Arrivals** (`wo.arrivals.glasswater`): one new piece a tally once Murk's two gifts are given, the Circle Hook, the
+  Ghostline and the Sharkskin Trace on quiet tallies (Glasswater's third to fifth with no beats), with Murk's lines:
+  "Some fish here roll on the line or spit the hook. There's a Circle Hook on my shelf now, and it holds in the corner
+  of the jaw.", "The water here is so clear that shy fish can see your line. There's a Ghostline on my shelf now, and
+  they can hardly see it.", "Thorns and teeth cut a plain line here. There's a Sharkskin Trace on my shelf now, and
+  they can't cut through it." The trace comes sooner after the first suspect landed or lost; the hook sooner after a
+  roller or spitter gets away (an arrival's new `lost` beat). An ordinary fish lost on the plain parts names the part
+  once Murk has it: "It bit through the line. A Sharkskin Trace stops teeth.", "Its rough skin wore through the line.
+  A Sharkskin Trace won't wear.", "It threw the hook. A Circle Hook holds fish that roll and spit."
+- **Signs on the water** (`bs.glasswater.tells` and `.sight`, as Sporewood's: each sign weighted by its makers' share of
+  the bites there and then): sips (the dace, the grayling), splashes (the perch, the zander), the grayling's roll at
+  dusk and at night, swirls (the musky, zander, cod, skate, ratfish), a ruffle as the dace flee, sprays of dace and
+  strikes (the zander and the musky), bubble trails and puffs of silt off the floor (the skate, cod and ratfish), tiny
+  rings (the dace); the giants make none. Sighted fish: the dace in shoals, the perch, grayling, zander and cod as
+  torpedoes, the musky long, the ratfish deep and only at night; never the giants, the skate (it lies flat on the floor)
+  or the darter. The lake's skill is light:
+  - **in its clear water fish are seen deep**: its own sight areas and depth (`own`, `clear`), where Mossmere's and
+    Sporewood's show only in the shallows; and **now and then deep below the raft**: one every 35 to 65 s, 2.2 to 3.6 m
+    from the raft, over water at least 0.55 of the lake's depth deep (`under`);
+  - **by day they hold in shade**: a sighted fish shows in the shadow of a bookcase (within 2.6 m, on its side away
+    from the light) or a pier, or just outside the pool a window's beam lays on the water; in open water only now and
+    then (`open`, 15% of the tries); never in a beam's light (the library's `shadeAt`, from the windows facing the light
+    and the light's own direction by the hour). Over the hall by day a fish is seen at 73% of the shaded spots tried, 9%
+    of the open ones and none of 110 in a beam. One seen below the raft lies in its shade and keeps only 1 m off it;
+    any other keeps its usual distance;
+  - **the raft's own shadow spooks the wary** (`bs.glasswater.raftShadow`): by day, a line-shy fish bites half as often
+    on a cast whose float lies within 5 m of the raft. Casting a little farther out avoids it; nothing else changes,
+    and at dusk and at night there is no shadow. At the Stacks on Ice Shrimp by day the perch's share of the bites
+    falls from 94% to 88% near the raft, the cod taking the rest.
+- **Looks** (made in the game's own style, in the library's teal and warm tones; nothing else is new to look at): the
+  Glowbead Float on the water (a slim deep-teal float with a brass band and a small pale bead lit warm, a soft halo
+  round it, and after dark a little pool of its light on the water); the Bait Cooler on the raft's deck by the cabin
+  (a small teal box with brass corners, a handle and a frost on its pale lid, one mesh and its outline: two draw calls,
+  in Glasswater's kit only); in the rig picture the Glowbead Float, the Ghostline (a faint clear dashed line with two
+  glints), the Sharkskin Trace (grey-teal, dotted with shagreen), the Circle Hook (its point turned in) and the cut bait
+  on the hook (a cod's head cut behind its gills, a silver strip); and each in the Tackle tab's plain line style.
+- **Keen earnings** (the economy probe of "Sporewood's economy" in Glasswater's copy, run inside the page, with Murk's
+  two gifts and a cut-bait player added: the keen player keeps the first three fish landed before the light where cut
+  bait gains most a cast as cut bait, not sold, and fishes them there; the probe is not in the repository). Clams an
+  evening at the tally on the starter kit, 180 evenings each (three seeds of 60): Mossmere 87 (its pooled evenings; its
+  value a cast at every place, rig and light is identical before and after, and so is Sporewood's); Glasswater on the
+  Cork Float 102 (1.18 times), with the Glowbead Float after dark 116 (1.33 times), with the float and cut bait 109
+  (1.26 times). Cut bait makes no evening richer than the kit does without it. At the first trial, with the favour at
+  1.5 and the musky taking a Cod's Head best, cut bait gave 124: the cut-bait player fishes its pieces by day in the
+  Nave, where a Cod's Head brings the kaluga, the skate and the musky that the starter rod mostly loses, so the hold
+  stays free for the night's ratfish. The same player letting those three fish go instead of cutting them made 106.
+  So the favour is 1.25 and the musky takes a Cod's Head well, not best.
+- **Limits kept.** Mossmere and Sporewood are unchanged. Their tackle-arrival, practice-order, economy, "lake kits",
+  "rig picture" and Old Rivals scenarios: 43 of 44 before (one key-focus check of "rig picture: a part's tray" timed
+  out), 45 of 46 after (the same 44 and the two new Glasswater ones that match), the one failure a stale list in
+  "tackle arrival in Sporewood" of every lake's arrival beats in a new save, which now holds Glasswater's three too;
+  with the list brought up to date it passes. Their probes' value a cast at every place, rig and light is identical
+  before and after. The fish's homes and values and the places are as they were.
+- **Scenarios.** Seven new: "Glasswater's Dimming" (the order by evening and after a reload, her chandelier never the
+  night before's, the night's clock, her time, the lines, the hall dimmed and lit again, none on its evening 1),
+  "Glasswater's gifts and shelf" (no gift with no sale, the two gifts, a suspect bringing the trace, the hook and the
+  Ghostline on quiet tallies at their prices, a reload), "Glasswater's tackle does what it says, there only" (the
+  night waits at 0.8 on the same seeded casts, the leaders' and the hook's numbers fish by fish, none in the other
+  lakes, the zander landed 59% then 68% on the Circle Hook), "Bait Cooler" (the card's offer and room, head and
+  strip, never a giant, the columns and favour, gone at the tally with its line), "practice orders in Glasswater",
+  "signs on the water in Glasswater" and "rig picture in Glasswater". "Glasswater's economy" now names the three
+  parts' Mossmere counterparts, and "Glasswater's Drowned Library" checks the chandeliers by hand on Glasswater's
+  evening 1, where no Dimming runs. Every Glasswater scenario after: 20 of 20. The smoke test passes.
+- **Built size:** 9,093,063 bytes before, 9,124,946 after (31,883 more).
+- **Not checked:** how the Dimming and the Glowbead Float feel at the device's own frame rate. At the probes' small page
+  (480 x 270) the game's own sightings hardly come in any lake (none in Sporewood by day in 291 s of play), so the shade
+  rule is checked spot by spot, and the fish below the raft as the game spawns them.

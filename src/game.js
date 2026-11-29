@@ -30467,6 +30467,19 @@ Ic(vg, {
   glassChandelier: () => glassChandelier,
   glassDoorFrost: () => glassDoorFrost,
   glassDeskLampLit: () => glassDeskLampLit,
+  // Glasswater's light (its step 3): the Dimming by evening and as it stands now, her time's span on a clue's clock,
+  // the cooler's room and the glowbead's night rule, for the scenario tests.
+  glassDimmingOf: () => glassDimmingOf,
+  glassDimmingNow: () => glassDimmingNow,
+  herTimeSpan: () => herTimeSpan,
+  leaderGrip: () => leaderGrip,
+  hookGrip: () => hookGrip,
+  turnbackStrike: () => turnbackStrike,
+  baitFavourMult: () => baitFavourMult,
+  glowbeadWaitMult: () => glowbeadWaitMult,
+  coolerBaitOf: () => coolerBaitOf,
+  ordinaryLossKind: () => ordinaryLossKind,
+  rigSliceSvg: () => rigSliceSvg,
   STATS: () => Y5,
   SUPPLIES: () => V2,
   SUPPLY_BY_ID: () => Zte,
@@ -32165,6 +32178,9 @@ var Ph = [
     "glass_chip",
     "guard_button",
     "plant_tag",
+    // Appended last so every earlier position keeps its meaning: the Bait Cooler's cut bait (its step 3).
+    "fresh_strip",
+    "cod_head",
   ],
   glassLures = [
     "frost_fly",
@@ -32175,7 +32191,7 @@ var Ph = [
     "guard_button",
     "plant_tag",
   ],
-  glassBaits = ["glass_larva", "ice_shrimp", "cut_strip"],
+  glassBaits = ["glass_larva", "ice_shrimp", "cut_strip", "fresh_strip", "cod_head"],
   hge = Object.freeze({ mossmere: Ph, sporewood: TS, glasswater: glassHookItems }),
   qQ = Object.freeze({ mossmere: W5, sporewood: VQ, glasswater: glassLures }),
   pge = Object.freeze({ mossmere: WQ, sporewood: jQ, glasswater: glassBaits }),
@@ -32388,13 +32404,39 @@ function leaderGrip(speciesId, leader, water) {
 // clean where it would be struck (a hard take included), and a quick nibbler is struck where it would be clean.
 // Early, late and every other hook are left as they are.
 function turnbackStrike(grade, speciesId, hook, water) {
-  if (!hook || wo?.rig?.parts?.[hook]?.sets !== !0) return grade;
+  let part = hook ? wo?.rig?.parts?.[hook] : null;
+  if (!part || (part.sets !== !0 && part.quickCost !== !0)) return grade;
+  // (a hook with only a nibbler's cost acts in its own water alone)
+  if (part.sets !== !0 && part.water && part.water !== water) return grade;
   let tag = (water == null ? y0 : bs[water])?.hookSet?.[localKindBase(speciesId)];
-  return tag === "self" && grade === "struck"
+  // (a hook with only a quick nibbler's cost, Glasswater's Circle Hook, sets nothing itself)
+  return part.sets === !0 && tag === "self" && grade === "struck"
     ? "clean"
     : tag === "quick" && grade === "clean"
       ? "struck"
       : grade;
+}
+// The Grip a fitted hook adds when landing a fish it holds: Glasswater's Circle Hook on a fish that rolls or spits
+// (its `corner` tags in the water's hookSet table), its cornerHold. Every other hook adds none. Never for a legend.
+function hookGrip(speciesId, hook, water) {
+  let part = hook ? wo?.rig?.parts?.[hook] : null,
+    tag =
+      part?.corner && (!part.water || part.water === water)
+        ? (water == null ? y0 : bs[water])?.hookSet?.[localKindBase(speciesId)]
+        : null;
+  return tag && Sr(part.corner).includes(tag) ? ka(part.cornerHold, 0) : 0;
+}
+// How much more often a fish bites on a bait it favours beyond its grade (bs[water].baitFavour: Glasswater's cut bait,
+// for its giants and suspects), else 1.
+function baitFavourMult(speciesId, bait, water) {
+  return ka((water == null ? y0 : bs[water])?.baitFavour?.[bait]?.[localKindBase(speciesId)], 1);
+}
+// Glasswater's Bait Cooler (wo.cooler): the pieces of cut bait in a bait store now, and the bait a fish is cut into.
+function coolerCount(bait, rule) {
+  return Sr(rule?.baits).reduce((n, id) => n + Math.max(0, Number(bait?.[id]) || 0), 0);
+}
+function coolerBaitOf(speciesId, rule) {
+  return rule?.from?.[localKindBase(speciesId)] || rule?.bait || "fresh_strip";
 }
 bs.sporewood.geometry = {
   inflow: { x: 74.5, z: -24, r: 8 },
@@ -33183,6 +33225,9 @@ function l1(
     depth = null,
     leader = null,
     lamp = null,
+    // The kinds a raft's shadow spooks here (Glasswater's line-shy fish by day near the raft), and how much less often
+    // they bite: { speciesId: mult }, or null.
+    spook = null,
   } = {},
 ) {
   let c = Ih(i).hook.mult;
@@ -33194,8 +33239,11 @@ function l1(
     (m *= !n && t ? ES(h, t, o, i) : C7(h, o, i)), l && h && l[h] > 0 && (m *= l[h]);
     let g = r ? Rl(h, { lure: a, bait: s, water: i }) : void 0;
     r && g != null && (m *= c[g]);
+    // A bait a fish favours beyond its grade (Glasswater's cut bait for its giants and suspects; 1 everywhere else).
+    r && s && !a && (m *= baitFavourMult(h, s, i));
     (depth || leader) && (m *= rigBiteMult(h, depth, leader, i));
     lamp && (m *= lampBiteMult(f, lamp));
+    spook && h && spook[h] > 0 && (m *= spook[h]);
     return { sp: f, w: m, g };
   });
 }
@@ -33234,6 +33282,7 @@ function P7(
     let v = Rl(t.sp.id, { lure: n, bait: o, water: i }),
       b = y > 0 && y < 1 ? (f * y) / (1 - y) : 0;
     v <= 1 && (b *= d.mult[v]), (depth || leader) && (b *= rigBiteMult(t.sp.id, depth, leader, i));
+    o && !n && (b *= baitFavourMult(t.sp.id, o, i));
     lamp && (b *= lampBiteMult(t.sp, lamp));
     c.push({ sp: t.sp, w: b, g: v, giant: !0 });
   }
@@ -33317,6 +33366,8 @@ function G5(
     lamp = null,
     // The seedfall's guest here and now (seedfallGuestsAt), or null.
     seedfall = null,
+    // The raft's shadow (l1's spook), or null.
+    spook = null,
   } = {},
 ) {
   let m = t?.place ?? null,
@@ -33333,6 +33384,7 @@ function G5(
       depth,
       leader,
       lamp,
+      spook,
     }),
     y = ka(l, 0);
   if (y)
@@ -53905,8 +53957,7 @@ wo.lineupMarks = {
 };
 // ---- The Dimming's hook ---------------------------------------------------------------------------------------------
 // The Dimming (glasswater-plan.md, beat 3 and order of work step 3: after nightfall the six chandeliers go out one by
-// one) is built in a later step. That step fills wo.dimming.glasswater(run), to say whether they are going out now
-// on `run`'s evening; nothing reads it yet.
+// one): the light step fills wo.dimming.glasswater(run) with the night's Dimming as it stands (glassDimmingNow).
 wo.dimming = { glasswater: null };
 // ==== end of Glasswater's fish ========================================================================================
 // ---- Glasswater's fish fights (glasswater-plan.md "Fish"), each by its real fish; the Glassgill Perch keeps the fight
@@ -53970,6 +54021,481 @@ Object.assign(wo.waters.glasswater.economy.prices, {
 // and the Scrivener's Desk the Ghost Ratfish at night, where Mossmere's first evenings fish open water only. So a fish
 // here sells for 0.82 times the same fish's value in Mossmere, and each keeps its order against the others.
 wo.waters.glasswater.economy.value = 0.82;
+// ==== Glasswater's light: the Dimming, its tackle and its signs (glasswater-plan.md, the hunt's beats 1 to 3, "Tackle:
+// Glasswater's own rig parts" and "Signs, words and look"; decisions.md, "Glasswater's light, the Dimming and its
+// tackle") =============================================================================================================
+// Built as Sporewood's step 3 was (its drift, Drift Float, seedfall, Seed Pouch, Burl Hook, Brass Trace and Mossthread
+// Snood), through the same systems: the time clue (wo.hunts[water].time, with no legend, so Glasswater has no hunt
+// yet), Murk's gifts (wo.arrivals[water].gifts), the rig parts and their tables, wo.arrivals, the practice orders and
+// the signs. This block and its functions (glassDimmingOf, glassDimmingNow, the cooler's) touch no other lake.
+// ---- The Dimming (beat 3) --------------------------------------------------------------------------------------------
+// From Glasswater's evening 2 (its own evenings, lakeEvenings, as Sporewood's seedfall), once a night: `at` seconds
+// after nightfall the six chandeliers begin to go out, one every `strokeGap` seconds, in an order the night's evening
+// sets (glassDimmingOf: the same for the same evening of a save, after a reload too). The last one out is her
+// chandelier for that night. Her time follows the last one going out (`herFrom` "last") and runs `herTime` seconds, as
+// Mossmere's bell and Sporewood's seedfall; `relight` seconds after it ends they light again, one every `relightGap`
+// seconds, long before the night's end. Each goes out softly, with a quiet sound (`sound`), and the whole hall dims a
+// little with it (glassHallDim), so it is seen from anywhere in the hall. `tries` is for her hunt (a later step).
+wo.hunts.glasswater = {
+  lakeEvenings: !0,
+  time: {
+    fromEvening: 2,
+    at: 20,
+    strokes: 6,
+    strokeGap: 8,
+    herFrom: "last",
+    herTime: 180,
+    tries: 3,
+    relight: 1,
+    relightGap: 1.6,
+    sound: "chandelier_out",
+    pitch: 1,
+    volume: 0.6,
+    late: 1.5,
+  },
+};
+// The Dimming's lines (the time clue's, as the seedfall's): the first Dimming ever, every later one, the last
+// chandelier going out, a full hold before it, and the chandeliers lighting again as her time ends. Nothing about her.
+Ca.hunts.glasswater = {
+  time: {
+    first: "The chandeliers begin to go out, one at a time. Watch which one goes out last.",
+    strikes: "One by one, the chandeliers begin to go out.",
+    last: "The last chandelier goes out, and the hall is very still.",
+    holdFull: "Your hold is full. You can still fish and let them go. The chandeliers go out after dark.",
+    still: "The chandeliers light again, one by one.",
+  },
+};
+// The hook the fish step left (wo.dimming): the night's Dimming as it stands now on `run` (glassDimmingNow), or null.
+wo.dimming.glasswater = (run) => glassDimmingNow(run);
+// ---- Murk's gifts (beats 1 and 2) ------------------------------------------------------------------------------------
+// The Glowbead Float in the float's place (the Depth part), Murk's gift at Glasswater's first tally with a sale, and
+// the Bait Cooler at the tally after it (lakeGiftAtTally), as Sporewood's Drift Float and Seed Pouch. Neither is sold,
+// and neither ever leaves Glasswater's kit.
+Object.assign(wo.rig.parts, {
+  glowbead_float: { slot: "depth", fit: "glow", gift: "firstSale", water: "glasswater" },
+  bait_cooler: { slot: "cooler", gift: "afterGlow", water: "glasswater" },
+});
+wo.arrivals.glasswater = { gifts: ["glowbead_float", "bait_cooler"] };
+// The Glowbead Float's light: under it, on bait, after dark (`phases`: the night), a bite comes after `waitMult` times
+// the cork's wait (glowbeadWaitMult), so night bites come 1.25 times as often. Fish come to its light; which fish
+// bite is as on the cork. By day and at dusk it is a plain float. A lure swims at its own depth, so never with one.
+wo.glowbead = { glasswater: { phases: ["gloomtide"], waitMult: 0.8 } };
+Object.assign(Ca.depth.names, { glowbead_float: "Glowbead Float" });
+Object.assign(Ca.depth.good, {
+  glowbead_float: "After dark, fish come to its little lit bead, so you get bites more often.",
+});
+Object.assign(Ca.depth.cost, { glowbead_float: "By day it is a plain float, just like the cork." });
+Ca.depth.gifts.glowbead_float =
+  "This float has a little lit bead on top. After dark, fish come to its light, so you get more bites.";
+// ---- The Bait Cooler and cut bait (beat 2) ---------------------------------------------------------------------------
+// With the cooler, any fish caught in Glasswater but a giant can be kept as cut bait instead of sold: "Cut for bait" on
+// its catch card (coolerRoom, intoCooler), as Murk's tin takes a minnow. Each fish is one piece: a Vault Cod is a Cod's
+// Head (`from`), any other a Fresh Strip (`bait`). The cooler holds `cap` pieces, and they keep for one night: they are
+// gone by the tally, and the card says so. Neither is ever sold. `part` is the cooler.
+wo.cooler = {
+  glasswater: {
+    part: "bait_cooler",
+    cap: 3,
+    from: { vault_cod: "cod_head" },
+    bait: "fresh_strip",
+    baits: ["cod_head", "fresh_strip"],
+    // how much more often the giants and the suspects bite on cut bait than its grade alone gives (baitFavourMult)
+    favour: 1.25,
+  },
+};
+// Which fish take cut bait, by the hook table's two new columns (glassHookItems), and how much they like it. A Fresh
+// Strip is cut bait for any meat eater: the hunters and the bottom feeders take it as well as Cut Strip or better, and
+// it keeps no size limit (Cut Strip lands only up to a prize); the insect eaters never take it. A Cod's Head is big
+// bait for big fish: the small fish cannot take it at all, and the big ones take it best. Both are favoured
+// (`favour`): the giants and the five rough-skinned and long-toothed fish (the hunt's suspects) bite 1.25 times as
+// often on either as their grade alone would give (baitFavourMult), as big, old fish follow the smell of fresh meat.
+// (Measured on a keen player's evenings it makes no evening richer than the starter kit does: decisions.md.)
+//   (real fish: the cod eats other fish and its own young, the zander and the musky are hunters, the skate and the
+//   ratfish feed on the bottom by smell, the taimen takes a big bait, the kaluga feeds on fish; the dace and the
+//   grayling eat insects)
+{
+  let cut = {
+      // [Fresh Strip, Cod's Head]
+      prism_dace: [0, 0],
+      glassgill_perch: [2, 0],
+      vault_cod: [3, 1],
+      lampfin_grayling: [0, 0],
+      glasseye_zander: [3, 1],
+      ghost_ratfish: [3, 1],
+      shelf_skate: [3, 3],
+      mirror_musky: [3, 2],
+      moonmane_taimen: [2, 3],
+      crystalback_kaluga: [3, 3],
+      rainglass_darter: [0, 0],
+    },
+    table = bs.glasswater.hook.table;
+  for (let [id, [strip, head]] of Object.entries(cut))
+    table[id] && Object.assign(table[id], { fresh_strip: strip, cod_head: head });
+  let favoured = [...Sr(bs.glasswater.hook.giants), ...Sr(wo.lineupMarks?.glasswater?.lineup)];
+  bs.glasswater.baitFavour = Object.fromEntries(
+    ["fresh_strip", "cod_head"].map((bait) => [
+      bait,
+      Object.fromEntries([...new Set(favoured)].map((id) => [id, wo.cooler.glasswater.favour])),
+    ]),
+  );
+}
+Ca.baitCooler = {
+  name: "Bait Cooler",
+  gift: "Here's a cooler for bait. Put a fish you catch in it, and it keeps as cut bait for the night.",
+  button: "Cut for bait ({n} left)",
+  first: "Your fish goes into the cooler as cut bait. It keeps until the night is over.",
+  spoiled: "Your cut bait went off overnight. It only keeps for one night.",
+};
+Object.assign(Ca.gearItems, { cod_head: "Cod's Head", fresh_strip: "Fresh Strip" });
+Object.assign(Ca.rig.good, {
+  cod_head: "Big fish take it best, such as the skate and the giants.",
+  fresh_strip: "Hunters and bottom feeders take it, and big fish like it best.",
+});
+Object.assign(Ca.rig.cost, {
+  cod_head: "Small fish can't take it, and it only keeps for one night.",
+  fresh_strip: "You cut it from your own catch, and it only keeps for one night.",
+});
+Object.assign(Ca.rig.saved.short, { cod_head: "Cod's Head", fresh_strip: "Strip" });
+// ---- Glasswater's Leader and Hook parts (glasswater-plan.md "Tackle") -----------------------------------------------
+// The Ghostline (as Chafe Gut and the Mossthread Snood), the Sharkskin Trace (as Pike Wire and the Brass Trace) and the
+// Circle Hook (as the Turnback Hook and the Burl Hook), through the same systems: the water's leader and hookSet
+// tables, wo.leaderFx, the hook's strike and Grip, wo.arrivals and the practice orders. Each at its Mossmere
+// counterpart's price before wo.cost.factor and its own multiplier (economy.prices, below).
+//   ghostline: a clear leader. In this clear water line-shy fish ("wary") see a plain line and shy from it; they bite
+//     1.4 times as often on the Ghostline. It is fine, so teeth ("toothy") and rough skin ("rough") cut it: those fish
+//     have 4 less Grip on it.
+//   sharkskin_trace: rough shagreen over the line. The suspects' thorns, teeth, scutes and spine ("toothy", "rough") do
+//     not cut or wear it: 4 more Grip on them. Line-shy fish see it and bite 0.7 times as often (wo.leaderFx).
+//   circle_hook: it sets in the corner of the jaw, so a fish that rolls on the line or spits the hook (its hookSet tag
+//     among `corner`) holds: 4 more Grip (`cornerHold`), on bait only (a lure carries its own hook). It needs the fish
+//     to turn with the bait, so a quick nibbler ("quick") is never hooked clean on it (`quickCost`).
+Object.assign(wo.rig.parts, {
+  ghostline: {
+    slot: "leader",
+    price: wo.rig.parts.chafe_gut.price,
+    water: "glasswater",
+    fx: { wary: { bite: 1.4 }, toothy: { hold: -4 }, rough: { hold: -4 } },
+  },
+  sharkskin_trace: { slot: "leader", price: wo.rig.parts.pike_wire.price, water: "glasswater" },
+  circle_hook: {
+    slot: "hook",
+    price: wo.rig.parts.turnback_hook.price,
+    water: "glasswater",
+    corner: ["roll", "spit"],
+    cornerHold: 4,
+    quickCost: !0,
+  },
+});
+// Glasswater's fish on its two leaders (they replace the fish step's placeholder tags), by their real fish:
+//   line-shy ("wary"): the Prism Dace (a small shoaling fish of clear, shallow water that scatters at a shadow), the
+//     Glassgill Perch (it looks a bait over before it takes it), the Lampfin Grayling (a clear-water fish with big
+//     eyes that rises slowly and turns away from anything odd) and the Glasseye Zander (big glassy eyes made for dim
+//     water, and it drops a bait the moment it feels the line);
+//   teeth ("toothy"): the Mirror Musky and the Glasseye Zander; thorns, scutes and a spine ("rough"): the Shelf Skate,
+//     the Crystalback Kaluga and the Ghost Ratfish. These five are the hunt's suspects. The Moonmane Taimen has teeth
+//     too but is not a suspect, so it is left plain; the cod is plain.
+bs.glasswater.leader = {
+  prism_dace: { ghostline: "wary", sharkskin_trace: "wary" },
+  glassgill_perch: { ghostline: "wary", sharkskin_trace: "wary" },
+  lampfin_grayling: { ghostline: "wary", sharkskin_trace: "wary" },
+  glasseye_zander: { ghostline: ["toothy", "wary"], sharkskin_trace: ["toothy", "wary"] },
+  mirror_musky: { ghostline: "toothy", sharkskin_trace: "toothy" },
+  shelf_skate: { ghostline: "rough", sharkskin_trace: "rough" },
+  crystalback_kaluga: { ghostline: "rough", sharkskin_trace: "rough" },
+  ghost_ratfish: { ghostline: "rough", sharkskin_trace: "rough" },
+  rainglass_darter: {},
+};
+// How each fish takes a hook, read on the Circle Hook: "roll" fish roll over on the line (the Crystalback Kaluga, as
+// sturgeon do; the Moonmane Taimen, which rolls at the top as it fights), "spit" fish throw or drop the hook (the
+// Mirror Musky shakes its head to throw it; the Glasseye Zander drops a bait it feels; the Lampfin Grayling's soft
+// mouth lets a hook slip), and "quick" nibblers peck and let go (the Prism Dace, the Glassgill Perch, the darter).
+bs.glasswater.hookSet = {
+  crystalback_kaluga: "roll",
+  moonmane_taimen: "roll",
+  mirror_musky: "spit",
+  glasseye_zander: "spit",
+  lampfin_grayling: "spit",
+  prism_dace: "quick",
+  glassgill_perch: "quick",
+  rainglass_darter: "quick",
+};
+// An ordinary fish lost on the Plain Knot or the Mere Hook names the part that would have kept it, once Murk has it:
+// the Sharkskin Trace for teeth and rough skin, the Circle Hook for a fish that rolls or spits the hook (`corner`).
+bs.glasswater.lossParts = { toothy: "sharkskin_trace", rough: "sharkskin_trace", corner: "circle_hook" };
+// The fish step's tags for later tackle that this step does not use: a lit float draws every fish alike (glowbead),
+// and no Glasswater part reads "still".
+delete bs.glasswater.light;
+delete bs.glasswater.still;
+// One new piece a tally, by Mossmere's rules (wo.arrivals), once Murk's two gifts are given (`quietAfter`): an arrival
+// whose beat has come first, else, on a quiet tally, the first still waiting in this order, so with no beats the
+// Circle Hook, the Ghostline and the Sharkskin Trace come on three tallies in a row (Glasswater's third to fifth).
+//   circle_hook: sooner once a fish that rolls or spits (`lost`) gets away.
+//   sharkskin_trace: sooner after the first suspect landed or lost (`fish`), as Pike Wire's first pike.
+//   ghostline: a quiet tally only.
+// The hunt's own beats for them (the frosted glass, the Scrivener's ledger) come with its step.
+Object.assign(wo.arrivals.glasswater, {
+  quietAfter: ["glowbead_float", "bait_cooler"],
+  order: ["circle_hook", "ghostline", "sharkskin_trace"],
+  circle_hook: {
+    parts: ["circle_hook"],
+    lost: ["crystalback_kaluga", "moonmane_taimen", "mirror_musky", "glasseye_zander", "lampfin_grayling"],
+    quiet: !0,
+  },
+  ghostline: { parts: ["ghostline"], quiet: !0 },
+  sharkskin_trace: {
+    parts: ["sharkskin_trace"],
+    fish: ["shelf_skate", "mirror_musky", "ghost_ratfish", "crystalback_kaluga", "glasseye_zander"],
+    quiet: !0,
+  },
+});
+// The words: the tackle screen's rows and the rig picture's lines, the shelf lines, Murk's tally line as each arrives,
+// and the ordinary loss words in Glasswater.
+Object.assign(Ca.leader.names, { ghostline: "Ghostline", sharkskin_trace: "Sharkskin Trace" });
+Object.assign(Ca.leader.good, {
+  ghostline: "Line-shy fish can hardly see it, so dace, perch, grayling and zander bite more often.",
+  sharkskin_trace:
+    "Teeth, thorns and hard scales can't cut it, so the skate, the musky and the kaluga land more often.",
+});
+Object.assign(Ca.leader.cost, {
+  ghostline: "It is fine, so teeth, thorns and hard scales cut it, and those fish land less often.",
+  sharkskin_trace: "Line-shy fish, such as dace, perch, grayling and zander, see it and bite less often.",
+});
+Object.assign(Ca.hook.names, { circle_hook: "Circle Hook" });
+Object.assign(Ca.hook.good, {
+  circle_hook: "It sets in the corner of the jaw, so zander, musky and other fish that roll or spit stay on.",
+});
+Object.assign(Ca.hook.cost, {
+  circle_hook: "Quick nibblers, such as dace and perch, are never hooked clean.",
+});
+Object.assign(Ca.shelf, {
+  ghostline: "It is a clear leader, so line-shy fish bite more often on it.",
+  sharkskin_trace: "It is cut from an old book's sharkskin binding, and teeth and thorns can't cut it.",
+  circle_hook: "It sets in the corner of the jaw, so fish that roll or spit stay on.",
+});
+Object.assign(Ca.arrivals.names, {
+  circle_hook: "Circle Hook",
+  ghostline: "Ghostline",
+  sharkskin_trace: "Sharkskin Trace",
+});
+Object.assign(Ca.arrivals.lines, {
+  circle_hook:
+    "Some fish here roll on the line or spit the hook. There's a Circle Hook on my shelf now, and it holds in the corner of the jaw.",
+  ghostline:
+    "The water here is so clear that shy fish can see your line. There's a Ghostline on my shelf now, and they can hardly see it.",
+  sharkskin_trace:
+    "Thorns and teeth cut a plain line here. There's a Sharkskin Trace on my shelf now, and they can't cut through it.",
+});
+Ca.partLossAt.glasswater = {
+  toothy: "It bit through the line. A Sharkskin Trace stops teeth.",
+  rough: "Its rough skin wore through the line. A Sharkskin Trace won't wear.",
+  corner: "It threw the hook. A Circle Hook holds fish that roll and spit.",
+};
+// Their prices, varied as the rest of Glasswater's (economy.prices: Mossmere's counterpart, then Glasswater's on the
+// shelf, and why). The Glowbead Float and the Bait Cooler are gifts, and cut bait is never sold.
+Object.assign(wo.waters.glasswater.economy.prices, {
+  "part:ghostline": 1.08, // the Ghostline (Chafe Gut, 60; 65): clear gut, drawn as fine as the scribes' thread
+  "part:sharkskin_trace": 1.42, // the Sharkskin Trace (Pike Wire, 60; 85): cut from an old book's sharkskin binding, which is rare
+  "part:circle_hook": 1.12, // the Circle Hook (the Turnback Hook, 40; 45): bent round by hand from a clock's spring steel
+});
+// ---- Practice orders for the four new parts (wo.orders.practice), as Sporewood's: a fish each part truly helps, taken
+// on bait. The Vault Cod and the Glasseye Zander bite after dark, when the Glowbead Float brings bites sooner; the
+// Glassgill Perch and the Prism Dace are line-shy, so they bite more often on the Ghostline; the Shelf Skate's thorns
+// and the Ghost Ratfish's spine cannot cut the Sharkskin Trace; the zander spits a hook and the grayling's soft mouth
+// lets one slip, so the Circle Hook holds them.
+wo.orders.practice.glasswater ??= { first: 0.5, after: 1 / 6, max: 1, parts: {} };
+Object.assign(wo.orders.practice.glasswater.parts, {
+  glowbead_float: { rig: { depth: "glow" }, fish: ["vault_cod", "glasseye_zander"] },
+  ghostline: { rig: { leader: "ghostline" }, fish: ["glassgill_perch", "prism_dace"] },
+  sharkskin_trace: { rig: { leader: "sharkskin_trace" }, fish: ["shelf_skate", "ghost_ratfish"] },
+  circle_hook: { rig: { hook: "circle_hook" }, fish: ["glasseye_zander", "lampfin_grayling"] },
+});
+Object.assign(Ca.orderWords.rig, {
+  glowbead_float: "caught under the Glowbead Float after dark",
+  ghostline: "caught on the Ghostline",
+  sharkskin_trace: "caught on the Sharkskin Trace",
+  circle_hook: "caught on the Circle Hook",
+});
+// ---- Signs on the water (glasswater-plan.md "Signs, words and look": the lake's skill is light) ---------------------
+// As Sporewood's (bs.sporewood.tells and .sight), its own fish only, each sign weighted by its makers' share of the
+// bites there and then (the sign pool), so every sign is true to when and where its makers bite:
+//   Prism Dace, by day and at dusk, most in the Reading Room and the Nave: sips at the top, a ruffle as the shoal
+//     flees, the shimmer of tiny rings.
+//   Lampfin Grayling, at dusk and at night, the Reading Room and the Desk: sips, and its slow roll at the top.
+//   Glassgill Perch, by day and at dusk, the Stacks and the Desk: a plop and a ring (a splash), a spray of dace.
+//   Glasseye Zander, at dusk and at night, the Stacks and the Undercroft: a splash, a spray of dace, a strike, a swirl.
+//   Mirror Musky, by day and at dusk, the Nave and the Stacks: a strike from below, a spray, a swirl.
+//   Vault Cod, at any hour, most in the Undercroft: a swirl, a thin bubble trail, a puff of silt off the floor.
+//   Shelf Skate, at any hour, the Reading Room and the Nave: a swirl as it lifts off the floor, bubbles, silt.
+//   Ghost Ratfish, at night, the Undercroft and the Desk: a swirl and a puff of silt.
+// The giants make no signs (the sign roll leaves them out). And, in this clear water, fish are seen in it (the
+// sighted fish, `sight`): deeper than in the other lakes (`clear`: any depth, where Mossmere's and Sporewood's show only
+// in the shallows), now and then deep below the raft itself (`under`: one every `every` seconds, `r` metres from the
+// raft, only over water at least `deep` deep), and by day they hold in shade (`shade`, the library's shadeAt): in the
+// shadow of a bookcase or a pier, or under the edge of a window's beam, in open water only now and then (`open`), and
+// never out in a beam's light. Each one's shape,
+// the kinds seen only at night, and the kinds never seen (the giants, the skate that lies flat on the floor, the
+// darter) are in `bodies`, `nightOnly` and `exclude`; `own` says its areas and depth are its own.
+{
+  let places = ["nave", "stacks", "reading_room", "undercroft", "scriveners_desk"],
+    open = ["margin", "stones", "dropoff", "lane", "open", "deep", "inflow", "outflow"];
+  bs.glasswater.tells = {
+    rise: {
+      hours: { day: 3, dusk: 3.2, night: 1.6 },
+      cap: 3,
+      take: "rise",
+      waitMult: 0.5,
+      forms: {
+        sip: {
+          makers: ["prism_dace", "lampfin_grayling"],
+          areas: ["margin", "lane", "open", "inflow", "nave", "reading_room", "scriveners_desk"],
+          within: 2.5,
+          after: 3,
+          respond: "riseAgain",
+        },
+        splash: {
+          makers: ["glassgill_perch", "glasseye_zander"],
+          areas: ["stones", "lane", "open", "dropoff", "outflow", "stacks", "undercroft", "scriveners_desk"],
+          within: 3,
+          after: 2,
+          respond: "slapAgain",
+        },
+        roll: {
+          should: !0,
+          phases: ["dusk", "night"],
+          makers: ["lampfin_grayling"],
+          areas: ["open", "deep", "reading_room", "scriveners_desk"],
+          within: 2.5,
+          after: 3,
+          respond: "riseAgain",
+        },
+      },
+    },
+    boil: {
+      hours: { day: 1.3, dusk: 1.6, night: 1.2 },
+      cap: 2,
+      take: "swirl",
+      waitMult: 0.65,
+      prizePlus: !0,
+      makers: ["mirror_musky", "glasseye_zander", "vault_cod", "shelf_skate", "ghost_ratfish"],
+      areas: ["stones", "dropoff", "deep", "open", "outflow", ...places],
+      within: 3,
+      after: 8,
+      respond: "bowWave",
+    },
+    nervous: {
+      cap: 2,
+      waitMult: 0.65,
+      tilt: 3,
+      forms: {
+        ruffle: {
+          hours: { day: 1.2, dusk: 1.4, night: 0.6 },
+          makers: { day: ["prism_dace"], dusk: ["prism_dace"], night: ["prism_dace"] },
+          areas: ["margin", "lane", "open", "inflow", "nave", "reading_room"],
+          edge: !0,
+          after: 10,
+          spookInside: !0,
+          respond: "ruffleDrift",
+        },
+        spray: {
+          hours: { day: 1.6, dusk: 1.4, night: 0.6 },
+          makers: ["glasseye_zander", "mirror_musky", "glassgill_perch"],
+          areas: ["margin", "lane", "open", "inflow", "outflow", "nave", "stacks", "undercroft"],
+          minnowRaw: 1,
+          ring: [0.55, 1.6],
+          spookInside: !0,
+          favour: 0.3,
+          respond: "sprayAgain",
+        },
+      },
+    },
+    strike: {
+      hours: { day: 1, dusk: 1.2, night: 0.8 },
+      cap: 1,
+      waitMult: 0.65,
+      tilt: 3,
+      favour: 0.6,
+      makers: ["mirror_musky", "glasseye_zander"],
+      areas: ["stones", "dropoff", "outflow", "lane", "nave", "stacks", "undercroft"],
+      within: 4,
+      after: 10,
+      respond: "bowWave",
+    },
+    bubbles: {
+      hours: { day: 1.4, dusk: 1.2, night: 0.8 },
+      cap: 2,
+      waitMult: 0.65,
+      tilt: 3,
+      favour: 0.2,
+      makers: ["shelf_skate", "vault_cod", "ghost_ratfish"],
+      areas: ["open", "deep", "dropoff", "nave", "reading_room", "undercroft"],
+      head: 2,
+      respond: "fizzTurn",
+    },
+    pinprick: {
+      hours: { day: 1.2, dusk: 1.4, night: 0.4 },
+      cap: 2,
+      waitMult: 0.65,
+      tilt: 3,
+      favour: 0.2,
+      makers: ["prism_dace"],
+      areas: ["reading_room", "nave", "margin"],
+      within: 1.5,
+      respond: "thicken",
+    },
+    cloud: {
+      hours: { day: 1.2, dusk: 1, night: 0.6 },
+      cap: 2,
+      waitMult: 0.65,
+      tilt: 3,
+      favour: 0.2,
+      makers: ["shelf_skate", "ghost_ratfish", "vault_cod"],
+      areas: ["open", "stones", "deep", "reading_room", "undercroft", "scriveners_desk"],
+      edge: 2,
+      after: 15,
+      spookInside: !0,
+      respond: "puff",
+    },
+    stems: { retired: !0 },
+    gas: {
+      hours: { day: 0.4, dusk: 0.4, night: 0.3 },
+      cap: 1,
+      makers: [],
+      areas: ["open", "deep"],
+      noRule: !0,
+    },
+    glow: { retired: !0 },
+    alive: { day: [2, 4], dusk: [2, 4], night: [2, 3], max: 6 },
+    // (the dace's water, for the spray of fry the hunters raise: margin, reeds, pads, stones, drop-off, lane, open,
+    // deep, inflow, outflow)
+    preyRaw: MS([1.5, 0, 0, 1, 0.6, 1.5, 1.5, 0.5, 1.2, 0.8]),
+  };
+  bs.glasswater.sight = {
+    own: !0,
+    areas: [...open, ...places],
+    clear: 1.01,
+    bodies: {
+      shoal: ["prism_dace"],
+      torpedo: ["glassgill_perch", "lampfin_grayling", "glasseye_zander", "vault_cod"],
+      long: ["mirror_musky"],
+      deep: ["ghost_ratfish"],
+    },
+    nightOnly: ["ghost_ratfish"],
+    exclude: ["moonmane_taimen", "crystalback_kaluga", "shelf_skate", "rainglass_darter"],
+    under: { every: [35, 65], r: [2.2, 3.6], deep: 0.55 },
+    shade: { phases: ["day"], open: 0.15 },
+    // (one seen below the raft is not put off by it at once: it keeps only `keepOff` metres off, deep below)
+    underKeepOff: 1,
+  };
+  // The raft's own shadow (by day, when the windows' light falls into the hall): a line-shy fish (the leaders' "wary"
+  // tag: the dace, the perch, the grayling and the zander) bites half as often (`mult`) on a cast whose float lies
+  // within `within` metres of the raft. Cast a little farther out and they bite as always.
+  bs.glasswater.raftShadow = {
+    phases: ["calm"],
+    within: 5,
+    mult: 0.5,
+    fish: ["prism_dace", "glassgill_perch", "lampfin_grayling", "glasseye_zander"],
+  };
+}
 
 function shapeFirstEffort(efforts, profile) {
   const phase = {
@@ -54008,7 +54534,9 @@ function GP(e, t, n = {}, o = {}) {
     w = r ? Math.min(a.legend.woundCap, (o.wounds | 0) * a.legend.woundPerEscape) : 0,
     // A leader that suits this fish (Pike Wire on teeth, Chafe Gut on rough lips). Never for a legend.
     leaderHold = r || !o.leader ? 0 : leaderGrip(s.id, o.leader, o.lake ?? BP(s)),
-    y = a.wick + d + h + m + g + p + w + leaderHold,
+    // A hook that holds this fish (Glasswater's Circle Hook on a roller or spitter). Never for a legend.
+    hookHold = r || !o.hook ? 0 : hookGrip(s.id, o.hook, o.lake ?? BP(s)),
+    y = a.wick + d + h + m + g + p + w + leaderHold + hookHold,
     v = o.lake ?? BP(s),
     b;
   r
@@ -54329,6 +54857,24 @@ if (Su) {
         icon: "strip",
         bonus: {},
       });
+    // Nor is Glasswater's cut bait: the Bait Cooler keeps it from the player's own catch (wo.cooler).
+    for (let [id, name] of [
+      ["cod_head", "Cod's Head"],
+      ["fresh_strip", "Fresh Strip"],
+    ])
+      x0.some((c) => c.id === id) ||
+        x0.push({
+          id,
+          name,
+          price: 0,
+          count: 0,
+          zoneMin: 0,
+          zone: "glasswater",
+          unlock: null,
+          legend: !1,
+          icon: "strip",
+          bonus: {},
+        });
     // The Capseed is never sold either: the Seed Pouch gathers it from the seedfall's pods (wo.seedfall).
     x0.some((c) => c.id === "capseed") ||
       x0.push({
@@ -54571,6 +55117,9 @@ if (Su) {
           kind = base.kind || (wo.lures[id] ? "lure" : "bait");
         Wi.items[id] = { kind, hold: Number(Wi.items[id]?.hold ?? base.hold ?? 5), species: takes(id) };
       }
+      // Its cut bait grips the fish that take it well as Cut Strip grips hunters.
+      for (let id of ["fresh_strip", "cod_head"])
+        Wi.items[id] = { kind: "bait", hold: 4, species: takes(id) };
       let shard = wo.lures.mirror_shard,
         rec = b0.find((w) => w.id === "mirror_shard");
       (Wi.items.mirror_shard = {
@@ -59576,6 +60125,44 @@ var kc = {
           peak: 0.35,
         });
         e.burst(t, { t: n, a: 0.002, d: 0.05, peak: 0.12, ft: "lowpass", f: 1800 * o, q: 0.7 });
+      },
+    },
+    // One of Glasswater's chandeliers going out at the Dimming (wo.hunts.glasswater.time), made as the seedfall's sighs
+    // are (one call each, no jitter): a soft breath as its candles gutter, and a faint ring of its crystal settling.
+    chandelier_out: {
+      gain: 0.42,
+      gap: 1,
+      max: 2,
+      pri: 2,
+      wet: 0.75,
+      vj: 0,
+      pj: 0,
+      fn(e, t, n, o) {
+        e.burst(t, {
+          kind: "pink",
+          t: n,
+          a: 0.25,
+          hold: 0.1,
+          d: 0.9,
+          peak: 0.22,
+          ft: "lowpass",
+          f: 900 * o,
+          f2: 380 * o,
+          glide: 1,
+          q: 0.8,
+        });
+        e.tone(t, { type: "sine", f: 2093 * o, t: n + 0.08, a: 0.01, d: 1.6, peak: 0.035 });
+        e.tone(t, { type: "sine", f: 2637 * o, t: n + 0.2, a: 0.01, d: 1.3, peak: 0.025 });
+        e.tone(t, {
+          type: "sine",
+          f: 131 * o,
+          f2: 110 * o,
+          glide: 1.4,
+          t: n + 0.1,
+          a: 0.4,
+          d: 1.4,
+          peak: 0.06,
+        });
       },
     },
     heal: {
@@ -82967,9 +83554,15 @@ function glassDeskLampLit(game) {
     (run.phase === "dusk" || run.phase === "gloomtide")
   );
 }
-// The six chandeliers, lit or dimmed (glassChandelier): each burns at dusk and after dark while it is lit. They are
-// all lit now; the Dimming (glasswater-plan.md, beat 3) will put them out one by one.
-var glassChandelierOn = [!0, !0, !0, !0, !0, !0];
+// The six chandeliers, lit or dimmed (glassChandelier): each burns at dusk and after dark while it is lit and the
+// Dimming has not put it out (glassDimOut, set each frame from the night's Dimming, glassDimmingNow).
+var glassChandelierOn = [!0, !0, !0, !0, !0, !0],
+  glassDimOut = [!1, !1, !1, !1, !1, !1],
+  // How far the Dimming has darkened the hall now (0: none, 1: all six out), eased with the candles: the hall's own
+  // light (its hemisphere light, the water's own colour) dims with it, so each one going out is seen anywhere there.
+  glassHallDim = 0,
+  // How much of the hall's light the six going out take away.
+  GLASS_DIM = { amb: 0.45, water: 0.35, gutter: 1.4 };
 // Light (lit true) or dim (lit false) chandelier `i` (its index 0 to 5, or its id, "chandelier_1" to "chandelier_6",
 // glassHall.chandeliers). Returns whether it is now lit, or null for no such chandelier. The scene eases it out or in.
 function glassChandelier(i, lit) {
@@ -84763,6 +85356,8 @@ void main() {
     pickT = 0,
     picked = [],
     tmpC = new Vt(),
+    // (the chandeliers' next frame without easing: api.snap, for pictures)
+    snapNext = !1,
     vb = new Rn(),
     fm = new Lo(),
     fq = new ea(),
@@ -84826,11 +85421,29 @@ void main() {
     // flicker in their candles
     let hourK = night ? 1 : dusk ? Math.min(1, p / 0.3) : 0,
       lamps = [];
+    // The Dimming (glassDimmingNow): which are out now. One going out gutters first (its candles flicker for
+    // GLASS_DIM.gutter seconds), then fades slowly; one lighting again comes up as at dusk.
+    let dimNow = null;
+    try {
+      dimNow = glassDimmingNow(game?.state?.run);
+    } catch {}
+    for (let c of glassHall.chandeliers) glassDimOut[c.i] = !!dimNow && dimNow.out.includes(c.id);
+    let dimSum = 0;
     for (let ch of chs) {
-      let want = hourK * (glassChandelierOn[ch.c.i] ? 1 : 0);
-      ch.k += (want - ch.k) * (1 - Math.exp(-dt * (want > ch.k ? 0.9 : 0.55)));
+      let out = glassDimOut[ch.c.i];
+      out && !ch.out && (ch.gutterT = time), (ch.out = out);
+      // (a snap ends any guttering: the chandelier is as it should be now)
+      snapNext && (ch.gutterT = -99);
+      let guttering = out && time - (ch.gutterT ?? -99) < GLASS_DIM.gutter,
+        want = hourK * (glassChandelierOn[ch.c.i] && (!out || guttering) ? 1 : 0);
+      ch.k += (want - ch.k) * (snapNext ? 1 : 1 - Math.exp(-dt * (want > ch.k ? 0.9 : out ? 0.4 : 0.55)));
       ch.k < 1e-3 && (ch.k = 0);
+      ch.d =
+        (ch.d ?? 0) + ((out ? 1 : 0) - (ch.d ?? 0)) * (snapNext ? 1 : 1 - Math.exp(-dt * (out ? 0.4 : 0.9)));
+      dimSum += ch.d;
       let fl = 1 + 0.05 * Math.sin(time * 7.3 + ch.c.i * 1.7) + 0.03 * Math.sin(time * 13.1 + ch.c.i);
+      guttering &&
+        (fl *= 0.72 + 0.28 * Math.abs(Math.sin(time * 17.3 + ch.c.i)) * Math.abs(Math.sin(time * 5.1)));
       lamps.push({
         x: ch.c.x,
         y: ch.c.y + 1.3,
@@ -84853,6 +85466,8 @@ void main() {
         });
       }
     }
+    glassHallDim = chs.length ? (dimSum / chs.length) * hourK : 0;
+    snapNext = !1;
     // the desk's green lamp
     if (deskInfo) {
       let want = glassDeskLampLit(game) ? 1 : 0;
@@ -84910,8 +85525,10 @@ void main() {
       let r = game?.render?.renderer;
       r?.getDrawingBufferSize && (r.getDrawingBufferSize(vb), (motes.userData.u.uViewH.value = vb.y || 720));
     }
-    U.uLibWaterC.value.set(cur.water[0], cur.water[1], cur.water[2]);
-    U.uLibWater.value.z = cur.self;
+    // (the Dimming darkens the water's own colour a little with each chandelier out)
+    let wDim = 1 - GLASS_DIM.water * glassHallDim;
+    U.uLibWaterC.value.set(cur.water[0] * wDim, cur.water[1] * wDim, cur.water[2] * wDim);
+    U.uLibWater.value.z = cur.self * wDim;
     // the books afloat: drifting a little, riding the water, parting round the raft
     let wh =
       game?.water && !game.water.isStub && typeof game.water.getHeight == "function"
@@ -85042,7 +85659,47 @@ void main() {
         z: ch.c.z,
         k: Math.round(ch.k * 1e3) / 1e3,
         lit: glassChandelierOn[ch.c.i],
+        // put out by the Dimming now
+        dimmed: glassDimOut[ch.c.i],
       })),
+    // how far the Dimming has darkened the hall now (0 to 1)
+    hallDim: () => Math.round(glassHallDim * 1e3) / 1e3,
+    // (for pictures) the chandeliers go straight to how they should be now on the next frame, with no easing
+    snap() {
+      snapNext = !0;
+    },
+    // Where the light is on the water at (x, z) now, for the fish seen in it (its sight table's `shade`): `shade` in
+    // the shadow of a bookcase (within 2.6 m of it, on its side away from the light) or of a pier (within 2.2 m); `beam`
+    // inside the pool a window's beam lays on the water (its middle, as the beams fall from the windows facing the
+    // light); `edge` just outside such a pool, under its edge.
+    shadeAt(x, z) {
+      let sx = sunDir.x,
+        sz = sunDir.z,
+        sl = Math.hypot(sx, sz) || 1,
+        away = (dx, dz) => -(dx * sx + dz * sz) / sl,
+        shade =
+          H.piers.some((q) => Math.hypot(x - q.x, z - q.z) < q.r + 2.2) ||
+          H.cases.some((c) => {
+            let ca = Math.cos(c.yaw || 0),
+              sa2 = Math.sin(c.yaw || 0),
+              dx = x - c.x,
+              dz = z - c.z,
+              along = dx * ca - dz * sa2,
+              across = dx * sa2 + dz * ca,
+              out = Math.max(0, Math.abs(along) - c.w / 2) + Math.max(0, Math.abs(across) - c.d / 2);
+            return out < 2.6 && away(dx, dz) > -0.5;
+          }),
+        beam = !1,
+        edge = !1;
+      for (let w of wins) {
+        if (-w.n.dot(sunDir) < 0.06 || sunK < 0.5) continue;
+        let t = w.c.y / Math.max(0.15, sunDir.y),
+          d = Math.hypot(w.c.x - sunDir.x * t - x, w.c.z - sunDir.z * t - z),
+          r = Math.max(w.hw, w.hh) * 1.1;
+        d < r * 0.85 ? (beam = !0) : d < r * 1.6 && (edge = !0);
+      }
+      return { shade: shade && !beam, beam, edge: edge && !beam };
+    },
     deskLamp: () => (deskInfo ? Math.round(deskInfo.k * 1e3) / 1e3 : 0),
     info: () => ({
       tier,
@@ -85056,7 +85713,7 @@ void main() {
       meshes: lib.children.length,
     }),
     dispose() {
-      glassLibNow === api && (glassLibNow = null);
+      glassLibNow === api && ((glassLibNow = null), (glassHallDim = 0));
     },
   };
   glassLibNow = api;
@@ -95875,6 +96532,8 @@ function qie(e) {
       le(),
         n.color.copy(ie("amb", Ye.amb)).lerp(be, De * 0.1),
         (n.intensity = Te("ambI") * (1 + 0.05 * De)),
+        // (Glasswater's Dimming: the hall's own light dims with each chandelier out; nought in every other lake)
+        glassHallDim > 0 && (n.intensity *= 1 - GLASS_DIM.amb * glassHallDim),
         o.color.copy(ie("key", Ye.key)).lerp(be, De * 0.3),
         (o.intensity = Te("keyI") * (1 + 0.15 * De));
       let Pn = Te("elev");
@@ -106909,14 +107568,67 @@ function GN() {
   (sail.position.x = 0.058), (sail.rotation.y = 0.35), (sail.rotation.z = -0.12);
   quill.visible = !1;
   t.add(quill);
+  // Glasswater's Glowbead Float, shown in the cork's place when it is the cast's (setBobber glow): a slim float in the
+  // library's deep teal with a brass band, and on its tip a small pale bead lit warm, with a soft halo round it; after
+  // dark a little pool of its light lies on the water under it (glowbead.pool).
+  let glowbead = new fo(),
+    gTeal = sa({ color: 0x2f6f6c, rim: 0.4 }),
+    gBrass = sa({ color: 0xc9a44a, rim: 0.4 }),
+    gBead = new ua({ color: new Vt(1.6, 1.28, 0.84), toneMapped: !1 }),
+    gHalo = new ua({
+      color: 0xffc27a,
+      transparent: !0,
+      opacity: 0.32,
+      depthWrite: !1,
+      blending: Qa,
+      toneMapped: !1,
+    }),
+    gPoolU = { uK: { value: 0 } },
+    gPool = new Wo({
+      uniforms: gPoolU,
+      vertexShader: `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform float uK; varying vec2 vP;
+        void main(){ float r = length(vP); float a = uK * pow(max(0.0, 1.0 - r), 2.2) * 0.5; if (a < 0.003) discard;
+          gl_FragColor = vec4(vec3(1.0, 0.78, 0.48) * a, a); }`,
+      transparent: !0,
+      depthWrite: !1,
+      blending: Qa,
+      toneMapped: !1,
+    }),
+    gGeos = [
+      new Ao(0.05, 12, 8),
+      new Xn(0.0505, 0.0505, 0.014, 12),
+      new Xn(0.006, 0.009, 0.09, 6),
+      new Ao(0.021, 10, 8),
+      new Ao(0.055, 10, 8),
+      new Al(1, 24),
+    ],
+    gPart = (geo, mat, y, name) => {
+      let m = new An(geo, mat);
+      return (m.position.y = y), (m.name = name), glowbead.add(m), m;
+    };
+  gGeos[0].scale(1, 1.5, 1);
+  glowbead.name = "glowbead float";
+  Gr(gPart(gGeos[0], gTeal, 0.02, "glowbead float body"), { thickness: 0.011 });
+  gPart(gGeos[1], gBrass, 0.035, "glowbead float band");
+  gPart(gGeos[2], gTeal, 0.13, "glowbead float stem");
+  let bead = gPart(gGeos[3], gBead, 0.19, "glowbead float bead"),
+    halo = gPart(gGeos[4], gHalo, 0.19, "glowbead float halo"),
+    pool = new An(gGeos[5], gPool);
+  (pool.name = "glowbead float pool"), (pool.rotation.x = -Math.PI / 2), (pool.position.y = 0.015);
+  pool.scale.setScalar(0.9), (pool.renderOrder = 3), (pool.frustumCulled = !1);
+  glowbead.visible = !1;
+  pool.visible = !1;
+  t.add(glowbead), e.add(pool);
   return {
     group: e,
     tilt: t,
     lures,
     cork,
     quill,
-    mats: [l, c.material, d, qPale, qGold, qBand, qMoss],
-    geos: [n, c.geometry, f.geometry, ...qGeos],
+    glowbead: { group: glowbead, bead, halo, pool, poolU: gPoolU, beadMat: gBead, haloMat: gHalo },
+    mats: [l, c.material, d, qPale, qGold, qBand, qMoss, gTeal, gBrass, gBead, gHalo, gPool],
+    geos: [n, c.geometry, f.geometry, ...qGeos, ...gGeos],
   };
 }
 var js = 0.24,
@@ -113403,6 +114115,37 @@ function hH(e, { raft: t = null, wick: n = null } = {}) {
       (a.meadow.dispose ? a.meadow.dispose() : a.meadow.group.removeFromParent?.(),
       (a.meadow = null),
       (a.meadowTried = !1));
+    // Glasswater's Bait Cooler (wo.cooler), once Murk has given it: a small lidded box on the deck by the cabin's side,
+    // in the library's deep teal with brass corners and a handle, a frost on its pale lid. It is the lake's own part,
+    // so it shows only while Glasswater's kit is the one aboard.
+    let cooler = Sr(d?.parts).includes(wo.cooler?.glasswater?.part ?? "bait_cooler");
+    if (cooler && !a.cooler && l) {
+      // (one mesh in the raft's own vertex colours, and its outline: two draw calls)
+      let parts = [],
+        box = (w, h, dd, x, y, z, c) => parts.push(zn(new Eo(w, h, dd).translate(x, y, z), xs(c, 1.25)));
+      box(0.36, 0.19, 0.24, 0, 0.095, 0, 0x3e7c78);
+      box(0.38, 0.045, 0.26, 0, 0.212, 0, 0xb4ab96);
+      box(0.3, 0.008, 0.2, 0, 0.238, 0, 0xc8dade);
+      for (let sx of [-1, 1])
+        for (let sz of [-1, 1]) box(0.03, 0.2, 0.03, sx * 0.172, 0.1, sz * 0.112, 0xc9a44a);
+      box(0.018, 0.05, 0.018, -0.07, 0.262, 0, 0xc9a44a);
+      box(0.018, 0.05, 0.018, 0.07, 0.262, 0, 0xc9a44a);
+      box(0.16, 0.018, 0.022, 0, 0.29, 0, 0xc9a44a);
+      let geo = mo(parts);
+      geo.computeVertexNormals();
+      let mesh = new An(geo, o);
+      (mesh.name = "part:baitCooler"), Gr(mesh, { thickness: 0.008 });
+      mesh.position.set(-0.52, 0.24, -0.66), (mesh.rotation.y = 0.18);
+      parts.forEach((x) => x.dispose());
+      l.add(mesh), (a.cooler = mesh);
+    }
+    !cooler &&
+      a.cooler &&
+      (a.cooler.traverse?.((u) => {
+        u.isMesh && u.geometry?.dispose?.();
+      }),
+      a.cooler.removeFromParent?.(),
+      (a.cooler = null));
     if (relicHeld(d, "hobs_lamp") && !a.lamp && l) {
       let lamp = makeHobLamp();
       (lamp.group.name = "relic:hobsLamp"),
@@ -118866,11 +119609,13 @@ function qre(e) {
       dip = 0,
       live = false,
       drift = false,
+      glow = false,
     } = {}) {
       let Qe = b.bob;
       Qe.retrieving = retrieving;
       Qe.lead = !!lead;
       Qe.drift = !!drift;
+      Qe.glow = !!glow;
       Qe.live = !!live;
       Qe.depth = Number.isFinite(depth) ? depth : 0;
       Qe.dip = Number.isFinite(dip) ? dip : 0;
@@ -119150,9 +119895,22 @@ function qre(e) {
           ($ = Math.sin(ve * 1.3) * 0.08),
           (de = Math.cos(ve * 1.1) * 0.06);
     }
-    // The Drift Float shows its quill in the cork's place (under a lure neither shows).
+    // The Drift Float shows its quill in the cork's place, the Glowbead Float its lit bead (under a lure neither
+    // shows). The bead glows a little by day and fully after dark, when its pool of light lies on the water.
     l.quill.visible = !!oe.drift && !l.lures.active;
-    if (!l.lures.active) for (let part of l.cork) part.visible = !oe.drift;
+    let gb = l.glowbead,
+      glowOn = !!oe.glow && !oe.drift && !l.lures.active;
+    gb.group.visible = glowOn;
+    if (!l.lures.active) for (let part of l.cork) part.visible = !oe.drift && !oe.glow;
+    if (glowOn) {
+      let ph = e.state?.run?.phase,
+        dark = ph === "gloomtide" ? 1 : ph === "dusk" ? 0.5 : 0,
+        pulse = 0.92 + 0.08 * Math.sin(ve * 2.3);
+      gb.beadMat.color.setRGB(0.9 + 0.7 * dark, 0.74 + 0.54 * dark, 0.5 + 0.34 * dark).multiplyScalar(pulse);
+      gb.haloMat.opacity = (0.1 + 0.3 * dark) * pulse;
+      gb.poolU.uK.value = dark * pulse;
+      gb.pool.visible = dark > 0 && oe.visible !== !1;
+    } else gb.pool.visible = !1;
     // A live minnow tows the float in slow, small loops while it waits (drawn only: the bite spot stays put).
     oe.live &&
       (oe.state === "floating" || oe.state === "nibble") &&
@@ -120625,6 +121383,8 @@ function $H(e, t, n = []) {
             chafe_gut: "gut",
             brass_trace: "line",
             mossthread_snood: "gut",
+            ghostline: "line",
+            sharkskin_trace: "line",
           }[g] || "hook",
         name: s.leader?.names?.[g] || s.hook?.names?.[g] || g,
         goalName: s.leader?.names?.[g] || s.hook?.names?.[g] || g,
@@ -120822,7 +121582,9 @@ function castRigMatches(rig, cast) {
     key === "bait"
       ? cast.bait === want
       : key === "depth"
-        ? (want === "bottom" && cast.lead === !0) || (want === "drift" && cast.drift === !0)
+        ? (want === "bottom" && cast.lead === !0) ||
+          (want === "drift" && cast.drift === !0) ||
+          (want === "glow" && cast.glow === !0)
         : key === "hook"
           ? cast.hook === want
           : key === "leader"
@@ -121753,15 +122515,85 @@ function huntClock(run, time) {
       ? Math.max(0.5, Number(wo.evening?.dusk) || 20) + t
       : null;
 }
-// Her time: from the first stroke of the time clue for herTime seconds, closed early for the night once she has
-// been hooked or her tries are used up. Outside it she never takes.
+// Her time on the time clue's clock, [from, to]: from its first stroke (Mossmere's bell, Sporewood's seedfall), or for
+// a clue whose `herFrom` is "last" from its last stroke (Glasswater's Dimming: the last chandelier going out), for
+// herTime seconds.
+function herTimeSpan(time) {
+  let from = time.at + (time.herFrom === "last" ? Math.max(0, time.strokes - 1) * time.strokeGap : 0);
+  return [from, from + time.herTime];
+}
+// Her time: from the first stroke of the time clue (or its last: herTimeSpan) for herTime seconds, closed early for
+// the night once she has been hooked or her tries are used up. Outside it she never takes.
 function herTimeOpen(run) {
   let hunt = huntEvening(run);
   if (!hunt || run.midnight?.hooked === !0) return !1;
   let time = hunt.time;
   if ((Number(run.midnight?.tries) || 0) >= time.tries) return !1;
-  let t = huntClock(run, time);
-  return t != null && t >= time.at && t <= time.at + time.herTime;
+  let t = huntClock(run, time),
+    [from, to] = herTimeSpan(time);
+  return t != null && t >= from && t <= to;
+}
+// ---- Glasswater's Dimming (wo.hunts.glasswater.time) -------------------------------------------------------------------
+// The night's Dimming on an evening (the game's evening, as Sporewood's drift: the same for the same evening of a save):
+// the order the six chandeliers go out in, by the seeded evening roll (B5). Her chandelier, the last, is rolled by
+// evening and is never the one of the evening before (the first evening's is rolled freely); the other five go out
+// before it in a shuffle of their own. Returns { water, evening, order (ids, first out to last), index (the same as
+// glassChandelier's indexes), her ({ id, index, x, z }), out (each one's second on the night clock, in order), from
+// and to (her time), relight (each one's second lighting again, in order) }, or null for a water without one.
+var glassDimmings = new Map();
+function glassDimmingOf(evening, water = "glasswater") {
+  let time = water === "glasswater" ? huntTimeOf(water)?.time : null,
+    list = glassHall.chandeliers,
+    n = list.length;
+  if (!time || !n) return null;
+  let e = Math.max(1, Math.trunc(Number(evening) || 1)),
+    key = `${water}:${e}`,
+    known = glassDimmings.get(key);
+  if (known) return known;
+  let roll = (k, salt) => B5(k, salt + k * 37),
+    her = Math.floor(roll(1, 7301) * n) % n;
+  for (let k = 2; k <= e; k++) her = (her + 1 + Math.floor(roll(k, 7301) * Math.max(1, n - 1))) % n;
+  let rest = list.map((c) => c.i).filter((i) => i !== her);
+  for (let i = rest.length - 1; i > 0; i--) {
+    let j = Math.floor(B5(e, 7340 + i) * (i + 1)) % (i + 1);
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+  let index = [...rest, her],
+    [from, to] = herTimeSpan(time),
+    c = list[her],
+    dim = {
+      water,
+      evening: e,
+      order: index.map((i) => list[i].id),
+      index,
+      her: { id: c.id, index: her, x: c.x, z: c.z },
+      out: index.map((_, k) => time.at + k * time.strokeGap),
+      from,
+      to,
+      relight: index.map((_, k) => to + ka(time.relight, 4) + k * ka(time.relightGap, 1.6)),
+    };
+  glassDimmings.size > 64 && glassDimmings.clear();
+  glassDimmings.set(key, dim);
+  return dim;
+}
+// The night's Dimming as it stands now on `run` (wo.dimming.glasswater): null off a Glasswater trip, before its evening
+// 2 (its own evenings) and by day; else the evening's order and her chandelier (glassDimmingOf) with `t` (seconds into
+// the night), `out` (the ids out now, in the order they went), `going` (from the first going out to the last),
+// `herTime` (her time, by the clock alone: her hunt's tries are its own) and `relit` (all lit again).
+function glassDimmingNow(run) {
+  let hunt = run && run.zone === "glasswater" ? huntEvening(run) : null,
+    dim = hunt ? glassDimmingOf(run.evening, run.zone) : null,
+    t = dim ? huntClock(run, hunt.time) : null;
+  if (!dim) return null;
+  let out = t == null ? [] : dim.order.filter((_, k) => t >= dim.out[k] && t < dim.relight[k]);
+  return {
+    ...dim,
+    t,
+    out,
+    going: t != null && t >= dim.out[0] && t < dim.out[dim.out.length - 1],
+    herTime: t != null && t >= dim.from && t <= dim.to,
+    relit: t != null && t >= dim.relight[dim.relight.length - 1],
+  };
 }
 function noteHerHookup(run) {
   huntEvening(run) && (midnightFlags(run).hooked = !0);
@@ -121817,6 +122649,8 @@ function updateHuntTime(game, run) {
       }
     }
     m.struck++;
+    // A clue whose last stroke has its own line (words.last: Glasswater's last chandelier going out), said once.
+    m.struck >= time.strokes && onTime && words.last && !m.lastSaid && ((m.lastSaid = !0), say(words.last));
   }
   // The flare lights at each stroke and dies away over about a second.
   if (ringing || t < time.at + time.strokes * time.strokeGap + 2) {
@@ -121827,7 +122661,7 @@ function updateHuntTime(game, run) {
     } catch {}
   }
   // The still-water line ends her time; once she is landed it is not said (the bell and the birds go on).
-  if (!m.stillSaid && t > time.at + time.herTime) {
+  if (!m.stillSaid && t > herTimeSpan(time)[1]) {
     m.stillSaid = !0;
     huntLanded(game.state?.meta?.loop, run.zone) || say(words.still);
   }
@@ -122402,7 +123236,9 @@ function rigPieceNow(loop, part) {
       ? "sounding_lead"
       : fitted.depth === "drift"
         ? "drift_float"
-        : "cork_float";
+        : fitted.depth === "glow"
+          ? "glowbead_float"
+          : "cork_float";
   if (part === "leader" || part === "hook")
     return Sr(loop?.parts).includes(fitted[part])
       ? fitted[part]
@@ -123603,7 +124439,15 @@ function hF(
     y = qi(c.lures).filter(
       (re) => typeof re == "string" && tp(t?.LOOP?.lures?.[re]) && $c(t, re, (f && n.zone) || d),
     ),
-    b = [...qi(t?.LOOP?.tins?.[d]), "cut_strip", "live_minnow", "capseed", U3(t, d)]
+    b = [
+      ...qi(t?.LOOP?.tins?.[d]),
+      "cut_strip",
+      "live_minnow",
+      "capseed",
+      "cod_head",
+      "fresh_strip",
+      U3(t, d),
+    ]
       .filter(Boolean)
       .map((re) => ({ id: re, count: Math.max(0, ki(w[re])) }))
       .filter((re) => re.count > 0 || re.id === p),
@@ -124498,7 +125342,7 @@ function cleanRig(rig, plain = { leader: "plain_knot", hook: "mere_hook" }) {
   return {
     lure,
     bait: !lure && typeof from.bait == "string" ? from.bait : null,
-    depth: from.depth === "lead" || from.depth === "drift" ? from.depth : "float",
+    depth: from.depth === "lead" || from.depth === "drift" || from.depth === "glow" ? from.depth : "float",
     leader: part("leader"),
     hook: part("hook"),
   };
@@ -124881,7 +125725,29 @@ function depthPartOwned(depth, parts) {
 // table, the Drift Float where it has a spore drift.
 function depthPartWorks(id, water) {
   let fit = wo.rig.parts[id]?.slot === "depth" ? wo.rig.parts[id].fit : null;
-  return fit === "float" || (fit === "lead" && !!bs[water]?.depth) || (fit === "drift" && !!bs[water]?.drift);
+  return (
+    fit === "float" ||
+    (fit === "lead" && !!bs[water]?.depth) ||
+    (fit === "drift" && !!bs[water]?.drift) ||
+    (fit === "glow" && !!wo.glowbead?.[water])
+  );
+}
+// Glasswater's Glowbead Float fishes when it is owned and fitted, in a water with its night rule (wo.glowbead), and no
+// lure is on. After dark its bites come sooner (glowbeadWaitMult); by day it is a plain float.
+function glowFloatFishes(loop, water, lure) {
+  return (
+    loop?.fitted?.depth === "glow" &&
+    !lure &&
+    Sr(loop.parts).includes("glowbead_float") &&
+    typeof water == "string" &&
+    !!wo.glowbead?.[water]
+  );
+}
+// How long a bite under the Glowbead Float takes, against the cork's, in `water` at `phase`: its rule's waitMult after
+// dark (wo.glowbead[water].phases), else 1.
+function glowbeadWaitMult(water, phase) {
+  let rule = typeof water == "string" ? wo.glowbead?.[water] : null;
+  return rule && Sr(rule.phases).includes(phase) ? ka(rule.waitMult, 1) : 1;
 }
 // The Drift Float fishes when it is owned and fitted, in a water with a spore drift (bs[water].drift), and no lure is
 // on. Cast into the drift it rides it; anywhere else it is a plain float.
@@ -124946,6 +125812,10 @@ function noteFishArrivalBeats(loop, water, speciesId, { lost = !1, grade = null 
   if (lost && grade === "struck")
     for (let key of keys)
       Sr(rule[key]?.runs).includes(speciesId) && !shelved(key) && noteArrivalBeat(loop, key);
+  // An arrival's `lost` fish, lost however it got away (Glasswater's rollers and spitters, for the Circle Hook).
+  if (lost)
+    for (let key of keys)
+      Sr(rule[key]?.lost).includes(speciesId) && !shelved(key) && noteArrivalBeat(loop, key);
 }
 // A new game's arrival beats: every lake's arrivals (wo.arrivals[lake].order), none come yet.
 function freshArrivalBeats() {
@@ -125102,6 +125972,15 @@ function ordinaryLossKind(
     bs[water]?.hookSet?.[localKindBase(speciesId)] === "self" &&
     offered(by.self) &&
     (kind = "self");
+  // A fish that rolls on the line or spits the hook (the hook's `corner` tags: Glasswater's Circle Hook), lost on the
+  // default hook on bait.
+  !kind &&
+    !hook &&
+    !lure &&
+    by.corner &&
+    Sr(wo.rig.parts[by.corner]?.corner).includes(bs[water]?.hookSet?.[localKindBase(speciesId)]) &&
+    offered(by.corner) &&
+    (kind = "corner");
   return kind;
 }
 function a8(e, t, { hasTrip: n = !1 } = {}) {
@@ -125343,6 +126222,9 @@ function xF(e, t, n, o = {}) {
         // spoil, and the tally card says so (lastTrip.spoiled).
         delete e.bait[n.zone].live_minnow,
         delete e.bait[n.zone].capseed,
+        // Glasswater's cut bait keeps for one night only: it is gone by the tally (the card says so).
+        delete e.bait[n.zone].cod_head,
+        delete e.bait[n.zone].fresh_strip,
         Ln(e.eveningsAt) || (e.eveningsAt = {}),
         (e.eveningsAt[n.zone] = Math.max(0, ha(e.eveningsAt[n.zone])) + 1));
   }
@@ -126458,7 +127340,9 @@ function CF(e) {
     let Ee = Array.isArray(ze.creel) ? ze.creel : [];
     for (let Ce of Ee) Ln(Ce) && !Number.isFinite(Number(Ce.clams)) && (Ce.clams = M(Ce));
     // Capseeds still in the pouch spoil at this tally (xF empties them): the card says how many.
-    let spoiled = Math.max(0, ha(ze.bait?.capseed));
+    let spoiled = Math.max(0, ha(ze.bait?.capseed)),
+      // and the Bait Cooler's cut bait left at the tally (lastTrip.cutSpoiled)
+      cutSpoiled = Math.max(0, ha(ze.bait?.cod_head)) + Math.max(0, ha(ze.bait?.fresh_strip));
     let je = Je(H, Ee),
       { lines: K, total: we } = xF(H, Ee, ze, { D: n(), saleOf: A });
     if (je) for (let Ce of K) je.fills.has(Ce.uid) && (Ce.order = !0);
@@ -126526,9 +127410,12 @@ function CF(e) {
     }
     // A Live Minnow left on the hook is gone with the tin's last minnows: the hook goes back to the first bait
     // still in stock, so the next evening does not start on a bare hook.
-    // Capseeds spoil at the tally in the same way (the card's line counts them).
+    // Capseeds and the Bait Cooler's cut bait spoil at the tally in the same way (the card's line counts them).
     if (
-      (H.fitted?.bait === "live_minnow" || H.fitted?.bait === "capseed") &&
+      (H.fitted?.bait === "live_minnow" ||
+        H.fitted?.bait === "capseed" ||
+        H.fitted?.bait === "cod_head" ||
+        H.fitted?.bait === "fresh_strip") &&
       !(ha(H.bait?.[ze.zone]?.[H.fitted.bait]) > 0)
     ) {
       let stock = H.bait?.[ze.zone] || {};
@@ -126553,6 +127440,7 @@ function CF(e) {
         ...(gift ? { gift } : {}),
         ...(giftSay ? { giftSay } : {}),
         ...(spoiled > 0 ? { spoiled } : {}),
+        ...(cutSpoiled > 0 ? { cutSpoiled } : {}),
         ...(huntBeat ? { hunt: huntBeat } : {}),
         ...(ending ? { bounty: ending.bounty } : {}),
       }),
@@ -126775,7 +127663,12 @@ function CF(e) {
     if (H != null) {
       let ke =
         typeof H == "string" &&
-        (XA(n(), H) != null || H === "cut_strip" || H === "live_minnow" || H === "capseed");
+        (XA(n(), H) != null ||
+          H === "cut_strip" ||
+          H === "live_minnow" ||
+          H === "capseed" ||
+          H === "cod_head" ||
+          H === "fresh_strip");
       if (typeof H != "string" || (!ve(H) && !ke) || oe(H, Ee) <= 0) return { ok: !1 };
     }
     let we = H ?? null,
@@ -126899,6 +127792,44 @@ function CF(e) {
       d("fish:action", { action: "release", tin: !0, fish: ze, gained: we }),
       i(),
       { ok: !0, gained: we, count: H.bait[id] }
+    );
+  }
+  // Room left in Glasswater's Bait Cooler for this fish (wo.cooler), or null when its card offers no "Cut for bait":
+  // the cooler is not owned, the trip's water has no cooler rule, the fish is a giant or a legend, or it is kept.
+  function coolerRoom(ze) {
+    let H = a(),
+      Ee = p(),
+      rule = r(H) ? wo.cooler?.[H.zone] : null;
+    if (!rule || !Ee || !Ln(ze) || !Sle(Ee.parts).includes(rule.part)) return null;
+    if (ze.giant === !0 || ze.legendary === !0 || (H.creel || []).some((K) => K?.uid === ze.uid)) return null;
+    let sp = m(ze.speciesId);
+    if (!sp || sp.giant === !0 || sp.rarity === "legendary") return null;
+    let K = Math.max(0, ha(rule.cap, 3)) - coolerCount(H.bait, rule);
+    return K > 0 ? K : null;
+  }
+  // "Cut for bait": the fish goes into the cooler as one piece of cut bait (a Vault Cod as a Cod's Head, any other as
+  // a Fresh Strip: coolerBaitOf) and is used up (not kept, not sold, not let go). The first time says so.
+  function intoCooler(ze) {
+    let room = coolerRoom(ze),
+      H = a(),
+      rule = r(H) ? wo.cooler?.[H.zone] : null;
+    if (room == null || !rule) return { ok: !1, gained: { cut: 0 } };
+    let id = coolerBaitOf(ze.speciesId, rule);
+    Ln(H.bait) || (H.bait = {}),
+      (H.bait[id] = Math.max(0, ha(H.bait[id])) + 1),
+      ze.uid && e.gone?.add?.(ze.uid),
+      e.pending?.delete?.(ze.uid),
+      e.syncPending?.();
+    let loop = p(),
+      said = Ln(loop?.said) ? loop.said : loop ? (loop.said = {}) : {},
+      we = { cut: 1, bait: id };
+    said["baitCooler:first"] ||
+      ((said["baitCooler:first"] = !0), d("toast", { text: n().TEXT_LOOP?.baitCooler?.first, kind: "lore" }));
+    return (
+      d("fish:action", { action: "release", cooler: !0, fish: ze, gained: we }),
+      d("bait:change", { baitId: H.equippedBait ?? null }),
+      i(),
+      { ok: !0, gained: we, count: coolerCount(H.bait, rule), bait: id }
     );
   }
   function q() {
@@ -127135,6 +128066,14 @@ function CF(e) {
       ? driftFloatFishes(ze, H.zone, H.lure)
       : driftFloatFishes(ze, ze?.barge?.water, ze?.fitted?.lure);
   }
+  // Whether the Glowbead Float fishes right now, as driftFishes asks it of the Drift Float.
+  function glowFishes() {
+    let ze = p(),
+      H = a();
+    return r(H)
+      ? glowFloatFishes(ze, H.zone, H.lure)
+      : glowFloatFishes(ze, ze?.barge?.water, ze?.fitted?.lure);
+  }
   // The leader and the hook the rig fishes right now (null for the Plain Knot and the Mere Hook): on a trip in the
   // trip's water with the run's lure, at home in the barge's water with the fitted lure.
   function rigPartNow(slot) {
@@ -127254,7 +128193,13 @@ function CF(e) {
       qe != null &&
         qe !== ke &&
         (typeof qe == "string" &&
-        (!!ve(qe) || XA(n(), qe) != null || qe === "cut_strip" || qe === "live_minnow" || qe === "capseed")
+        (!!ve(qe) ||
+          XA(n(), qe) != null ||
+          qe === "cut_strip" ||
+          qe === "live_minnow" ||
+          qe === "capseed" ||
+          qe === "cod_head" ||
+          qe === "fresh_strip")
           ? oe(qe, Ee) + (te === qe && !ve(te) ? 1 : 0)
           : 0) <= 0)
     )
@@ -127835,6 +128780,8 @@ function CF(e) {
     cutBait: F,
     tinRoom,
     intoTin,
+    coolerRoom,
+    intoCooler,
     sayOrders: Et,
     canChangeHook: de,
     changeHook: Be,
@@ -127843,6 +128790,7 @@ function CF(e) {
     fitDepth,
     leadFishes,
     driftFishes,
+    glowFishes,
     rigLeader,
     rigHook,
     fitPart,
@@ -147646,9 +148594,30 @@ var tD = {
         ),
       ),
     ),
-  I0e = Object.freeze({ mossmere: tD, sporewood: sightBodiesOf("sporewood") }),
-  O0e = Object.freeze({ mossmere: nD, sporewood: new Set(Sr(sightOf("sporewood").exclude)) }),
-  N0e = { sporewood: new Set(Sr(sightOf("sporewood").nightOnly)) },
+  I0e = Object.freeze({
+    mossmere: tD,
+    sporewood: sightBodiesOf("sporewood"),
+    glasswater: sightBodiesOf("glasswater"),
+  }),
+  O0e = Object.freeze({
+    mossmere: nD,
+    sporewood: new Set(Sr(sightOf("sporewood").exclude)),
+    glasswater: new Set(Sr(sightOf("glasswater").exclude)),
+  }),
+  N0e = {
+    sporewood: new Set(Sr(sightOf("sporewood").nightOnly)),
+    glasswater: new Set(Sr(sightOf("glasswater").nightOnly)),
+  },
+  // A water whose sight table is its own (`own`: Glasswater's clear water) shows its sighted fish in its own areas and
+  // to its own depth (`clear`), in place of the shared areas (H0e) and Ss.depth.
+  ownSight = Object.fromEntries(
+    ["glasswater"]
+      .filter((water) => sightOf(water).own === !0)
+      .map((water) => [
+        water,
+        { areas: new Set(Sr(sightOf(water).areas)), depth: ka(sightOf(water).clear, 1) },
+      ]),
+  ),
   H0e = new Set([
     "margin",
     "pads",
@@ -147675,11 +148644,14 @@ function oD(e, t = Ss.lamp.r) {
 }
 function $8(e = {}, t = Ss) {
   if (!e || e.mist || e.quiet) return 0;
-  let n = e.light || "day";
+  let n = e.light || "day",
+    own = typeof e.water == "string" ? ownSight[e.water] : null;
   if (e.area === "buoy_lights") return n === "night" ? e0(ta(e.lamp, 0), 0, 1) : 0;
-  if (!H0e.has(e.area)) return 0;
+  if (!(own ? own.areas : H0e).has(e.area)) return 0;
   let o = ta(e.depth, 1);
-  return !(o < ta(t.depth, 0.45)) || o < 0.02 || (e.area === "reeds" && o < ta(t.reedOuter, 0.18))
+  return !(o < (own ? own.depth : ta(t.depth, 0.45))) ||
+    o < 0.02 ||
+    (e.area === "reeds" && o < ta(t.reedOuter, 0.18))
     ? 0
     : n === "day"
       ? 1
@@ -148577,8 +149549,9 @@ function Y0e(e) {
         (b.lureId = i.castVisualLure),
         (b.retrieving = !!i.retrieve || (r === "bite" && i.spinContact)),
         (b.lead = !!i.castLead),
-        // The Drift Float shows its own quill and sail.
+        // The Drift Float shows its own quill and sail, the Glowbead Float its lit bead.
         (b.drift = !!i.castDrift),
+        (b.glow = !!i.castGlow),
         // A Live Minnow under the Cork Float swims, so the float wanders a little.
         (b.live = !i.castLead && i.castBait === "live_minnow"),
         (b.depth = Bt(i.depth, 0)),
@@ -149713,6 +150686,9 @@ function Y0e(e) {
     s.onLead = i.castLead;
     // Whether it fishes on the Drift Float (Sporewood), fixed the same way: cast into the spore drift, it rides it.
     i.castDrift = xe() && !k() && !i.castLead && p(() => N()?.driftFishes?.()) === !0;
+    // Whether it fishes under Glasswater's Glowbead Float (its lit bead: bites come sooner after dark), fixed the same
+    // way.
+    i.castGlow = xe() && !k() && !i.castLead && !i.castDrift && p(() => N()?.glowFishes?.()) === !0;
     i.driftRide = null;
     // The leader and hook this cast fishes, fixed at the release like the lead (null for the defaults).
     i.castLeader = castLeaderNow();
@@ -150297,8 +151273,27 @@ function Y0e(e) {
             let at = i.rollAt || c.bob || i.cast;
             return seedfallGuestsAt(t(), h(), at?.x, at?.z);
           }),
+          // Glasswater's raft shadow, by day near the raft (raftShadowSpook).
+          spook: p(() => raftShadowSpook()),
         })
       : null;
+  }
+  // The raft's own shadow (bs[water].raftShadow: Glasswater's, by day): the line-shy fish it spooks on a cast whose
+  // float lies within its reach of the raft, each with how much less often it bites; else null. A debug roll at the
+  // raft (fishPoolRoll) counts it only when it says how far out the float lies (its `shadow`).
+  function raftShadowSpook() {
+    let rule = bs[Yt()]?.raftShadow;
+    if (!rule || !Sr(rule.phases).includes(j())) return null;
+    let raft = P(),
+      d = i.rollAt
+        ? Number.isFinite(i.rollShadow)
+          ? i.rollShadow
+          : null
+        : c.bob && raft
+          ? Math.hypot(c.bob.x - raft.x, c.bob.z - raft.z)
+          : null;
+    if (d == null || d > Bt(rule.within, 0)) return null;
+    return Object.fromEntries(Sr(rule.fish).map((id) => [id, Bt(rule.mult, 1)]));
   }
   function qe() {
     try {
@@ -150588,6 +151583,7 @@ function Y0e(e) {
       yn = le();
     (i.legendCast = !1), (i.taperRule = !1), (i.comeback = null);
     i.biteDrift = castDepthNow() === "drift";
+    i.biteGlow = !!i.castGlow && glowbeadWaitMult(Yt(), j()) < 1;
     let bn = We(),
       herRule = herRuleFor(bn),
       legendChance = herRule ? 0 : legendCastChance(bn, At, i.castLead);
@@ -150729,6 +151725,8 @@ function Y0e(e) {
         Fn *= Bt(Ei?.waitMult, 1) > 0 ? Bt(Ei?.waitMult, 1) : 1;
       }
     }
+    // Under the Glowbead Float after dark (wo.glowbead), a bite comes sooner: fish come to its light.
+    i.castGlow && !i.legendCast && (Fn *= glowbeadWaitMult(Yt(), j()));
     (Fn = Dn(Fn, Bt(R.waitMin, 2), Bt(R.waitMax, 25))), i.legendCast && (Fn *= Bt(I.legend?.waitMult, 0.7));
     let ro = pe() ? sb : MM;
     qn?.waitMult && !i.legendCast && (Fn = Math.max(ro + 0.5, Fn * qn.waitMult)),
@@ -151523,6 +152521,8 @@ function Y0e(e) {
         perRun: tn.perRun ?? !!tn.hold,
         // The fitted leader's Grip for this fish (none for the Plain Knot or a legend).
         leader: i.castLeader ?? null,
+        // and the fitted hook's on bait (Glasswater's Circle Hook on a roller or spitter; none for the Mere Hook).
+        hook: i.castHook ?? null,
       },
       Fn = null;
     try {
@@ -153440,6 +154440,8 @@ function Y0e(e) {
         lead: i.castLead === !0,
         // Taken while the Drift Float rode the spore drift (the bite was rolled there).
         drift: i.biteDrift === !0,
+        // Taken under the Glowbead Float after dark (its night rule was on when the bite was rolled).
+        glow: i.biteGlow === !0,
         hook: i.castHook ?? null,
         leader: i.castLeader ?? null,
       });
@@ -155198,6 +156200,7 @@ function Y0e(e) {
     return $8({
       area: R.area,
       depth: R.depth,
+      water: Yt(),
       light: I,
       raftDist: Math.hypot(R.x - Q.x, R.z - Q.z),
       lanternR: Pe,
@@ -155274,10 +156277,14 @@ function Y0e(e) {
         if (!Ji || (!R.force && yD(I.quiet, va, xo, i.clock))) return null;
         let Qi = ye(va, xo),
           hr = Math.hypot(va - Ke.x, xo - Ke.z);
+        // (Glasswater by day: its fish hold in shade, by its cases and piers or under a beam's edge, never in a beam)
+        // (one seen deep below the raft lies in the raft's own shade: `shadeFree`)
+        if (!R.force && !R.shadeFree && !glassSightShade(va, xo, Pe)) return null;
         return (!R.force &&
           !aD({
             area: Ji,
             depth: Qi,
+            water: Yt(),
             light: Pe,
             raftDist: hr,
             lanternR: At,
@@ -155423,6 +156430,7 @@ function Y0e(e) {
           (Ni.speed = Ni.vT = R.mode === "cruise" ? Bt(R.speed, 0.35) : 0),
           (Ni.hT = Ks)),
         R.life && (Ni.life = R.life),
+        Number.isFinite(R.keepOff) && (Ni.keepOff = R.keepOff),
         i.prerolls.set(Ni.id, Oi),
         I.sights.push(Ni),
         g("sign:spawn", { id: Ni.id, kind: "sight", form: Ni.outline, x: Ni.x, z: Ni.z }),
@@ -155632,6 +156640,38 @@ function Y0e(e) {
       I.next <= 0 &&
         ((I.next = Cw(Ss.every[0], Ss.every[1])),
         !Dt && I.sights.length < uD(Uj()) && !e.cinematic && (lR() || (I.next = Cw(2, 5))));
+    // In clear water (a sight table's `under`: Glasswater's), now and then a fish is seen deep below the raft itself.
+    let under = sightOf(Yt()).under;
+    if (under && !Dt && !e.cinematic) {
+      Number.isFinite(I.underNext) || (I.underNext = Cw(under.every[0], under.every[1]));
+      if ((I.underNext -= R) <= 0) {
+        I.underNext = Cw(under.every[0], under.every[1]);
+        let a = Si() * Math.PI * 2,
+          d = under.r[0] + Si() * (under.r[1] - under.r[0]),
+          at = { x: Pe.x + Math.cos(a) * d, z: Pe.z + Math.sin(a) * d };
+        ye(at.x, at.z) >= ka(under.deep, 0.5) &&
+          I.sights.length < uD(Uj()) + 1 &&
+          lR({
+            at,
+            mode: "cruise",
+            speed: 0.25,
+            keepOff: ka(sightOf(Yt()).underKeepOff, 1),
+            shadeFree: !0,
+          }) &&
+          g("sign:under", { x: at.x, z: at.z });
+      }
+    }
+  }
+  // Glasswater by day (its sight table's `shade`): whether a sighted fish may show at (x, z). Never in a window's beam
+  // of light; in the shade of a case or a pier, or under a beam's edge, always (the library's shadeAt); elsewhere only
+  // now and then (`open`, a share of the tries), so by day they hold in shade. True at any other hour, and with no
+  // library drawn.
+  function glassSightShade(x, z, light) {
+    let rule = sightOf(Yt()).shade;
+    if (!rule || !Sr(rule.phases).includes(light)) return !0;
+    let lib = p(() => e.world?.library?.()),
+      at = lib?.shadeAt ? p(() => lib.shadeAt(x, z)) : null;
+    return !at || (!at.beam && (at.shade === !0 || at.edge === !0 || Si() < Bt(rule.open, 0)));
   }
   function cR() {
     let R = Pc();
@@ -156833,6 +157873,9 @@ function Y0e(e) {
           fishing: () => ({
             state: r,
             species: i.species?.id || null,
+            // under Glasswater's Glowbead Float (fixed at the release), and whether its night rule held for the bite
+            glow: !!i.castGlow,
+            biteGlow: !!i.biteGlow,
             bob: { x: Math.round(c.bob.x * 100) / 100, z: Math.round(c.bob.z * 100) / 100 },
             thiefAt: i.thiefAt ? { ...i.thiefAt } : null,
             // The Old Rival this cast brings (its id), and the one on the hook, or null.
@@ -156986,9 +158029,11 @@ function Y0e(e) {
           // With preroll { speciesId, base }: the odds as a cast on a sign or a sighted fish of that kind would roll.
           fishPoolRoll: (
             I = 1e3,
-            { place: Q = null, bait: Pe = null, rb: Ke = 0, preroll: pr = null } = {},
+            { place: Q = null, bait: Pe = null, rb: Ke = 0, preroll: pr = null, shadow: sh = null } = {},
           ) => {
             if (!xe()) return null;
+            // (`shadow`: how far from the raft the float lies, for Glasswater's raft shadow; none by default)
+            i.rollShadow = Number.isFinite(sh) ? sh : null;
             let At = i.cast,
               Dt = i.forcePlace,
               tn = i.taperRule,
@@ -157036,7 +158081,8 @@ function Y0e(e) {
                 (i.forcePlace = Dt),
                 (i.taperRule = tn),
                 (i.castLead = castLead),
-                (i.castLeader = castLeader);
+                (i.castLeader = castLeader),
+                (i.rollShadow = null);
               Object.assign(i, keepDrift);
             }
           },
@@ -178073,7 +179119,15 @@ function Tfe(e, t, n = "mossmere") {
   let o = c4(t) ? t : {},
     a = c4(o.bait?.[n]) ? o.bait[n] : {},
     s = o.fitted?.bait ?? null;
-  return [e?.LOOP?.legendBait?.[n]?.id, ...Sb(e?.LOOP?.tins?.[n]), "cut_strip", "live_minnow", "capseed"]
+  return [
+    e?.LOOP?.legendBait?.[n]?.id,
+    ...Sb(e?.LOOP?.tins?.[n]),
+    "cut_strip",
+    "live_minnow",
+    "capseed",
+    "cod_head",
+    "fresh_strip",
+  ]
     .filter((l) => typeof l == "string")
     .filter((l, i, c) => c.indexOf(l) === i && (Math.max(0, Math.floor(Tb(a[l]))) > 0 || l === s))
     .map((l) => ({ id: l, count: Math.max(0, Math.floor(Tb(a[l]))), glyph: su[l] || "worm" }));
@@ -178431,6 +179485,27 @@ function QU({
       }
     } catch (c) {
       l("gear.tin", c);
+    }
+    // "Cut for bait": in Glasswater with the Bait Cooler, on any fish but a giant or a legend, while the cooler has
+    // room (wo.cooler). It shows the room left, and keeps the fish as cut bait instead of selling it.
+    try {
+      let room = typeof i.coolerRoom == "function" ? i.coolerRoom(t) : null;
+      if (room != null && a?.parentNode && typeof makeButton == "function") {
+        let label = String(e.data?.TEXT_LOOP?.baitCooler?.button || "Cut for bait ({n} left)").replace(
+            "{n}",
+            room,
+          ),
+          coolBtn = makeButton(label, {
+            action: "cooler",
+            cls: "gw-cc-act gw-cc-cooler",
+            onClick: () => {
+              s.locked || (i.intoCooler(t)?.ok === !0 && ((s.locked = !0), r()));
+            },
+          });
+        a.after(coolBtn);
+      }
+    } catch (c) {
+      l("gear.cooler", c);
     }
     try {
       o &&
@@ -181190,6 +182265,8 @@ function cV(e, { run: t = null, metaLoop: n = null, line: o = null } = {}) {
       "cut_strip",
       "live_minnow",
       "capseed",
+      "cod_head",
+      "fresh_strip",
     ].filter((p, w, y) => typeof p == "string" && y.indexOf(p) === w);
   c && !f.includes(c) && f.push(c);
   let u = f
@@ -181346,6 +182423,8 @@ function khe(e, { metaLoop: t = null, run: n = null, line: o = null, canChange: 
     "cut_strip",
     "live_minnow",
     "capseed",
+    "cod_head",
+    "fresh_strip",
   ].filter((z, Z, D) => typeof z == "string" && D.indexOf(z) === Z);
   M && !S.includes(M) && S.push(M);
   let P = S.filter((z) => am(L[z]) > 0 || z === M).map((z) => ({
@@ -181355,8 +182434,11 @@ function khe(e, { metaLoop: t = null, run: n = null, line: o = null, canChange: 
       name: f4(e, z),
       count: am(L[z]),
       on: z === M,
-      // The Live Minnow and the Capseed are drawn in the plain line style (dV), like the bare hook.
-      ...(z === "live_minnow" || z === "capseed" ? { plain: z } : { art: hV(e, "bait", z) }),
+      // The Live Minnow, the Capseed and Glasswater's cut bait are drawn in the plain line style (dV), like the bare
+      // hook.
+      ...(z === "live_minnow" || z === "capseed" || z === "cod_head" || z === "fresh_strip"
+        ? { plain: z }
+        : { art: hV(e, "bait", z) }),
       log: z === M ? [w(m.item?.[z])].filter(Boolean) : [],
     })),
     B = M == null && x == null;
@@ -181388,9 +182470,9 @@ function khe(e, { metaLoop: t = null, run: n = null, line: o = null, canChange: 
     depthParts = Ed(s.parts).filter(
       (z) => e?.LOOP?.rig?.parts?.[z]?.slot === "depth" && depthPartWorks(z, c),
     );
-  if ((bs[c]?.depth || bs[c]?.drift) && depthParts.length > 1) {
+  if ((bs[c]?.depth || bs[c]?.drift || wo.glowbead?.[c]) && depthParts.length > 1) {
     let fittedDepth =
-        (s.fitted?.depth === "lead" || s.fitted?.depth === "drift") &&
+        (s.fitted?.depth === "lead" || s.fitted?.depth === "drift" || s.fitted?.depth === "glow") &&
         depthPartOwned(s.fitted.depth, depthParts)
           ? s.fitted.depth
           : "float",
@@ -181561,9 +182643,9 @@ function rigPicture(e, opts = {}, shelf = []) {
   // The Depth part, the Leader and the Hook: as the rows offer them (a second option owned, in a water that has
   // the part), each option with its own lines. The Depth and the Hook are not offered under a lure. The cork is
   // drawn either way.
-  let depthWater = !!bs[water]?.depth || !!bs[water]?.drift,
+  let depthWater = !!bs[water]?.depth || !!bs[water]?.drift || !!wo.glowbead?.[water],
     depthFit =
-      (s.fitted?.depth === "lead" || s.fitted?.depth === "drift") &&
+      (s.fitted?.depth === "lead" || s.fitted?.depth === "drift" || s.fitted?.depth === "glow") &&
       depthPartOwned(
         s.fitted.depth,
         Ed(s.parts).filter((z) => depthPartWorks(z, water)),
@@ -181726,7 +182808,9 @@ function rigSliceSvg(draw = {}) {
   let line = (d) => out.push(`<path class="gw-rig-line" d="${d}"/>`),
     lead = draw.depth === "lead",
     quill = draw.depth === "drift",
-    float = draw.depth === "float" || quill;
+    // Glasswater's Glowbead Float: a slim teal float with a brass band and a small lit bead on its tip.
+    glowbead = draw.depth === "glow",
+    float = draw.depth === "float" || quill || glowbead;
   // The end tackle: where the leader, hook and bait sit, upright under the cork or a lure, lying on the bed past
   // the lead.
   let end;
@@ -181743,6 +182827,20 @@ function rigSliceSvg(draw = {}) {
     anchors.line = [x, 60];
     anchors.depth = [x - 18, surface - 12];
     end = { x, y: 252, from: surface + 22, upright: !0 };
+  } else if (glowbead) {
+    let x = tip[0];
+    line(`M${x} ${tip[1]} V${surface - 20}`);
+    out.push(
+      `<circle class="gw-rig-glowhalo" cx="${x}" cy="${surface - 17}" r="8.5"/>`,
+      `<circle class="gw-rig-glowbead" cx="${x}" cy="${surface - 17}" r="3.6"/>`,
+      `<path class="gw-rig-ink" d="M${x} ${surface - 13} V${surface - 8}" stroke-width="1.6"/>`,
+      `<ellipse class="gw-rig-glowbody" cx="${x}" cy="${surface + 2}" rx="6" ry="10"/>`,
+      `<path class="gw-rig-glowband" d="M${x - 6} ${surface - 1} H${x + 6}"/>`,
+      `<path class="gw-rig-ink" d="M${x} ${surface + 12} V${surface + 17}" stroke-width="1.6"/>`,
+    );
+    anchors.line = [x, 60];
+    anchors.depth = [x - 8, surface + 2];
+    end = { x, y: 252, from: surface + 17, upright: !0 };
   } else if (float) {
     let x = tip[0];
     line(`M${x} ${tip[1]} V100`);
@@ -181803,17 +182901,23 @@ function rigSliceSvg(draw = {}) {
       turn = draw.hook === "turnback_hook",
       // Sporewood's Burl Hook: a short, thick, dark J with a knot of burl on its shank.
       burl = draw.hook === "burl_hook",
+      // Glasswater's Circle Hook: round, its point turned in square to the shank.
+      circle = draw.hook === "circle_hook",
       hookD = end.upright
         ? turn
           ? `M${x} ${y} V${y + 14} C${x} ${y + 28} ${x - 18} ${y + 30} ${x - 18} ${y + 18} C${x - 18} ${y + 10} ${x - 10} ${y + 9} ${x - 7} ${y + 14}`
-          : burl
-            ? `M${x} ${y} V${y + 16} C${x} ${y + 27} ${x - 15} ${y + 27} ${x - 15} ${y + 17} L${x - 11} ${y + 12}`
-            : `M${x} ${y} V${y + 18} C${x} ${y + 28} ${x - 14} ${y + 28} ${x - 14} ${y + 18} L${x - 11} ${y + 13}`
+          : circle
+            ? `M${x} ${y} V${y + 10} C${x} ${y + 30} ${x - 20} ${y + 30} ${x - 19} ${y + 16} C${x - 18} ${y + 8} ${x - 9} ${y + 8} ${x - 6} ${y + 13} L${x - 2} ${y + 13}`
+            : burl
+              ? `M${x} ${y} V${y + 16} C${x} ${y + 27} ${x - 15} ${y + 27} ${x - 15} ${y + 17} L${x - 11} ${y + 12}`
+              : `M${x} ${y} V${y + 18} C${x} ${y + 28} ${x - 14} ${y + 28} ${x - 14} ${y + 18} L${x - 11} ${y + 13}`
         : turn
           ? `M${x} ${y} H${x - 14} C${x - 26} ${y} ${x - 28} ${y - 12} ${x - 18} ${y - 13} C${x - 13} ${y - 13} ${x - 12} ${y - 8} ${x - 15} ${y - 6}`
-          : burl
-            ? `M${x} ${y} H${x - 16} C${x - 25} ${y} ${x - 25} ${y - 11} ${x - 17} ${y - 11} L${x - 13} ${y - 7}`
-            : `M${x} ${y} H${x - 18} C${x - 26} ${y} ${x - 26} ${y - 10} ${x - 18} ${y - 10} L${x - 14} ${y - 7}`;
+          : circle
+            ? `M${x} ${y} H${x - 12} C${x - 28} ${y} ${x - 28} ${y - 16} ${x - 16} ${y - 15} C${x - 10} ${y - 14} ${x - 10} ${y - 8} ${x - 13} ${y - 6} L${x - 13} ${y - 2}`
+            : burl
+              ? `M${x} ${y} H${x - 16} C${x - 25} ${y} ${x - 25} ${y - 11} ${x - 17} ${y - 11} L${x - 13} ${y - 7}`
+              : `M${x} ${y} H${x - 18} C${x - 26} ${y} ${x - 26} ${y - 10} ${x - 18} ${y - 10} L${x - 14} ${y - 7}`;
     out.push(
       burl
         ? `<path class="gw-rig-burl-edge" d="${hookD}"/><path class="gw-rig-burl" d="${hookD}"/><ellipse class="gw-rig-burl-knot" cx="${end.upright ? x : x - 6}" cy="${end.upright ? y + 6 : y}" rx="${end.upright ? 3.4 : 4.2}" ry="${end.upright ? 4.2 : 3.4}"/>`
@@ -181855,6 +182959,20 @@ function rigLeaderPath(id, d, x, y, lying, len) {
     for (let s = 5; s <= len - 5; s += 3.5) twist.push(`M${at(s - 1.5, -1.8)} L${at(s + 1.5, 1.8)}`);
     return `<path class="gw-rig-trace" d="M${at(0, 0)} L${at(len, 0)}"/><path class="gw-rig-twist" d="${twist.join(" ")}"/>${crimp(2.5)}${crimp(len - 2.5)}`;
   }
+  // Glasswater's: the Ghostline, a clear leader you can hardly see, a faint pale line with a glint or two; and the
+  // Sharkskin Trace, a short grey-teal length wrapped in rough shagreen, dotted along its length.
+  if (id === "ghostline") {
+    let at = (s, o) => (lying ? `${Zt(x - s)} ${Zt(y + o)}` : `${Zt(x + o)} ${Zt(y + s)}`),
+      glint = (s) =>
+        `<path class="gw-rig-ghostglint" d="M${at(s - 1.5, -1.5)} L${at(s + 1.5, 1.5)} M${at(s + 1.5, -1.5)} L${at(s - 1.5, 1.5)}"/>`;
+    return `<path class="gw-rig-ghost" d="${d}"/>${glint(len * 0.35)}${glint(len * 0.72)}`;
+  }
+  if (id === "sharkskin_trace") {
+    let at = (s, o) => (lying ? `${Zt(x - s)} ${Zt(y + o)}` : `${Zt(x + o)} ${Zt(y + s)}`),
+      dots = [];
+    for (let s = 4; s <= len - 4; s += 3) dots.push(`M${at(s, s % 2 ? -1.2 : 1.2)} l0.01 0`);
+    return `<path class="gw-rig-shark" d="M${at(1, 0)} L${at(len - 1, 0)}"/><path class="gw-rig-sharkdots" d="${dots.join(" ")}"/>`;
+  }
   if (id === "mossthread_snood") {
     let at = (s, o) => (lying ? `${Zt(x - s)} ${Zt(y + o)}` : `${Zt(x + o)} ${Zt(y + s)}`),
       wave = [`M${at(4, 0)}`];
@@ -181874,6 +182992,12 @@ function rigLeaderPath(id, d, x, y, lying, len) {
 // The bait on the hook at (x, y): a seed pod, a minnow, a strip of meat, a ball of moss, a bunch of worms, or a worm.
 function rigBaitSvg(id, x, y) {
   let worm = (dx, dy) => `<path class="gw-rig-worm" d="M${x - 10 + dx} ${y + dy} c3 -5 6 5 9 0 s6 5 9 0"/>`;
+  // Glasswater's cut bait from the Bait Cooler: a cod's head, cut flat behind its gills, with its eye and its chin
+  // barbel; and a fresh strip of fish, its silver skin on one side.
+  if (id === "cod_head")
+    return `<path class="gw-rig-codhead" d="M${x - 10} ${y + 1} C${x - 8} ${y - 6} ${x - 1} ${y - 9} ${x + 8} ${y - 8} V${y + 9} C${x - 1} ${y + 9} ${x - 8} ${y + 7} ${x - 10} ${y + 1}Z"/><path class="gw-rig-codcut" d="M${x + 8} ${y - 8} V${y + 9}"/><circle class="gw-rig-knob" cx="${x - 4}" cy="${y - 2}" r="1.4"/><path class="gw-rig-ink" d="M${x - 9} ${y + 2} H${x - 4} M${x - 6} ${y + 5} V${y + 8}" stroke-width="1"/>`;
+  if (id === "fresh_strip")
+    return `<path class="gw-rig-strip" d="M${x - 10} ${y - 2} C${x - 4} ${y - 6} ${x + 4} ${y - 6} ${x + 10} ${y - 4} L${x + 9} ${y + 2} C${x + 3} ${y} ${x - 4} ${y + 1} ${x - 9} ${y + 4}Z"/><path class="gw-rig-ink" d="M${x - 6} ${y - 2} C${x - 2} ${y - 4} ${x + 3} ${y - 4} ${x + 7} ${y - 3}" stroke-width=".8"/>`;
   if (id === "capseed")
     return `<path class="gw-rig-cork" d="M${x} ${y - 7} C${x + 5} ${y - 7} ${x + 7} ${y - 2} ${x + 7} ${y + 2} C${x + 7} ${y + 6} ${x + 4} ${y + 9} ${x} ${y + 9} C${x - 4} ${y + 9} ${x - 7} ${y + 6} ${x - 7} ${y + 2} C${x - 7} ${y - 2} ${x - 5} ${y - 7} ${x} ${y - 7}Z"/><path class="gw-rig-ink" d="M${x - 6} ${y - 2} C${x - 2} ${y - 5} ${x + 2} ${y - 5} ${x + 6} ${y - 2}" stroke-width="1"/>`;
   return id === "live_minnow"
@@ -181982,6 +183106,24 @@ var The = `<svg class="gw-tk-tin-svg" viewBox="0 0 108 56" aria-hidden="true" fo
       '<svg class="cat-eng gw-tk-plain" viewBox="0 0 200 150" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M72 62C58 82 60 126 100 128C140 126 142 82 128 62Z" stroke-width="5"/><path d="M70 58H130" stroke-width="4"/><path d="M86 56C80 38 98 36 94 52M114 56C120 38 102 36 106 52" stroke-width="3"/><path d="M100 80C110 80 115 90 115 98C115 108 108 114 100 114C92 114 85 108 85 98C85 90 90 80 100 80Z" stroke-width="3.2"/><path d="M88 92C96 86 104 86 112 92" stroke-width="2.4" stroke-opacity=".6"/><path d="M60 138H140" stroke-width="1.6" stroke-opacity=".45"/></g></svg>',
     capseed:
       '<svg class="cat-eng gw-tk-plain" viewBox="0 0 200 150" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 34C122 34 132 58 132 80C132 106 116 122 100 122C84 122 68 106 68 80C68 58 78 34 100 34Z" stroke-width="5"/><path d="M72 62C88 50 112 50 128 62" stroke-width="3.6"/><path d="M100 34V24C100 18 106 16 110 20" stroke-width="3"/><path d="M92 76C96 90 96 102 90 112" stroke-width="2.4" stroke-opacity=".6"/><path d="M60 138H140" stroke-width="1.6" stroke-opacity=".45"/></g></svg>',
+    // Glasswater's tackle (its step 3), in the same style: the Glowbead Float (a float with a small lit bead), the
+    // Bait Cooler (a lidded box, a frost star and a fish in it), its cut bait (a cod's head cut behind its gills, a
+    // fresh strip on the hook), the Ghostline (a faint clear leader), the Sharkskin Trace (a leader wrapped in rough
+    // dotted shagreen) and the Circle Hook (its point turned in to the shank).
+    glowbead_float:
+      '<svg class="cat-eng gw-tk-plain" viewBox="0 0 200 150" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 4V22" stroke-width="2.4"/><circle cx="100" cy="30" r="7" stroke-width="3.2"/><path d="M100 14V16M86 22L88 24M114 22L112 24M84 32H87M116 32H113" stroke-width="2" stroke-opacity=".6"/><path d="M100 37V44" stroke-width="2.4"/><path d="M100 44C110 44 116 58 116 74C116 94 108 106 100 106C92 106 84 94 84 74C84 58 90 44 100 44Z" stroke-width="5"/><path d="M85 66H115" stroke-width="3" stroke-opacity=".6"/><path d="M100 106V118C100 126 94 128 89 124" stroke-width="3.2"/><path d="M60 138H140" stroke-width="1.6" stroke-opacity=".45"/></g></svg>',
+    bait_cooler:
+      '<svg class="cat-eng gw-tk-plain" viewBox="0 0 200 150" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M82 42C82 28 118 28 118 42" stroke-width="3.2"/><path d="M46 42H154V58H46Z" stroke-width="4"/><path d="M52 58H148V118C148 124 144 128 138 128H62C56 128 52 124 52 118Z" stroke-width="5"/><path d="M72 80V96M64 88H80M66 82L78 94M78 82L66 94" stroke-width="2" stroke-opacity=".6"/><path d="M98 94C108 84 124 84 132 92L144 84V106L132 98C124 106 108 106 98 94Z" stroke-width="3.2"/><circle cx="106" cy="92" r="1.8" stroke-width="2"/><path d="M60 138H140" stroke-width="1.6" stroke-opacity=".45"/></g></svg>',
+    cod_head:
+      '<svg class="cat-eng gw-tk-plain" viewBox="0 0 200 150" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M48 80C54 54 90 42 128 48V112C90 118 54 104 48 80Z" stroke-width="5"/><path d="M128 48V112" stroke-width="3.6"/><circle cx="74" cy="70" r="5" stroke-width="3"/><path d="M50 84C58 88 68 88 78 84" stroke-width="3"/><path d="M64 96C66 100 66 106 63 110" stroke-width="2.4"/><path d="M104 56C110 72 110 92 104 106" stroke-width="2.4" stroke-opacity=".6"/><path d="M60 138H140" stroke-width="1.6" stroke-opacity=".45"/></g></svg>',
+    fresh_strip:
+      '<svg class="cat-eng gw-tk-plain" viewBox="0 0 200 150" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M48 96C68 70 104 62 152 64L154 78C112 78 82 88 58 108Z" stroke-width="4.6"/><path d="M68 88C78 81 90 77 102 75M92 84C104 80 118 78 132 77" stroke-width="2" stroke-opacity=".6"/><path d="M100 4V40C100 52 108 56 116 52L122 46" stroke-width="3.2"/><path d="M60 138H140" stroke-width="1.6" stroke-opacity=".45"/></g></svg>',
+    ghostline:
+      '<svg class="cat-eng gw-tk-plain" viewBox="0 0 200 150" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 4V26" stroke-width="2.4"/><circle cx="100" cy="31" r="5" stroke-width="3"/><path d="M100 36V102" stroke-width="1.6" stroke-dasharray="7 5" stroke-opacity=".7"/><path d="M95 54L105 60M105 54L95 60M95 82L105 88M105 82L95 88" stroke-width="1.4" stroke-opacity=".5"/><path d="M100 102V110C100 122 92 127 84 122L80 115" stroke-width="3.6"/><path d="M60 138H140" stroke-width="1.6" stroke-opacity=".45"/></g></svg>',
+    sharkskin_trace:
+      '<svg class="cat-eng gw-tk-plain" viewBox="0 0 200 150" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 4V26" stroke-width="2.4"/><circle cx="100" cy="31" r="5" stroke-width="3"/><path d="M93 38H107V98H93Z" stroke-width="3.4"/><path d="M97 46V46.1M103 52V52.1M97 58V58.1M103 64V64.1M97 70V70.1M103 76V76.1M97 82V82.1M103 88V88.1" stroke-width="3.4"/><path d="M100 98V110C100 122 92 127 84 122L80 115" stroke-width="3.6"/><path d="M60 138H140" stroke-width="1.6" stroke-opacity=".45"/></g></svg>',
+    circle_hook:
+      '<svg class="cat-eng gw-tk-plain" viewBox="0 0 200 150" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="112" cy="12" r="6" stroke-width="3.4"/><path d="M112 18V60C112 100 96 120 76 118C56 116 48 98 52 82C56 68 72 62 86 68L96 72" stroke-width="5"/><path d="M96 72L102 64" stroke-width="3.4"/><path d="M60 138H140" stroke-width="1.6" stroke-opacity=".45"/></g></svg>',
     bare: '<svg class="cat-eng gw-tk-plain" viewBox="0 0 200 150" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M112 14V88C112 112 98 124 82 124C66 124 56 112 56 98V90L70 104" stroke-width="5"/><path d="M106 14H118" stroke-width="4"/><circle cx="112" cy="10" r="5" stroke-width="3.4"/><path d="M70 104L62 108" stroke-width="3.4"/><path d="M60 138H140" stroke-width="1.6" stroke-opacity=".45"/></g></svg>',
     none: '<svg class="cat-eng gw-tk-plain" viewBox="0 0 200 150" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 4V44" stroke-width="3"/><path d="M100 44C90 44 85 51 85 60V100C85 110 91 117 100 117C109 117 115 110 115 100V74" stroke-width="5"/><path d="M115 74C109 72 104 76 104 81" stroke-width="3.6" stroke-opacity=".7"/><path d="M60 138H140" stroke-width="1.6" stroke-opacity=".45"/></g></svg>',
   },
@@ -182204,6 +183346,17 @@ var The = `<svg class="gw-tk-tin-svg" viewBox="0 0 108 56" aria-hidden="true" fo
 .gw-rig-wire { stroke: #d8b25a; stroke-width: 2; }
 .gw-rig-gut { stroke: #c08a3c; stroke-width: 5; }
 .gw-rig-trace { stroke: #b98a34; stroke-width: 3.2; }
+.gw-rig-ghost { stroke: rgba(214, 236, 234, .62); stroke-width: 1.3; stroke-dasharray: 5 3; }
+.gw-rig-ghostglint { stroke: rgba(240, 252, 250, .9); stroke-width: .8; }
+.gw-rig-shark { stroke: #5f726f; stroke-width: 5; }
+.gw-rig-sharkdots { stroke: #c4d0ca; stroke-width: 1.6; }
+.gw-rig-glowbody { fill: #2f6f6c; stroke: var(--ink); stroke-width: 1.6; }
+.gw-rig-glowband { stroke: #c9a44a; stroke-width: 2.2; }
+.gw-rig-glowbead { fill: #ffe6b0; stroke: #f2b860; stroke-width: 1; }
+.gw-rig-glowhalo { fill: rgba(255, 206, 128, .32); stroke: none; }
+.gw-rig-codhead { fill: #a4a07a; stroke: var(--ink); stroke-width: 1.2; }
+.gw-rig-codcut { stroke: #c46a5c; stroke-width: 2.2; }
+.gw-rig-strip { fill: #d8cfc4; stroke: var(--ink); stroke-width: 1.1; }
 .gw-rig-twist { stroke: #f0d58a; stroke-width: 1.1; }
 .gw-rig-crimp { fill: #8c6a2c; stroke: var(--ink); stroke-width: .9; }
 .gw-rig-snood { stroke: #6f9e52; stroke-width: 3; }
@@ -189572,17 +190725,19 @@ function WV(e) {
             }
           : gift === "seed_pouch"
             ? { name: f().seedPouch?.name, line: f().seedPouch?.gift, fit: "" }
-            : arrivalText.lines?.[arrivalKey]
-              ? { name: arrivalText.names?.[arrivalKey], line: arrivalText.lines[arrivalKey], fit: "" }
-              : {
-                  name: giftText.names?.[gift],
-                  // Each Depth part's own gift line (the Drift Float's), else the Sounding Lead's.
-                  line: giftText.gifts?.[gift] || giftText.gift,
-                  // It says where to fit it. (An older save's last tally may name the rig its gift went on.)
-                  fit: qt.tally?.giftRig
-                    ? Ab(f().rig?.saved?.onRig || "", { n: qt.tally.giftRig })
-                    : giftText.fit,
-                };
+            : gift === "bait_cooler"
+              ? { name: f().baitCooler?.name, line: f().baitCooler?.gift, fit: "" }
+              : arrivalText.lines?.[arrivalKey]
+                ? { name: arrivalText.names?.[arrivalKey], line: arrivalText.lines[arrivalKey], fit: "" }
+                : {
+                    name: giftText.names?.[gift],
+                    // Each Depth part's own gift line (the Drift Float's), else the Sounding Lead's.
+                    line: giftText.gifts?.[gift] || giftText.gift,
+                    // It says where to fit it. (An older save's last tally may name the rig its gift went on.)
+                    fit: qt.tally?.giftRig
+                      ? Ab(f().rig?.saved?.onRig || "", { n: qt.tally.giftRig })
+                      : giftText.fit,
+                  };
     // The hunt's moment at this tally (the tale, or Murk's word about Hob), shown like the gift. At the tally
     // after she is landed his line about her comes first, before Hob's Lamp; at any other it follows the gift.
     // Its words are its lake's hunt's (the relic's hunt at the landing's tally).
@@ -189611,6 +190766,13 @@ function WV(e) {
       Tt.querySelector(".gw-tally")?.appendChild(nextEl);
     }
     // Capseeds left in the Seed Pouch spoiled at this tally (lastTrip.spoiled): the card says so.
+    // Cut bait left in the Bait Cooler went off at this tally (lastTrip.cutSpoiled), likewise.
+    if (qt.tally?.cutSpoiled > 0 && f().baitCooler?.spoiled) {
+      let cutEl = n("p", `gw-tally-gift-fit gw-tally-spoiled${Le.empty ? " gw-in" : ""}`);
+      (cutEl.dataset.spoiled = "cut"),
+        (cutEl.textContent = f().baitCooler.spoiled),
+        Tt.querySelector(".gw-tally")?.appendChild(cutEl);
+    }
     if (qt.tally?.spoiled > 0 && f().seedPouch?.spoiled) {
       let spoiledEl = n("p", `gw-tally-gift-fit gw-tally-spoiled${Le.empty ? " gw-in" : ""}`);
       (spoiledEl.textContent = f().seedPouch.spoiled), Tt.querySelector(".gw-tally")?.appendChild(spoiledEl);

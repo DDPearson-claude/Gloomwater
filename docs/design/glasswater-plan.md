@@ -123,6 +123,7 @@ varied item by item as Sporewood's are (`economy.prices`), never a flat step.
    designer before it is built. (The hall, its places and light: built, decisions.md, "Glasswater's Drowned Library,
    as built". The Deep Stair is at the south end of the nave.)
 3. The light: the chandeliers, the Dimming, the Glowbead Float, the Bait Cooler, the new rig parts, practice orders, signs.
+   (Built: decisions.md, "Glasswater's light, the Dimming and its tackle".)
 4. The Scrivener's Desk and the Scrivener.
 5. The hunt's data and words, scenes, sketches and the ending.
 6. The look pass, then a words pass, a timed play-through, `glasswater-100.md` and the full test suite.

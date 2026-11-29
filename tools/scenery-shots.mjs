@@ -21,6 +21,8 @@
 // debug path towed to Glasswater (its groundwork): the set-out spot by the hour, each of its places by the hour with
 // every place bought, found and lifted, the two maps and the Monolith of Ledgers under their mist, the Vault Seal and the
 // North Trench.
+// (the light step) Its Dimming at three moments from the nave's north end, `dimming-lit`, `dimming-half` and
+// `dimming-last` (all six lit, three out, her chandelier the last one lit), on the save's night.
 //
 // --rod: the "found" save owns and fits that Mossmere rod (willow_switch, ashwood_rod, whalebone_rod, or the found
 // lamp_pole), and each picture's name gains "-<rod id>". --raft top: the save has every raft part at its top level
@@ -210,6 +212,8 @@ const GLASSWATER_PLACES = {
   conceptAisle: { at: { x: -30.6, z: -16 }, look: { x: -30.6, z: 10 } },
   conceptDesk: { at: { x: 0.3, z: 26.2 }, look: { x: 0, z: 10 } },
   conceptAbove: { at: { x: 0.6, z: 9 }, look: { x: 0, z: 20 } },
+  // the Dimming's view: up the nave from its north end, under the six chandeliers
+  dimming: { at: { x: 0, z: -46 }, look: { x: 0, z: -30 } },
 };
 // the cameras of the four concept pictures (pos, look, fov) and which chandeliers are dimmed for the night one
 const GLASS_CONCEPTS = {
@@ -217,6 +221,8 @@ const GLASS_CONCEPTS = {
   aisle: { pos: [-30.4, 4.8, -27.5], look: [-31, 6.6, 8], fov: 60 },
   desk: { pos: [0.2, 6.2, 37], look: [0, 2.5, 14], fov: 64 },
   above: { pos: [0.3, 15.5, -3.5], look: [0, -2.5, 13], fov: 56 },
+  // (the light step) the Dimming: from the nave's north end, the six chandeliers in their two rows down the hall
+  dimming: { pos: [0, 4.6, -52], look: [0, 9.5, 10], fov: 62 },
 };
 
 // The views, in the order they are taken. `session` names the save they need; `at` a place above or "setout" (the
@@ -648,6 +654,22 @@ const GLASSWATER_VIEWS = [
   { name: "desk-hidden-dusk", session: "glass", at: "deskOut", hour: "dusk" },
   { name: "desk-find-dusk", session: "glass", at: "deskOut", hour: "dusk", act: "findDesk", hud: true },
   { name: "stair-dusk", session: "glassall", at: "stair", hour: "dusk" },
+  // The Dimming (the light step): the six chandeliers all lit, three of them out, and her chandelier the last one
+  // lit, on the save's night (Glasswater's evening 2), the night's clock pinned (`time`) and the chandeliers settled at
+  // once (`snap`), seen from the nave's north end.
+  ...[
+    ["lit", 15],
+    ["half", 39],
+    ["last", 55],
+  ].map(([k, t]) => ({
+    name: `dimming-${k}`,
+    session: "glass",
+    at: "dimming",
+    hour: "night",
+    time: { phase: "gloomtide", t },
+    intro: GLASS_CONCEPTS.dimming,
+    snap: !0,
+  })),
 ];
 const VIEWS =
   LAKE === "sporewood"
@@ -882,7 +904,8 @@ async function openSession(browser, save) {
 
 // Puts the hour, the raft and any extra step in place, and holds the hour while the scene settles.
 async function stage(s, view, setout) {
-  const hour = HOURS[view.hour];
+  // (a view may pin its own moment: `time`, a phase and its time)
+  const hour = view.time || HOURS[view.hour];
   let place;
   if (view.at === "setout") place = { x: setout.x, z: setout.z, yaw: setout.yaw };
   else if (view.at === "dock") {
@@ -922,6 +945,11 @@ async function stage(s, view, setout) {
   );
   await frames(s, 10);
   await s.closeGuides(1500);
+  // (Glasswater's Dimming views) the chandeliers as they should be at the pinned moment, with no easing
+  if (view.snap) {
+    await s.eval(() => window.__gw.world.library?.()?.snap?.());
+    await frames(s, 3);
+  }
   // Sporewood's hunt pieces (HUNT_ART_VIEWS): shown, played or drawn, with the landmark camera on them (`artCam`, in
   // metres from the raft as the view puts it)
   const artOut = await s.eval(
