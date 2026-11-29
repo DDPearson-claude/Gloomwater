@@ -2,7 +2,7 @@
 
 The monster hunt's code works for any lake that has an entry in `wo.hunts` (its rules) and `Ca.hunts` (its
 words), both keyed by the water's id. A lake with no entry has no hunt: every hunt check there says no.
-Mossmere and Sporewood have whole hunts. The save keeps one hunt record per lake in `loop.hunt[water]`, as it
+Mossmere, Sporewood and Glasswater have whole hunts. The save keeps one hunt record per lake in `loop.hunt[water]`, as it
 always has; an older save gains a fresh record for a lake whose hunt it has not met.
 
 A lake may supply pieces before its whole hunt. An entry with no `legend` is not a hunt (`huntOf` says no, so
@@ -20,27 +20,33 @@ there is no record, tale, character, find, rig or ending there), and only the pi
 - `character`: the one who gives the first clue: `island` (its name in the lake's arena) or `place` (a place whose
   `greenhouse` door he waits by: Burr's), `lampEvening`, `phases` (the hours he talks, when given: Burr's are dusk
   and night, while his lamp is lit), `reach`, `leave`, and `worn` (the part whose loss his last line waits for:
-  "leader" unless named).
+  "leader" unless named). With `place`, `at` (`{ x, z }`) names the spot he waits at, in place of the place's
+  `greenhouse` door (the Scrivener's chair at his desk).
 - `part`: the patch of lake on his map, as `padBlobPts` numbers, or `{ eddy: metres }`: the water that near the
-  evening's eddy. Being in it in her time starts the nudges.
+  evening's eddy (`{ near: metres }`, Glasswater's: the same near her water under the last chandelier). Being in it in her time starts the nudges.
 - `time`: the time clue: `fromEvening`, `at`, `strokes`, `strokeGap`, `herTime`, `tries`, `sound`, `pitch`, `volume`, `late`, `flare`, `roostFlock`, `roostNear`. `phase` "dusk" strikes by the dusk's clock, running on into the night (Sporewood's seedfall); with no `phase` it is the night's. `tries`, `flare` and `roostFlock` may be left out.
 - `find`: her water: `place`, `x`, `z`, `theft`, the boils (`boilSpread`, `boilEvery`, `boilSeen`, `boilClose`,
   `nudgedEvery`, `nudgedSeen`), `corkOffset`. Or, for water that moves (Sporewood's), `eddy: true`: her water is
   the evening's spore drift eddy (`herWaterAt(water, evening)`), found when the raft first comes within `rise`
   metres of it in her time once the character's map is drawn (no theft, no place to own); she takes a cast within
   `take` metres of it; `rafts` (`from`, `pace`, `sink`) sets moss rafts drifting in to it in place of the boils.
+  Or `chandelier: true` (Glasswater's): her water is under the evening's last chandelier to go out
+  (`glassDimmingOf(evening).her`), found and taken by the same `rise` and `take`, and `motes` (`from`, `pace`) sets
+  pale motes drifting up and in to it in place of the boils. `herWaterMoves` is true for both kinds.
 - `scene`: the cutscene after the find: `kind` names its director in `HUNT_SCENES`; the rest is its own timing.
   Or `scenes`, a list of several, each `{ kind, on, after, length }`: `on` "find" plays as her water is found,
   "next" at the first time clue after that night, `after` seconds from its first stroke; `length` is the plain
   title card's when there is no director of that kind. Each is seen once, in `record.scenesSeen[kind]`.
   Mossmere keeps its one `scene` and its `birdCutsceneSeen`.
 - `rig`: `order` (fight order), `right`, `at`, `cause`, `takeNeeds`, and `wire` (the leader she feels and lets go).
-  `depth` ("lead" unless named; Sporewood's "drift") and `bait` (one bait she takes, at the top grade's chance,
-  in place of her water's bait table: Sporewood's Capseed).
+  `depth` ("lead" unless named; Sporewood's "drift", Glasswater's "glow") and `bait` (the bait she takes, at the
+  top grade's chance, in place of her water's bait table: Sporewood's Capseed; or a list, Glasswater's Fresh Strip
+  and Cod's Head).
 - `lineup`: the suspects, in drawing order.
 - `marks`: the bite marks other fish carry (`cuts`, `holes`, `ring`) and `leftBy`. Or `order` (the marks this hunt
   knows), `own` (each line-up fish's own mark, shown on its catch card) and `pod` (`mark`, `near`, `chance`: a
-  cast within `near` metres of her water in her time brings up a cracked pod carrying her mark), and `art`.
+  cast within `near` metres of her water in her time brings up a cracked pod carrying her mark; `prop` names what
+  comes up when it is not a pod: Glasswater's "shard", a frosted shard of bookcase glass), and `art`.
 - `beats`: the tackle arrivals her clues bring: `map`, `theft`, `ring`, or a mark's name (Sporewood's `person`,
   the first cracked pod).
 - `pad`: the notepad: `art` (its drawings in `PAD_ART`), `places` (key, number, page of each sketch), `oldSwirl`.
@@ -110,6 +116,31 @@ height, night, k })`, where `height` is the water's height there plus the path's
   over 0.7 s, is held, and is gone after 3 s). They are put away when the trip ends.
 - **`makeMeadowOnRaft({ low })`**: made once Burr's Seed is the player's, mounted on the raft's deck at
   `HUNT_ART_MOUNT.meadow` with `meadowScale`, updated with `(dt, { night })` each frame with the raft's finds.
+
+## Glasswater's pieces, and the looks still to come
+
+Glasswater's hunt (decisions.md, "Glasswater's hunt, its rules, words and flow") is built through the same rules,
+with its own pieces, each made in the library's style and none of them a creature: the pale mote
+(`makeGlassMote`, its prop kind "mote", set off by `spawnGlassMote`), the frosted shard (`makeFrostShard`, kind
+"shard"), the Twelfth Lamp on the raft (`makeTwelfthLamp`, at `TWELFTH_LAMP_MOUNT`, and `RELIC_ART.twelfth_lamp`),
+its notepad (`PAD_ART.glasswater`: the ledger's open line, the six chandeliers, the light below, the suspects as their
+names and their marks on panes of glass, never a fish) and the marks on glass (`PAD_MARKS` `thorns`, `teeth`,
+`spine`, `scutes`, `frost`). Its two scenes, `HUNT_SCENES.light` and `HUNT_SCENES.pass`, are `glassLightScene`: a
+large pale light and her motes under the raft, with no shape of a fish. `huntArt.show` (`?debug=1`) also shows
+`glassMotes`, `shard` and `twelfthLamp`, and `huntArt.scene("light")` and `("pass")` play the two scenes.
+
+Two looks wait for the designer, and each has one hook where it drops in:
+
+- **The Scrivener.** He has no figure: he speaks in his own speech box from his desk, his green lamp lit and his
+  chair turned out. A figure made by `makeScrivener({ low })` (looked up with `typeof`, as `makeBurr` is) is sat at
+  `glassHall.desk.seat` by the world (as Burr is at his door) the first time his lamp is lit, shown while it is lit
+  and no scene plays, and updated with `(dt, { raft, night })`.
+- **The Lanterneye Sleeper.** `wo.undrawn` lists her: no model is made for her (`models.createFish` gives none), the
+  fight shows only the line and the water (no dark shape, no shadow: `veilFish`), and her flat pictures (the
+  measuring card, the Journal, any thumbnail) are the game's own mark for a fish with no drawing, the "?" the Journal
+  shows for one not yet discovered (`undrawnArt` on a canvas, `undiscoveredArt` on her Journal page). Once her model is in, take her
+  id out of `wo.undrawn` and give her a portrait as any fish has. Her pass then uses the art's director if there is
+  one, `makeSleeperPass(game, { report, cue })`, with the scenes' contract above, in place of the stand-in.
 
 ## Still Mossmere's alone, reached through its entry
 

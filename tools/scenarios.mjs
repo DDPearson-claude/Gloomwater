@@ -3164,6 +3164,185 @@ const lakeAfter = (session) =>
     };
   });
 
+// ---- Glasswater's hunt: the lamp that swims (glasswater-plan.md, the hunt's beats 4 to 14; decisions.md, "Glasswater's
+// hunt, its rules, words and flow") -------------------------------------------------------------------------------------
+// Its words are read from the page's own table (TEXT_LOOP.hunts.glasswater) where a scenario checks many; the tale's lines
+// and the Scrivener's first talk are written out here as well, so a change to them shows.
+const GW_TALE =
+  "The Vault kept a ledger of every lamp it ever lit. The twelfth lamp went out four hundred years ago, but its line was never closed.";
+const GW_TALE_MURK =
+  "On the darkest nights a pale light still moves deep under the hall, they say. The Scrivener keeps that ledger at his desk in the nave, so sail over and ask him.";
+const GW_SCRIVENER_FIRST = [
+  "Good evening. I am the Scrivener, and I keep the Vault's ledger. My eyes are long gone, so I read it by touch.",
+  "Every lamp the kingdom ever lit has a line in here. Each line is closed when its lamp goes out, all but one.",
+  "This is lamp twelve, on the north row. It went out four hundred years ago, but its light still moves below the hall.",
+  "Here, I have copied its line out for you. The light always rises under the chandelier that goes out last.",
+];
+const GW_NEXT_SCRIVENER = "The Scrivener's lamp is lit at his desk from dusk. Sail close to talk to him.";
+// The water by the Scrivener's desk (his chair, at 1.85, 19.95, turned out to the east), within his reach, and far off
+// in the Stacks, clear of every chandelier.
+const NEAR_SCRIVENER = { x: 7.2, z: 21.5 };
+const AWAY_FROM_SCRIVENER = { x: -30.6, z: 0 };
+// Her name and kind, which nothing may show before she is landed.
+const GW_HER_WORDS = /Lanterneye|\bSleeper\b|\bshark\b/i;
+const GW_BOUNTY = 1050;
+const gwWords = (session) => session.eval(() => window.__gw.data.TEXT_LOOP.hunts.glasswater);
+const gwHunt = (session) =>
+  session.eval(() =>
+    JSON.parse(JSON.stringify(window.__gw.progression.loop.state().hunt.glasswater ?? null)),
+  );
+// A Glasswater save (glasswater-crossed) with Murk's two gifts and the Glowbead Float fitted (unless `fit` is false),
+// `lake` evenings played in Glasswater (the next trip is its evening lake + 1), the given parts owned and on the shelf,
+// the line tier, and a hunt record (the game fills in what it leaves out).
+const withGlassHunt =
+  ({ lake = 1, record = null, parts = [], shelved = [], line = null, fit = true } = {}) =>
+  (save) => {
+    withGlassParts(parts, fit ? { depth: "glow" } : {})(save);
+    const loop = save.meta.loop;
+    loop.eveningsAt = { ...loop.eveningsAt, glasswater: lake };
+    loop.evenings = (loop.eveningsAt.mossmere || 0) + (loop.eveningsAt.sporewood || 0) + lake;
+    const arrivals = loop.arrivals && typeof loop.arrivals == "object" ? loop.arrivals : {};
+    loop.arrivals = {
+      ...arrivals,
+      beats: { ...(arrivals.beats || {}) },
+      shelved: [...new Set([...(arrivals.shelved || []), ...shelved])],
+    };
+    line != null && (loop.tackle = { ...loop.tackle, line });
+    if (record) {
+      loop.hunt = loop.hunt && typeof loop.hunt == "object" ? loop.hunt : {};
+      loop.hunt.glasswater = JSON.parse(JSON.stringify(record));
+    }
+  };
+// A record keeps the game's evenings: Glasswater's evening n in glasswater-crossed, whose six evenings before it were
+// Mossmere's and Sporewood's, is the game's evening 6 + n.
+const GWG = (n) => 6 + n;
+// Hunt records at each step: the tale told on Glasswater's evening 2; the ledger line drawn on evening 3; the line-up
+// on evening 4; the light risen on evening 4.
+const GW_TALE_TOLD = { taleAt: GWG(2) };
+const GW_LEDGER = {
+  taleAt: GWG(2),
+  sketches: { map: GWG(3) },
+  mapBy: "hob",
+  hobMet: GWG(3),
+  hobNight: GWG(3),
+  padIntro: true,
+};
+const GW_LINEUP = { ...GW_LEDGER, sketches: { map: GWG(3), lineup: GWG(4) } };
+const GW_RISEN = {
+  ...GW_LINEUP,
+  found: true,
+  foundEvening: GWG(4),
+  foundBy: "rise",
+  murkFound: true,
+  sketches: { map: GWG(3), lineup: GWG(4), taken: GWG(4) },
+  scenesSeen: { light: GWG(4) },
+};
+// Her parts for a take: the Circle Hook and the Sharkskin Trace owned and on the shelf.
+const GW_TAKE_PARTS = {
+  parts: ["circle_hook", "sharkskin_trace"],
+  shelved: ["circle_hook", "sharkskin_trace"],
+};
+// Puts the trip `tau` seconds into the night (the Dimming's first chandelier goes out at 20, the last at 60, her time
+// 60 to 240), on `evening` when given (the run's evening flags cleared), with two frames run.
+const atDimming = (session, tau, { evening = null } = {}) =>
+  session.eval(
+    async ([tau, evening]) => {
+      const g = window.__gw,
+        run = g.state.run;
+      if (evening != null) {
+        run.evening = evening;
+        delete run.midnight;
+      }
+      run.phase !== "gloomtide" && g.debug.setPhase("gloomtide");
+      run.phaseTime = tau;
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      return {
+        midnight: run.midnight ? JSON.parse(JSON.stringify(run.midnight)) : null,
+        open: g.data.herTimeOpen(run),
+        her: g.data.herWaterAt("glasswater", run.evening),
+      };
+    },
+    [tau, evening],
+  );
+// Her water tonight (under the last chandelier), and the raft put `off` metres along the nave from it (south, or north
+// for a chandelier at the south end), with `dx` across.
+const gwHer = (session) =>
+  session.eval(() => window.__gw.data.herWaterAt("glasswater", window.__gw.state.run.evening));
+const raftByHer = (session, off = 0, { dx = 0 } = {}) =>
+  session.eval(
+    ([off, dx]) => {
+      const g = window.__gw,
+        at = g.data.herWaterAt("glasswater", g.state.run.evening),
+        dz = at.z > 10 ? -off : off;
+      g.player.teleport({ x: at.x + dx, z: at.z + dz }, 0);
+      return at;
+    },
+    [off, dx],
+  );
+// Any shape of hers in the scene now: her model, or the hooked fish's dark proxy or shadow, visible.
+const fishShapesShown = (session) =>
+  session.eval(() => {
+    const out = [],
+      walk = (o) => {
+        if (!o.visible) return;
+        if (/^(fish:lanterneye_sleeper|fish-proxy|fish-shadow)$/.test(o.name || "")) out.push(o.name);
+        for (const c of o.children) walk(c);
+      };
+    walk(window.__gw.render.scene);
+    return out;
+  });
+// Records the hunt's events on the water (as listenSpore, into the same window.__sw), and for each pale mote the word
+// the raft's bearing to it should give, worked out again here from the camera at that moment (ahead within 45 degrees
+// of where the camera looks, behind, left or right; "close" within boilClose).
+const listenGlass = (session) =>
+  session.eval(() => {
+    const g = window.__gw;
+    window.__sw = { toasts: [], rafts: [], found: [], scene: [], pods: [], titles: [] };
+    const bearing = (x, z) => {
+      const raft = g.player.position,
+        m = g.render.camera.matrixWorld.elements,
+        fx = raft.x - m[12],
+        fz = raft.z - m[14],
+        dx = x - raft.x,
+        dz = z - raft.z,
+        d = Math.hypot(dx, dz),
+        ahead = dx * fx + dz * fz,
+        right = -dx * fz + dz * fx;
+      return {
+        d,
+        word:
+          d < 5
+            ? "close"
+            : Math.abs(right) <= ahead
+              ? "ahead"
+              : Math.abs(right) <= -ahead
+                ? "behind"
+                : right > 0
+                  ? "right"
+                  : "left",
+      };
+    };
+    g.bus.on("toast", (e) => window.__sw.toasts.push(String(e?.text ?? "")));
+    g.bus.on("hunt:boil", (e) => {
+      const b = bearing(e.x, e.z);
+      window.__sw.rafts.push({ ...JSON.parse(JSON.stringify(e)), expect: b.d <= 25 ? b.word : null });
+    });
+    g.bus.on("hunt:found", (e) => window.__sw.found.push(JSON.parse(JSON.stringify(e))));
+    g.bus.on("hunt:scene", (e) => window.__sw.scene.push(`${e.kind}:${e.phase}${e.plain ? ":plain" : ""}`));
+    g.bus.on("hunt:title", (e) => window.__sw.titles.push(`${e.phase}:${e.name ?? ""}`));
+    g.bus.on("hunt:pod", (e) => window.__sw.pods.push(JSON.parse(JSON.stringify(e))));
+    g.bus.on("hunt:herTimeMark", () => window.__sw.scene.push("mark"));
+  });
+// Fits the rig for her: hook, leader and depth (the Glowbead Float unless named).
+const gwFit = (session, hook, leader, depth = "glow") =>
+  session.eval(
+    ([hook, leader, depth]) => {
+      const f = window.__gw.progression.loop.state().fitted;
+      (f.hook = hook), (f.leader = leader), (f.depth = depth);
+    },
+    [hook, leader, depth],
+  );
+
 const SCENARIOS = [
   {
     name: "gear: on the water with the lead: no float, the line slants in, the Tip Bell on every rod, the depth word, the tip answers, a real press strikes and lands",
@@ -18443,7 +18622,13 @@ const SCENARIOS = [
     async run(session) {
       await session.sail({ water: "glasswater", ...SLOW_SAIL });
       await session.closeGuides(3000);
-      // The same seeded rolls for each cast: the wait under the Glowbead Float against the cork's, by the hour.
+      // The same seeded rolls for each pair of casts, the cork's and then the Glowbead Float's at once, by the hour:
+      // the wait under the float against the cork's. Two other rules can set a wait, and are left out of the
+      // comparison: a short wait is lengthened to fit the nibbles before the bite (about 4 s at most), and a cast that
+      // lands on a sign or a sighted fish waits by that sign's own rule. A sign hit also draws more of the seeded rolls,
+      // so the waits that follow it differ; on a busy machine more signs have come up by the time this runs. So the
+      // sighted fish are cleared before each cast, and only pairs clear of any sign, whose cork wait is long enough
+      // that neither is lengthened, are compared.
       const waits = await session.eval(() => {
         const g = window.__gw,
           d = g.debug,
@@ -18455,32 +18640,37 @@ const SCENARIOS = [
             } catch {}
           },
           p0 = { x: g.player.position.x, z: g.player.position.z },
+          cast = (depth, seed) => {
+            let a = seed;
+            Math.random = () => {
+              a = (a + 0x6d2b79f5) >>> 0;
+              let t = Math.imul(a ^ (a >>> 15), a | 1);
+              t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+              return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+            try {
+              clear();
+              loop.fitDepth(depth);
+              d.sightClear();
+              g.player.teleport(p0, 0);
+              g.state.run.bait.glass_larva = 20;
+              d.castAt(p0.x, p0.z - 9, 0.6);
+              d.forceBite({ natural: true });
+              const f = d.fishing();
+              return { wait: f.wait, glow: f.glow, species: f.species, sign: f.sign?.kind ?? null };
+            } finally {
+              Math.random = real;
+            }
+          },
           out = {};
         try {
           for (const light of ["calm", "dusk", "gloomtide"]) {
             d.setPhase(light);
-            const rows = { float: [], glow: [] };
-            for (const depth of ["float", "glow"]) {
-              loop.fitDepth(depth);
-              for (let k = 0; k < 24; k++) {
-                let a = 7919 * (k + 1);
-                Math.random = () => {
-                  a = (a + 0x6d2b79f5) >>> 0;
-                  let t = Math.imul(a ^ (a >>> 15), a | 1);
-                  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-                  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-                };
-                clear();
-                g.player.teleport(p0, 0);
-                g.state.run.bait.glass_larva = 20;
-                d.castAt(p0.x, p0.z - 9, 0.6);
-                d.forceBite({ natural: true });
-                const f = d.fishing();
-                rows[depth].push({ wait: f.wait, glow: f.glow, species: f.species });
-                Math.random = real;
-              }
+            out[light] = [];
+            for (let k = 0; k < 30; k++) {
+              const seed = 7919 * (k + 1);
+              out[light].push({ float: cast("float", seed), glow: cast("glow", seed) });
             }
-            out[light] = rows;
           }
         } finally {
           Math.random = real;
@@ -18489,30 +18679,27 @@ const SCENARIOS = [
         }
         return out;
       });
-      const ratio = (light) =>
-        waits[light].glow.map((r, k) => +(r.wait / waits[light].float[k].wait).toFixed(3));
-      // (a wait the game clamps, at 2 or 25 s, is left out; a cast that landed on a sign can wait differently)
-      const unclamped = (light) =>
-        ratio(light).filter(
-          (r, k) => waits[light].float[k].wait < 24.9 && waits[light].float[k].wait * 0.8 > 2.05,
+      // (a wait the game clamps at 25 s, or lengthens to fit the nibbles, is left out)
+      const pairs = (light) =>
+        waits[light].filter(
+          (p) => !p.float.sign && !p.glow.sign && p.float.wait < 24.9 && p.float.wait * 0.8 > 5,
         );
-      const night = unclamped("gloomtide");
+      const ratios = (light) => pairs(light).map((p) => +(p.glow.wait / p.float.wait).toFixed(4));
+      const night = ratios("gloomtide");
       check(
-        waits.gloomtide.glow.every((r) => r.glow) &&
-          night.length >= 12 &&
-          night.filter((r) => Math.abs(r - 0.8) < 0.005).length >= night.length * 0.8,
-        `night waits under the Glowbead Float: ${JSON.stringify(ratio("gloomtide"))}`,
+        waits.gloomtide.every((p) => p.glow.glow) &&
+          night.length >= 8 &&
+          night.every((r) => Math.abs(r - 0.8) < 1e-3),
+        `night waits under the Glowbead Float: ${JSON.stringify(waits.gloomtide)}`,
       );
       check(
         ["calm", "dusk"].every(
-          (l) => ratio(l).filter((r) => Math.abs(r - 1) < 1e-6).length >= ratio(l).length * 0.8,
+          (l) => ratios(l).length >= 8 && ratios(l).every((r) => Math.abs(r - 1) < 1e-6),
         ),
-        `waits by day and at dusk: ${JSON.stringify({ calm: ratio("calm"), dusk: ratio("dusk") })}`,
+        `waits by day and at dusk: ${JSON.stringify({ calm: ratios("calm"), dusk: ratios("dusk") })}`,
       );
       check(
-        ["calm", "dusk", "gloomtide"].every(
-          (l) => waits[l].glow.filter((r, k) => r.species === waits[l].float[k].species).length >= 20,
-        ),
+        ["calm", "dusk", "gloomtide"].every((l) => pairs(l).every((p) => p.glow.species === p.float.species)),
         `who bites under the Glowbead Float: ${JSON.stringify(waits.gloomtide)}`,
       );
       // The tables, as the game's own bite and landing rules read them.
@@ -18603,7 +18790,7 @@ const SCENARIOS = [
         ];
       });
       check(odds[1] > odds[0], `the zander's landing chance on the Circle Hook: ${JSON.stringify(odds)}`);
-      return `night waits 0.8 times on ${night.length} casts; the zander lands ${(odds[0] * 100).toFixed(0)}% then ${(odds[1] * 100).toFixed(0)}%`;
+      return `night waits 0.8 times on ${night.length} pairs clear of signs; the zander lands ${(odds[0] * 100).toFixed(0)}% then ${(odds[1] * 100).toFixed(0)}%`;
     },
   },
 
@@ -19313,6 +19500,1383 @@ const SCENARIOS = [
         }
       }
       return `lines ${f.lines.length}, beats ${f.beats.join(" > ")}, ${r.frames} looks with no Scrivener or fish; home in Glasswater; not again, nor for saves already there`;
+    },
+  },
+  // ---- Glasswater's hunt: the lamp that swims (glasswater-plan.md, the hunt's beats 4 to 14; decisions.md,
+  // "Glasswater's hunt, its rules, words and flow") --------------------------------------------------------------------
+  {
+    name: "Glasswater hunt, the tale: told at the tally of Glasswater's own evening 2, never its evening 1, every line Murk's in his box; the notepad then opens by itself, blank under Where, Suspects and Gear; nothing names her; from then the bookcase doors are frosted",
+    fixture: "glasswater-crossed",
+    debug: true,
+    timeoutMs: 900_000,
+    editSave: withGlassHunt({ lake: 0 }),
+    async run(session) {
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      const first = await session.eval(() => ({
+        lake: window.__gw.state.run.lakeEvening,
+        evening: window.__gw.state.run.evening,
+      }));
+      check(first.lake === 1 && first.evening === GWG(1), `the trip's evenings: ${JSON.stringify(first)}`);
+      // The Scrivener's lamp is dark on Glasswater's evening 1, even at dusk; the doors are clear.
+      await atDusk(session, 3);
+      check(
+        (await session.eval(() => window.__gw.data.glassDeskLampLit(window.__gw))) === false,
+        "the Scrivener's lamp is lit on Glasswater's evening 1",
+      );
+      const frost0 = await session.eval(() => window.__gw.data.glassFrostNow());
+      check(frost0 === 0, `the doors' frost before the tale: ${frost0}`);
+      const one = await sporeTally(session);
+      check(!one.hunt && !one.pad, `Glasswater's evening 1 tally: ${JSON.stringify(one)}`);
+      check((await gwHunt(session)).taleAt === 0, "the tale was told on evening 1");
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      await atDusk(session, 3);
+      check(
+        (await session.eval(() => window.__gw.data.glassDeskLampLit(window.__gw))) === true,
+        "the Scrivener's lamp is not lit at dusk on Glasswater's evening 2",
+      );
+      await atNight(session, 5);
+      const two = await sporeTally(session);
+      check(
+        two.hunt.includes(GW_TALE) && two.hunt.includes(GW_TALE_MURK),
+        `the tale on the card: ${two.hunt}`,
+      );
+      const told = two.murk.filter((m) => m.text === GW_TALE || m.text === GW_TALE_MURK);
+      check(
+        told.length === 2 && told.every((m) => m.tag === "Murk"),
+        `the tale in Murk's box: ${JSON.stringify(two.murk)}`,
+      );
+      const pad = two.pad;
+      check(
+        pad && pad.places === 5 && pad.blank === 5 && pad.page === "where",
+        `the notepad: ${JSON.stringify(pad)}`,
+      );
+      check(
+        JSON.stringify(pad.pages) === '["Where","Suspects","Gear"]' && pad.next === GW_NEXT_SCRIVENER,
+        `its words: ${JSON.stringify(pad)}`,
+      );
+      const record = await gwHunt(session);
+      check(record.taleAt === GWG(2) && record.padDue === false, `the record: ${JSON.stringify(record)}`);
+      const shown = JSON.stringify([two.hunt, two.murk, pad]);
+      check(!GW_HER_WORDS.test(shown), `her name or kind was shown: ${shown.match(GW_HER_WORDS)}`);
+      await session.pause(1500);
+      const frost = await session.eval(() => window.__gw.data.glassFrostNow());
+      check(frost > 0.3 && frost < 0.5, `the doors' frost after the tale: ${frost}`);
+      return `no lamp or tale on Glasswater's evening 1; the tale (two lines, both Murk's), a blank notepad and the doors frosted (${frost}) at its evening 2 tally`;
+    },
+  },
+
+  {
+    name: "Glasswater hunt, old saves: a Glasswater save from before the hunt loads with its hunt record filled in, Mossmere's and Sporewood's as they were, and its next tally tells the tale (it is Glasswater's evening 2)",
+    fixture: "glasswater-crossed",
+    debug: true,
+    timeoutMs: 600_000,
+    async run(session, { fixture }) {
+      check(!fixture.meta.loop.hunt?.glasswater, "the fixture already has a Glasswater hunt record");
+      await session.toHome();
+      const loaded = await gwHunt(session);
+      check(
+        loaded &&
+          loaded.taleAt === 0 &&
+          loaded.found === false &&
+          loaded.landed === 0 &&
+          JSON.stringify(Object.keys(loaded.sketches)) === '["map","taken","lineup","swirl","back"]' &&
+          JSON.stringify(Object.keys(loaded.marks)) === '["frost","thorns","teeth","spine","scutes"]' &&
+          JSON.stringify(loaded.scenesSeen) === "{}" &&
+          loaded.pods === 0 &&
+          JSON.stringify(Object.keys(loaded.lessons)) === '["hook","leader","line"]',
+        `the record: ${JSON.stringify(loaded)}`,
+      );
+      const others = await session.eval(() => {
+        const h = window.__gw.progression.loop.state().hunt;
+        return JSON.parse(JSON.stringify({ moss: h.mossmere, spore: h.sporewood }));
+      });
+      const want = (lake) => JSON.parse(JSON.stringify(fixture.meta.loop.hunt[lake]));
+      for (const [lake, got] of [
+        ["mossmere", others.moss],
+        ["sporewood", others.spore],
+      ])
+        for (const [k, v] of Object.entries(want(lake)))
+          check(JSON.stringify(got[k]) === JSON.stringify(v), `${lake}'s ${k}: ${JSON.stringify(got[k])}`);
+      check(
+        JSON.stringify(Object.keys(others.moss.marks)) === '["cuts","holes","ring"]' &&
+          JSON.stringify(Object.keys(others.spore.marks)) === '["beak","plates","razor","pads","person"]',
+        `the other lakes' marks: ${JSON.stringify([others.moss.marks, others.spore.marks])}`,
+      );
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      check(
+        (await session.eval(() => window.__gw.state.run.lakeEvening)) === 2,
+        "the trip is not Glasswater's evening 2",
+      );
+      const t = await sporeTally(session);
+      check(t.hunt.includes(GW_TALE), `the tale at its next tally: ${t.hunt}`);
+      check(t.pad?.blank === 5, `the notepad: ${JSON.stringify(t.pad)}`);
+      return "record filled in, Mossmere's and Sporewood's as they were, the tale at the next tally";
+    },
+  },
+
+  {
+    name: "Glasswater hunt, the Scrivener: from Glasswater's evening 2 his green lamp is lit at his desk at dusk and night; within his reach he talks once (four boxes under his name, from his desk, no figure) and draws the open line, sketch 1; then only greets that night; next night one new line, then his greeting; never by day",
+    fixture: "glasswater-crossed",
+    debug: true,
+    timeoutMs: 900_000,
+    editSave: withGlassHunt({ lake: 1, record: GW_TALE_TOLD }),
+    async run(session) {
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      // By day: no lamp, and he says nothing.
+      await session.eval(() => window.__gw.debug.setPhase("calm"));
+      await raftAt(session, NEAR_SCRIVENER);
+      check((await hearBurr(session, 5000)).length === 0, "the Scrivener spoke by day");
+      await raftAt(session, AWAY_FROM_SCRIVENER);
+      await atDusk(session, 3);
+      check(
+        (await session.eval(() => window.__gw.progression.loop.hobHere())) === true &&
+          (await session.eval(() => window.__gw.data.glassDeskLampLit(window.__gw))) === true,
+        "the Scrivener is not at his desk at dusk on Glasswater's evening 2",
+      );
+      await session.pause(1200);
+      await raftAt(session, NEAR_SCRIVENER);
+      const first = await hearBurr(session, 30_000);
+      check(
+        JSON.stringify(first.map((l) => l.text)) === JSON.stringify(GW_SCRIVENER_FIRST) &&
+          first.every((l) => l.tag === "The Scrivener"),
+        `his first talk: ${JSON.stringify(first)}`,
+      );
+      // The stand-in: his box from the desk, his lamp lit, and no figure of him anywhere.
+      const desk = await session.eval(() => {
+        const g = window.__gw,
+          lib = g.world.library();
+        let figure = 0;
+        g.render.scene.traverse((o) => /scrivener/i.test(o.name || "") && o.visible && figure++);
+        return { lamp: lib?.deskLamp?.() ?? null, figure };
+      });
+      check(desk.lamp > 0.5 && desk.figure === 0, `the desk: ${JSON.stringify(desk)}`);
+      let record = await gwHunt(session);
+      check(
+        record.sketches.map > 0 && record.mapBy === "hob",
+        `the open line: ${JSON.stringify(record.sketches)}`,
+      );
+      // Away and back the same night: his greeting; then nothing more.
+      const words0 = await gwWords(session);
+      await raftAt(session, AWAY_FROM_SCRIVENER);
+      await session.pause(1500);
+      await raftAt(session, NEAR_SCRIVENER);
+      const greet = await hearBurr(session, 15_000);
+      check(
+        greet.length === 1 && greet[0].text === words0.hob.greeting,
+        `the same night again: ${JSON.stringify(greet)}`,
+      );
+      await raftAt(session, AWAY_FROM_SCRIVENER);
+      await session.pause(1500);
+      await raftAt(session, NEAR_SCRIVENER);
+      check((await hearBurr(session, 6000)).length === 0, "the Scrivener spoke a third time in one night");
+      const t = await sporeTally(session);
+      check(
+        t.pad?.drawn?.includes("map"),
+        `the open line in the notepad at the tally: ${JSON.stringify(t.pad)}`,
+      );
+      // The next night: one new line, then his greeting.
+      const words = await gwWords(session);
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      await atDusk(session, 3);
+      await raftAt(session, NEAR_SCRIVENER);
+      const line = await hearBurr(session, 30_000);
+      check(
+        line.length === 1 && line[0].text === words.hob.nights.ledger,
+        `his night line: ${JSON.stringify(line)}`,
+      );
+      await raftAt(session, AWAY_FROM_SCRIVENER);
+      await session.pause(1500);
+      await raftAt(session, NEAR_SCRIVENER);
+      const hello = await hearBurr(session, 20_000);
+      check(
+        hello.length === 1 && hello[0].text === words.hob.greeting,
+        `his greeting: ${JSON.stringify(hello)}`,
+      );
+      record = await gwHunt(session);
+      check(
+        JSON.stringify(record.hobLines) === '["ledger"]',
+        `his lines said: ${JSON.stringify(record.hobLines)}`,
+      );
+      return "dark by day; four boxes from his desk (no figure) and the open line at dusk; one line the next night, then his greeting";
+    },
+  },
+
+  {
+    name: "Glasswater hunt, the Scrivener missed: after one evening Murk says where his lamp is, after two Murk passes on a copy of the open line; the line-up comes at the tally after that",
+    fixture: "glasswater-crossed",
+    debug: true,
+    timeoutMs: 900_000,
+    editSave: withGlassHunt({ lake: 2, record: GW_TALE_TOLD }),
+    async run(session) {
+      const words = await gwWords(session);
+      const said = [];
+      for (let k = 0; k < 3; k++) {
+        await session.sail({ water: "glasswater", ...SLOW_SAIL });
+        const t = await sporeTally(session);
+        said.push({ hunt: t.hunt, murk: t.murk.map((m) => m.text), pad: t.pad?.drawn ?? null });
+      }
+      check(said[0].hunt.includes(words.murk.findHob), `after one evening: ${JSON.stringify(said[0])}`);
+      check(
+        said[1].hunt.includes(words.murk.mapPassed) && said[1].pad?.includes("map"),
+        `after two: ${JSON.stringify(said[1])}`,
+      );
+      check(
+        said[2].hunt.includes(words.murk.lineup) && said[2].pad?.includes("lineup"),
+        `the line-up next: ${JSON.stringify(said[2])}`,
+      );
+      const record = await gwHunt(session);
+      check(record.mapBy === "murk" && record.sketches.lineup > 0, `the record: ${JSON.stringify(record)}`);
+      return "Murk's nudge, then the copy passed on, then the line-up";
+    },
+  },
+
+  {
+    name: "Glasswater hunt, line-up and frost marks: Murk names the five suspects at the first tally after the open line; each suspect's catch card shows its own mark on glass (thorns, teeth, a spine, scutes) with its line, and its first catch crosses it out with its reason; none before the open line",
+    fixture: "glasswater-crossed",
+    debug: true,
+    timeoutMs: 900_000,
+    editSave: withGlassHunt({ lake: 3, record: GW_LEDGER }),
+    async run(session) {
+      const words = await gwWords(session);
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      // Before the open line is drawn, a suspect's card has no mark.
+      const map = await session.eval(() => {
+        const r = window.__gw.progression.loop.state().hunt.glasswater,
+          m = r.sketches.map;
+        return (r.sketches.map = 0), m;
+      });
+      const bare = await swCatchMark(session, "shelf_skate");
+      check(!bare.line && !bare.art, `a skate's card before the open line: ${JSON.stringify(bare)}`);
+      await session.eval((m) => (window.__gw.progression.loop.state().hunt.glasswater.sketches.map = m), map);
+      const t = await sporeTally(session);
+      check(t.hunt.includes(words.murk.lineup), `the line-up's tally: ${t.hunt}`);
+      check(t.pad?.drawn?.includes("lineup"), `sketch 3: ${JSON.stringify(t.pad)}`);
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      await listenGlass(session);
+      const cards = {};
+      for (const id of Object.keys(GLASS_SUSPECTS)) cards[id] = await swCatchMark(session, id);
+      for (const [id, mark] of Object.entries(GLASS_SUSPECTS))
+        check(
+          cards[id].mark === mark && cards[id].line === words.marks.own[mark] && cards[id].art,
+          `${id}'s card: ${JSON.stringify({ mark: cards[id].mark, line: cards[id].line, art: cards[id].art })}`,
+        );
+      // An ordinary fish carries no mark.
+      const plain = await swCatchMark(session, "vault_cod");
+      check(!plain.line, `a cod's card: ${JSON.stringify(plain)}`);
+      const record = await gwHunt(session);
+      check(
+        Object.keys(GLASS_SUSPECTS).every((id) => record.crossed[id] > 0) &&
+          ["thorns", "teeth", "spine", "scutes"].every((m) => record.marks[m] > 0) &&
+          record.marks.frost === 0,
+        `crossed and marks: ${JSON.stringify({ crossed: record.crossed, marks: record.marks })}`,
+      );
+      // The skate, caught before the line-up was drawn, was crossed out as it was drawn (as the Journal had it); the
+      // other four are crossed out on their first catch, each with its reason.
+      const toasts = (await swSeen(session)).toasts;
+      check(
+        Object.keys(GLASS_SUSPECTS)
+          .filter((id) => id !== "shelf_skate")
+          .every((id) => toasts.includes(words.pad.lineup.fish[id].why)) &&
+          record.crossed.shelf_skate === record.sketches.lineup,
+        `the reasons: ${JSON.stringify({ toasts, crossed: record.crossed, lineup: record.sketches.lineup })}`,
+      );
+      return `five cards with their marks on glass (${Object.values(GLASS_SUSPECTS).join(", ")}), five crossed out with their reasons; none before the open line`;
+    },
+  },
+
+  {
+    name: "Glasswater hunt, frosted shards: in her time under the last chandelier a cast sometimes brings up a shard of bookcase glass frosted fine, with its lines; the first marks her frost in the strip; none before the open line, far off or outside her time",
+    fixture: "glasswater-crossed",
+    debug: true,
+    timeoutMs: 900_000,
+    editSave: withGlassHunt({ lake: 3, record: GW_LINEUP }),
+    async run(session) {
+      const words = await gwWords(session);
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      await listenGlass(session);
+      // The test the cast makes (crackedPodHere): within 10 m of the point under her chandelier in her time only, and
+      // only with the open line.
+      const here = await session.eval(async () => {
+        const g = window.__gw,
+          D = g.data,
+          run = g.state.run,
+          loop = g.progression.loop.state(),
+          at = D.herWaterAt("glasswater", run.evening),
+          test = (dx) => D.crackedPodHere(loop, run, at.x + dx, at.z);
+        g.debug.setPhase("gloomtide");
+        run.phaseTime = 70;
+        const inTime = { near: test(4), edge: test(9.5), far: test(11) };
+        run.phaseTime = 40;
+        const before = test(4);
+        g.debug.setPhase("calm");
+        const day = test(4);
+        g.debug.setPhase("gloomtide");
+        run.phaseTime = 70;
+        const map = loop.hunt.glasswater.sketches.map;
+        loop.hunt.glasswater.sketches.map = 0;
+        const noMap = test(4);
+        loop.hunt.glasswater.sketches.map = map;
+        return { inTime, before, day, noMap };
+      });
+      check(
+        here.inTime.near && here.inTime.edge && !here.inTime.far && !here.before && !here.day && !here.noMap,
+        `where and when a shard can come up: ${JSON.stringify(here)}`,
+      );
+      // Real casts by her chandelier in her time (the raft 9 m off, beyond where the light rises): some bring up a
+      // shard, the line comes back, and the first has its lines.
+      await atDimming(session, 70);
+      const at = await raftByHer(session, 9);
+      let pods = 0,
+        casts = 0;
+      for (; casts < 30 && pods < 2; casts++) {
+        await lineIn(session);
+        await atDimming(session, 70 + casts * 2);
+        const cast = await session.eval((a) => {
+          const g = window.__gw,
+            p = g.player.position;
+          g.player.teleport({ x: p.x, z: p.z }, Math.atan2(-(a.x - p.x), -(a.z - p.z)));
+          return g.debug.castAt(a.x + 1.5, (a.z + p.z) / 2, 0.6);
+        }, at);
+        check(
+          cast,
+          `cast ${casts} was refused: ${JSON.stringify(await session.eval(() => window.__gw.fishing.state))}`,
+        );
+        await session
+          .waitFor(
+            "a shard or the line waiting on",
+            20_000,
+            (n) => {
+              const f = window.__gw.debug.fishing();
+              return (
+                window.__sw.pods.length > n ||
+                (f?.state === "waiting" && !f.podDue) ||
+                (!!f && f.state !== "waiting" && f.state !== "casting")
+              );
+            },
+            pods,
+          )
+          .catch(() => {});
+        pods = (await swSeen(session)).pods.length;
+      }
+      await lineIn(session);
+      const seen = await swSeen(session);
+      check(
+        seen.pods.length >= 1 && seen.pods[0].first === true,
+        `shards in ${casts} casts: ${JSON.stringify(seen.pods)}`,
+      );
+      check(
+        seen.toasts.includes(words.marks.pod) &&
+          seen.toasts.includes(words.marks.frost) &&
+          seen.toasts.filter((t) => t === DRAWN).length === 1,
+        `the shard's lines: ${JSON.stringify(seen.toasts)}`,
+      );
+      check(!GW_HER_WORDS.test(seen.toasts.join(" ")), "a line named her");
+      const record = await gwHunt(session);
+      check(
+        record.marks.frost > 0 && record.pods === seen.pods.length && record.found === false,
+        `the record: ${JSON.stringify({ marks: record.marks, pods: record.pods, found: record.found })}`,
+      );
+      const t = await sporeTally(session);
+      check(
+        t.pad?.drawn?.includes("lineup"),
+        `the frost in the strip at the tally: ${JSON.stringify(t.pad)}`,
+      );
+      return `${seen.pods.length} shard(s) in ${casts} casts, its two lines, the frost in the strip`;
+    },
+  },
+
+  {
+    name: "Glasswater hunt, pale motes: in her time once the open line is drawn, every 20 to 30 s a faint light sets off 10 to 14 m from the last chandelier and drifts up and in to it, with the right word for where it is when within 25 m; none by day, before the open line or before her time",
+    fixture: "glasswater-crossed",
+    debug: true,
+    timeoutMs: 600_000,
+    editSave: withGlassHunt({ lake: 3, record: GW_LINEUP }),
+    async run(session) {
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      await listenGlass(session);
+      const words = await gwWords(session);
+      const evening = await session.eval(() => window.__gw.state.run.evening);
+      // Before her time (the chandeliers still going out): none.
+      await atDimming(session, 21, { evening });
+      for (let tau = 24; tau <= 58; tau += 4) await atDimming(session, tau);
+      check((await swSeen(session)).rafts.length === 0, "motes before her time");
+      // 14 m off: near enough to see them, too far for the light to rise. Two minutes of her time in steps.
+      const at = await raftByHer(session, 14);
+      for (let tau = 62; tau <= 182; tau += 4) await atDimming(session, tau);
+      let seen = await swSeen(session);
+      const motes = seen.rafts;
+      check(motes.length >= 4 && motes.length <= 7, `${motes.length} motes in two minutes`);
+      for (const r of motes) {
+        const d = Math.hypot(r.x - at.x, r.z - at.z);
+        check(
+          d >= 9.9 && d <= 14.1 && r.mote && Math.hypot(r.mote.tx - at.x, r.mote.tz - at.z) < 0.01 && !r.raft,
+          `a mote: ${JSON.stringify(r)} (${d.toFixed(1)} m out)`,
+        );
+        check(r.word && r.word === r.expect, `a mote's word: ${r.word}, its bearing ${r.expect}`);
+      }
+      const said = seen.toasts.filter((t) => /faint light/.test(t));
+      check(
+        said.length === motes.length &&
+          said.every(
+            (t, i) =>
+              t ===
+              (motes[i].word === "close"
+                ? words.water.boilClose
+                : words.water.boil.replace("{where}", words.water.where[motes[i].word])),
+          ),
+        `their words: ${JSON.stringify(said)}`,
+      );
+      // Far off: they still come, with no word.
+      await session.eval(
+        (a) => window.__gw.player.teleport({ x: a.x + 24, z: a.z > 10 ? a.z - 30 : a.z + 30 }, 0),
+        at,
+      );
+      const before = motes.length;
+      for (let tau = 186; tau <= 238; tau += 4) await atDimming(session, tau);
+      seen = await swSeen(session);
+      const far = seen.rafts.slice(before);
+      check(far.length >= 1 && far.every((r) => !r.word), `far off: ${JSON.stringify(far)}`);
+      // On another evening her chandelier is another, and the motes go to it.
+      const next = evening + 1;
+      const other = await session.eval((e) => window.__gw.data.herWaterAt("glasswater", e), next);
+      check(other.id !== at.id, `the same chandelier two evenings running: ${at.id}`);
+      await atDimming(session, 61, { evening: next });
+      for (let tau = 64; tau <= 100; tau += 4) await atDimming(session, tau);
+      seen = await swSeen(session);
+      const there = seen.rafts.slice(before + far.length);
+      check(
+        there.length >= 1 && there.every((r) => Math.hypot(r.mote.tx - other.x, r.mote.tz - other.z) < 0.01),
+        `the next evening's motes: ${JSON.stringify(there)} to ${JSON.stringify(other)}`,
+      );
+      // Before the open line: none.
+      await session.eval(() => (window.__gw.progression.loop.state().hunt.glasswater.sketches.map = 0));
+      const n = seen.rafts.length;
+      await atDimming(session, 61, { evening: next + 1 });
+      for (let tau = 64; tau <= 124; tau += 4) await atDimming(session, tau);
+      check((await swSeen(session)).rafts.length === n, "motes before the open line");
+      return `${motes.length} motes in two minutes from 10 to 14 m out, each drifting in to ${at.id} with the right word; none far off by word, before her time or before the open line; the next evening's to ${other.id}`;
+    },
+  },
+
+  {
+    name: "Glasswater hunt, the light rises: the first time the raft is within 6 m of the last chandelier in her time once the open line is drawn, a pale light rises under the raft and goes down: sketch 2, its lines, the light's scene (light and motes, no shape of a fish), and the six chandeliers on the chart; Murk's word at the tally",
+    fixture: "glasswater-crossed",
+    debug: true,
+    timeoutMs: 900_000,
+    editSave: withGlassHunt({ lake: 3, record: GW_LINEUP }),
+    async run(session) {
+      const words = await gwWords(session);
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      await listenGlass(session);
+      // Under it by day, before her time and from 8 m: nothing.
+      await session.eval(() => window.__gw.debug.setPhase("calm"));
+      await raftByHer(session, 2);
+      await session.pause(1500);
+      await atDimming(session, 45);
+      await session.pause(1500);
+      await raftByHer(session, 8);
+      await atDimming(session, 70);
+      await session.pause(1500);
+      check(
+        (await gwHunt(session)).found === false,
+        "her water was found by day, before her time or from 8 m",
+      );
+      // Within 6 m in her time: the light rises.
+      await raftByHer(session, 4);
+      await session.waitFor("the light to rise", 30_000, () => window.__sw.found.length > 0);
+      await session.waitFor("the light's scene to start", 60_000, () =>
+        window.__sw.scene.some((s) => s.startsWith("light:start")),
+      );
+      const during = await session.eval(() => {
+        const g = window.__gw;
+        let parts = 0;
+        g.render.scene.traverse((o) => o.name === "huntScene:light" && o.visible && parts++);
+        return { parts, cinematic: g.cinematic === true };
+      });
+      const shapes = await fishShapesShown(session);
+      await session.waitFor("the light's scene to end", 120_000, () =>
+        window.__sw.scene.some((s) => s.startsWith("light:end")),
+      );
+      check(
+        during.parts === 1 && during.cinematic && !shapes.length,
+        `the scene: ${JSON.stringify({ during, shapes })}`,
+      );
+      const seen = await swSeen(session);
+      const record = await gwHunt(session);
+      check(
+        record.found && record.foundBy === "rise" && record.sketches.taken > 0 && record.scenesSeen.light > 0,
+        `the record: ${JSON.stringify(record)}`,
+      );
+      check(
+        seen.scene[0] === "light:start" && !seen.scene.some((s) => s.includes(":plain")),
+        `the scene: ${JSON.stringify(seen.scene)}`,
+      );
+      check(
+        seen.toasts.includes(words.water.rise) &&
+          seen.toasts.includes(DRAWN) &&
+          seen.toasts.includes(words.scenes.light.after),
+        `the lines: ${JSON.stringify(seen.toasts)}`,
+      );
+      check(!GW_HER_WORDS.test(seen.toasts.join(" ")), "a line named her");
+      const chart = await session.eval(() =>
+        window.__gw.data.chartEddiesOf(window.__gw.progression.loop.state()),
+      );
+      check(
+        chart.glasswater?.length === 6 &&
+          chart.glasswater.every((c) => c[2] === "chandelier") &&
+          !chart.sporewood,
+        `the chart's chandeliers: ${JSON.stringify(chart)}`,
+      );
+      // Once only.
+      await raftByHer(session, 20);
+      await session.pause(1000);
+      await raftByHer(session, 2);
+      await session.pause(2500);
+      check((await swSeen(session)).found.length === 1, "the light rose twice");
+      const t = await sporeTally(session);
+      check(t.hunt.includes(words.murk.found), `Murk's word on the find: ${t.hunt}`);
+      check(t.pad?.drawn?.includes("taken"), `sketch 2 at the tally: ${JSON.stringify(t.pad)}`);
+      return "it rose once at 4 m in her time, as light and motes only; six chandeliers on the chart; Murk's word";
+    },
+  },
+
+  {
+    name: "Glasswater hunt, the pass: it plays once, at the first Dimming after the night the light rose, 6 s after the last chandelier goes out; never on the night it rose; the clock stands, one press skips it, its line shows once, and it is light and motes with no shape of a fish; on later nights a splash marks her chandelier instead",
+    fixture: "glasswater-crossed",
+    debug: true,
+    timeoutMs: 900_000,
+    editSave: withGlassHunt({ lake: 4, record: GW_RISEN }),
+    async run(session) {
+      const words = await gwWords(session);
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      await listenGlass(session);
+      // The night it rose (by the record): none.
+      await atDimming(session, 21, { evening: GW_RISEN.foundEvening });
+      await atDimming(session, 80);
+      await session.pause(2000);
+      check(
+        !(await swSeen(session)).scene.some((s) => s.startsWith("pass")),
+        "the pass on the night it rose",
+      );
+      // A later night: it waits until 6 s after the last chandelier goes out, then plays.
+      const evening = (await session.eval(() => window.__gw.state.run.evening)) + 1;
+      await atDimming(session, 21, { evening });
+      await atDimming(session, 62);
+      await session.pause(1500);
+      check(!(await swSeen(session)).scene.length, "it played before 66 s");
+      await atDimming(session, 67);
+      await session.waitFor("the pass to start", 60_000, () =>
+        window.__sw.scene.some((s) => s.startsWith("pass:start")),
+      );
+      const clock = await session.eval(() => window.__gw.state.run.phaseTime);
+      await session.pause(1500);
+      const shapes = await fishShapesShown(session);
+      const parts = await session.eval(() => {
+        let n = 0;
+        window.__gw.render.scene.traverse((o) => o.name === "huntScene:pass" && o.visible && n++);
+        return n;
+      });
+      check(
+        Math.abs((await session.eval(() => window.__gw.state.run.phaseTime)) - clock) < 0.05,
+        "the clock ran while the pass played",
+      );
+      check(parts === 1 && !shapes.length, `the pass's pieces: ${parts}, shapes ${JSON.stringify(shapes)}`);
+      // One press skips it.
+      await session.page.keyboard.press("Enter");
+      await session.waitFor("the pass to end", 30_000, () =>
+        window.__sw.scene.some((s) => s.startsWith("pass:end")),
+      );
+      let seen = await swSeen(session);
+      check(
+        seen.toasts.filter((t) => t === words.scenes.pass.after).length === 1 &&
+          (await gwHunt(session)).scenesSeen.pass === evening &&
+          !seen.scene.some((s) => s.includes(":plain")),
+        `the pass: ${JSON.stringify(seen)}`,
+      );
+      // The next night: a splash at her chandelier as the first one goes out, and no scene.
+      await atDimming(session, 19.5, { evening: evening + 1 });
+      await atDimming(session, 21);
+      await atDimming(session, 70);
+      await session.pause(1500);
+      seen = await swSeen(session);
+      check(
+        seen.scene.filter((s) => s.startsWith("pass:start")).length === 1 && seen.scene.includes("mark"),
+        `the next night: ${JSON.stringify(seen.scene)}`,
+      );
+      return "not the night it rose; once at 66 s, clock still, light and motes only, skipped with its line; then a splash";
+    },
+  },
+
+  {
+    name: "Glasswater hunt, her refusal and her take: under her chandelier in her time she noses any bait but cut bait, cut bait under the Cork Float and a lure, each with its line once a night and no try; the first draws sketch 4; cut bait under the Glowbead Float takes about 1 in 3, only once the Circle Hook and the Sharkskin Trace are shelved or owned; three tries a night",
+    fixture: "glasswater-crossed",
+    debug: true,
+    timeoutMs: 900_000,
+    editSave: withGlassHunt({ lake: 4, record: GW_RISEN, ...GW_TAKE_PARTS }),
+    async run(session) {
+      const words = await gwWords(session);
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      await listenGlass(session);
+      const ev = await session.eval(() => window.__gw.state.run.evening);
+      await atDimming(session, 21, { evening: ev });
+      await atDimming(session, 90);
+      const at = await raftByHer(session, 9);
+      const cast = (bait, u, depth = "glow", off = 2) =>
+        session.eval(
+          ([bait, u, depth, at, off]) => {
+            const g = window.__gw;
+            Object.assign(g.state.run.bait, { fresh_strip: 3, cod_head: 3, glass_larva: 10 });
+            g.progression.loop.state().fitted.depth = depth;
+            return g.debug.fishHerCast({ bait, u, at: { x: at.x + off, z: at.z } });
+          },
+          [bait, u, depth, at, off],
+        );
+      // Out of her water (8 m off): she does not answer.
+      check((await cast("fresh_strip", 0.01, "glow", 8)) === null, "she answered 8 m from her chandelier");
+      const larva = await cast("glass_larva", 0.1),
+        cork = await cast("fresh_strip", 0.1, "float"),
+        lure = await session.eval(
+          ([at]) => {
+            const g = window.__gw;
+            g.state.run.lure = "glass_chip";
+            const a = g.debug.fishHerCast({ bait: "fresh_strip", u: 0.1, at: { x: at.x + 2, z: at.z } });
+            g.state.run.lure = null;
+            return a;
+          },
+          [at],
+        );
+      check(
+        larva.part === "bait" && larva.said === words.refusal.drawn && !larva.tried,
+        `Glass Larvae: ${JSON.stringify(larva)}`,
+      );
+      check(
+        cork.part === "depth" && cork.said === words.refusal.floatLive && !cork.tried,
+        `cut bait under the cork: ${JSON.stringify(cork)}`,
+      );
+      check(
+        lure.part === "lure" && lure.said === words.refusal.lure && !lure.tried,
+        `a lure: ${JSON.stringify(lure)}`,
+      );
+      let record = await gwHunt(session);
+      check(
+        record.sketches.swirl > 0 && record.swirlKind === "left" && record.swirlRig.bait === "glass_larva",
+        `sketch 4: ${JSON.stringify({ k: record.swirlKind, rig: record.swirlRig, s: record.sketches })}`,
+      );
+      // Then the part's own line, once a night: the same again says it, and a third time nothing.
+      const again = await cast("glass_larva", 0.1),
+        third0 = await cast("glass_larva", 0.1);
+      check(
+        again.part === "bait" &&
+          again.said === words.refusal.bait.replace("{your}", "your larvae") &&
+          !third0.said,
+        `the bait's line once: ${JSON.stringify([again, third0])}`,
+      );
+      // Her take: cut bait under the Glowbead Float, rolled under 1 in 3 (a Fresh Strip or a Cod's Head).
+      const take = await cast("fresh_strip", 0.2);
+      check(take.take === true && take.tried && take.tries === 1, `a take: ${JSON.stringify(take)}`);
+      const miss = await cast("cod_head", 0.5);
+      check(!miss.take && miss.tried && miss.tries === 2 && !miss.part, `a miss: ${JSON.stringify(miss)}`);
+      const head = await cast("cod_head", 0.3);
+      check(
+        head.take === true && head.tries === 3 && head.open === false,
+        `three tries close her time: ${JSON.stringify(head)}`,
+      );
+      // Her chance, by the game's rule.
+      const chance = await session.eval(() => {
+        const D = window.__gw.data,
+          sp = D.SPECIES_BY_ID.lanterneye_sleeper;
+        const c = (bait, onLead, lure = null) =>
+          D.legendBaitChance(sp, { bait, onLead, lure, water: "glasswater" });
+        return {
+          strip: c("fresh_strip", true),
+          head: c("cod_head", true),
+          cork: c("fresh_strip", false),
+          larva: c("glass_larva", true),
+          lure: c("fresh_strip", true, "glass_chip"),
+        };
+      });
+      check(
+        Math.abs(chance.strip - 1 / 3) < 1e-9 &&
+          Math.abs(chance.head - 1 / 3) < 1e-9 &&
+          chance.cork === 0 &&
+          chance.larva === 0 &&
+          chance.lure === 0,
+        `her chance: ${JSON.stringify(chance)}`,
+      );
+      // The gate: with the Sharkskin Trace neither shelved nor owned, a right rig is no bite and no try.
+      await atDimming(session, 21, { evening: ev + 1 });
+      await atDimming(session, 90);
+      const at2 = await raftByHer(session, 9);
+      await session.eval(() => {
+        const L = window.__gw.progression.loop.state();
+        L.parts = L.parts.filter((id) => id !== "sharkskin_trace");
+        L.arrivals.shelved = L.arrivals.shelved.filter((id) => id !== "sharkskin_trace");
+        L.fitted.leader = "plain_knot";
+      });
+      const gated = await session.eval(
+        ([at]) => {
+          const g = window.__gw;
+          g.state.run.bait.fresh_strip = 3;
+          return g.debug.fishHerCast({ bait: "fresh_strip", u: 0.1, at: { x: at.x + 2, z: at.z } });
+        },
+        [at2],
+      );
+      check(gated.part === "gate" && !gated.take && !gated.said, `the gate: ${JSON.stringify(gated)}`);
+      return `refusals of Glass Larvae, cut bait under the cork and a lure, with sketch 4 "${words.pad.swirl.left.replace("{bait}", "the larvae")}"; takes on a Fresh Strip and a Cod's Head under 1 in 3; three tries; the gate`;
+    },
+  },
+
+  {
+    name: "Glasswater hunt, her losses: the Mere Hook spat out early, the Plain Knot (and the Ghostline) worn through halfway, a weak line parted at the end; each named, taught, notched and drawn into sketch 5, with no wound; on the Circle Hook, Sharkskin Trace and Frostsilk a lost fight says everything held",
+    fixture: "glasswater-crossed",
+    debug: true,
+    timeoutMs: 900_000,
+    editSave: withGlassHunt({
+      lake: 6,
+      record: { ...GW_RISEN, sketches: { ...GW_RISEN.sketches, swirl: GWG(5) }, swirlKind: "left" },
+      parts: ["circle_hook", "sharkskin_trace", "ghostline"],
+      shelved: ["circle_hook", "sharkskin_trace", "ghostline"],
+      line: 1,
+    }),
+    async run(session) {
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      const away = await session.eval(() => window.__gw.data.TEXT_LOOP.legendAway.lanterneye_sleeper);
+      const lose = async (hook, leader) => {
+        await gwFit(session, hook, leader);
+        const r = await hookAndPlayOut(session, "lanterneye_sleeper", null);
+        await session.pause(1500);
+        return { reason: r.escape?.legendLossReason ?? null, text: r.escape?.legendLossText ?? null, p: r.p };
+      };
+      const hook = await lose("mere_hook", "plain_knot");
+      const leader = await lose("circle_hook", "plain_knot");
+      const ghost = await lose("circle_hook", "ghostline");
+      const line = await lose("circle_hook", "sharkskin_trace");
+      check(
+        hook.reason === "hook" && hook.text === away.hook && hook.p === 0,
+        `the hook: ${JSON.stringify(hook)}`,
+      );
+      check(
+        leader.reason === "leader" && leader.text === away.leader && leader.p === 0,
+        `the knot: ${JSON.stringify(leader)}`,
+      );
+      check(ghost.reason === "leader" && ghost.p === 0, `the Ghostline: ${JSON.stringify(ghost)}`);
+      check(
+        line.reason === "line" && line.text === away.line && line.p === 0,
+        `the line: ${JSON.stringify(line)}`,
+      );
+      const record = await gwHunt(session);
+      check(
+        JSON.stringify(record.back) === '["hook","leader","line"]' &&
+          record.lessons.hook &&
+          record.lessons.leader &&
+          record.lessons.line &&
+          record.sketches.back > 0,
+        `taught and drawn: ${JSON.stringify({ back: record.back, lessons: record.lessons })}`,
+      );
+      const marks = await session.eval(() =>
+        JSON.parse(JSON.stringify(window.__gw.progression.loop.state().rigMarks)),
+      );
+      check(
+        ["hook:mere_hook", "leader:plain_knot", "leader:ghostline"].every((k) => marks.notch.includes(k)),
+        `the rig picture's notches: ${JSON.stringify(marks)}`,
+      );
+      const wounds = await session.eval(() => window.__gw.state.meta.legendWounds?.lanterneye_sleeper ?? 0);
+      check(wounds === 0, `a part's loss wounded her: ${wounds}`);
+      // On the Frostsilk every part holds: a lost fight is the dice, and wounds her.
+      await session.eval(() => (window.__gw.progression.loop.state().tackle.line = 2));
+      await gwFit(session, "circle_hook", "sharkskin_trace");
+      const held = await hookAndPlayOut(session, "lanterneye_sleeper", "lose");
+      check(
+        held.escape?.legendLossReason === "fight" &&
+          String(held.escape?.legendLossText).startsWith(away.fight),
+        `on the right rig: ${JSON.stringify(held.escape)}`,
+      );
+      const parts = await session.eval(() => {
+        const D = window.__gw.data;
+        const at = (line) =>
+          D.catchParts(
+            "lanterneye_sleeper",
+            "legend",
+            { hold: { rod: 6, line, reel: 6 } },
+            { strike: "clean" },
+          );
+        return { gut: at(3), frost: at(7) };
+      });
+      check(
+        parts.gut.landingBlockedBy === "line" && parts.frost.p > 0 && !parts.frost.landingBlockedBy,
+        `the line rule: ${JSON.stringify(parts)}`,
+      );
+      return `spat out, worn through (the knot and the Ghostline), parted, each drawn; on the right rig "${away.fight}"; Glass-Gut blocked, Frostsilk ${parts.frost.p.toFixed(3)}`;
+    },
+  },
+
+  {
+    name: "Glasswater hunt, her landing roll is fair: on the right gear each fight's outcome is its own roll against its chance (the fight's, the Odds page's), a percentage at most the legends' 0.5; on the wrong gear the chance is 0; her fight shows only the line and the water",
+    fixture: "glasswater-crossed",
+    debug: true,
+    timeoutMs: 900_000,
+    editSave: withGlassHunt({
+      lake: 6,
+      record: { ...GW_RISEN, sketches: { ...GW_RISEN.sketches, swirl: GWG(5) }, swirlKind: "left" },
+      ...GW_TAKE_PARTS,
+      line: 2,
+    }),
+    async run(session) {
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      await gwFit(session, "circle_hook", "sharkskin_trace");
+      const fights = [];
+      for (let k = 0; k < 4; k++) {
+        const hooked = await session.eval(() => {
+          const g = window.__gw;
+          g.debug.fishOutcome(null);
+          const ok = g.debug.fishHook("lanterneye_sleeper");
+          const f = g.debug.fishing();
+          return { ok, outcome: f.outcome, roll: f.roll, chance: f.chance, p: g.debug.fishChance() };
+        });
+        check(hooked.ok, `could not hook her: ${JSON.stringify(hooked)}`);
+        // Partway in: nothing of her shape on the water.
+        await session.eval(() => window.__gw.debug.fishPlayTo(0.4));
+        await session.pause(600);
+        const shapes = await fishShapesShown(session);
+        await session.eval(() => window.__gw.debug.fishPlayTo(0.995));
+        let end = null;
+        for (const by = Date.now() + 150_000; Date.now() < by && !end; ) {
+          end = await session.eval(() => {
+            const g = window.__gw,
+              f = g.debug.fishing();
+            const card = [...document.querySelectorAll("button")].some(
+              (b) => /Let go/.test(b.textContent) && b.getBoundingClientRect().width > 0,
+            );
+            return card ? "land" : f.state === "idle" || f.state === "waiting" ? "lose" : null;
+          });
+          end || (await session.clickButton(/^Got it$/), await session.pause(400));
+        }
+        end === "land" && (await session.clickButton(/^\d?Let go\b/), await session.pause(1200));
+        await session.closeGuides(4000);
+        fights.push({ ...hooked, end, shapes });
+      }
+      for (const f of fights) {
+        check(
+          f.chance === f.p &&
+            f.chance > 0 &&
+            f.chance <= 0.5 &&
+            f.outcome === (f.roll < f.chance ? "land" : "lose"),
+          `a fight's roll: ${JSON.stringify(f)}`,
+        );
+        check(f.end === f.outcome, `a fight ended otherwise than its roll: ${JSON.stringify(f)}`);
+        check(!f.shapes.length, `her shape was shown: ${JSON.stringify(f.shapes)}`);
+      }
+      // The Odds page's number is the fight's own, before any landing (her growth counts landings).
+      const odds = await session.eval(() => {
+        const D = window.__gw.data;
+        return {
+          starter: D.catchParts(
+            "lanterneye_sleeper",
+            "legend",
+            { hold: { rod: 0, line: 7, reel: 0 } },
+            { strike: "struck" },
+          ).p,
+          best: D.catchParts(
+            "lanterneye_sleeper",
+            "legend",
+            { hold: { rod: 6, line: 7, reel: 6 } },
+            { strike: "clean" },
+          ).p,
+        };
+      });
+      // On the wrong gear: always lost, at 0.
+      await gwFit(session, "mere_hook", "sharkskin_trace");
+      const wrong = await session.eval(() => {
+        const g = window.__gw;
+        g.debug.fishOutcome(null);
+        g.debug.fishHook("lanterneye_sleeper");
+        return { chance: g.debug.fishing().chance, outcome: g.debug.fishing().outcome };
+      });
+      await session.eval(() => window.__gw.debug.fishPlayTo(0.995));
+      await session.pause(4000);
+      check(wrong.chance === 0 && wrong.outcome === "lose", `the wrong gear: ${JSON.stringify(wrong)}`);
+      return `${fights.map((f) => `${f.roll.toFixed(2)} against ${f.chance.toFixed(3)}: ${f.outcome}`).join("; ")}; the Frostsilk lands her at ${odds.starter.toFixed(2)} on the starter rod and reel, ${odds.best.toFixed(2)} on the best; 0 on the Mere Hook`;
+    },
+  },
+
+  {
+    name: "Glasswater hunt, the ending: landed, she gets the measuring card as the Lanterneye Sleeper with the Journal's \"?\" for her picture and one Let go; the tally puts 1,050 into Glasswater's purse with Murk's line first, then the Twelfth Lamp, then his word that a fourth water opens when there is one; no chart is laid; the lamp is lit on the raft; the notepad is solved and the Scrivener closes the line",
+    fixture: "glasswater-crossed",
+    debug: true,
+    timeoutMs: 900_000,
+    editSave: withGlassHunt({
+      lake: 7,
+      record: { ...GW_RISEN, sketches: { ...GW_RISEN.sketches, swirl: GWG(5) }, swirlKind: "left" },
+      ...GW_TAKE_PARTS,
+      line: 2,
+    }),
+    async run(session) {
+      const words = await gwWords(session);
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      await listenGlass(session);
+      const before = await session.eval(() => {
+        const L = window.__gw.progression.loop.state();
+        return {
+          clams: L.clams,
+          lakes: L.maps.lakes.slice(),
+          kits: JSON.parse(
+            JSON.stringify({ m: L.kits?.mossmere?.clams ?? null, s: L.kits?.sporewood?.clams ?? null }),
+          ),
+          shipped: window.__gw.data.LOOP.shipped ?? null,
+          growth: window.__gw.data.legendGrowthLandings(window.__gw.state.meta, "lanterneye_sleeper"),
+        };
+      });
+      await gwFit(session, "circle_hook", "sharkskin_trace");
+      const r = await hookAndPlayOut(session, "lanterneye_sleeper", "land");
+      check(r.landed === "lanterneye_sleeper", `not landed: ${JSON.stringify(r)}`);
+      const card = await session.eval(() => ({
+        name: document.querySelector(".gw-catch-name")?.textContent ?? "",
+        words: [...document.querySelectorAll(".gw-cc-measured-words p")].map((p) => p.textContent),
+        keep: !!document.querySelector(".gw-cc-keep"),
+        mote: !!document.querySelector('.gw-cc-art canvas[data-undrawn="unknown"]'),
+        letGo: [...document.querySelectorAll("button")].filter(
+          (b) => /Let go/.test(b.textContent) && b.getBoundingClientRect().width > 0,
+        ).length,
+      }));
+      const shapes = await fishShapesShown(session);
+      check(
+        /Lanterneye Sleeper/.test(card.name) &&
+          JSON.stringify(card.words) === JSON.stringify(words.ending.measured) &&
+          !card.keep &&
+          card.mote &&
+          card.letGo === 1 &&
+          !shapes.length,
+        `the measuring card: ${JSON.stringify({ card, shapes })}`,
+      );
+      await session.clickButton(/^\d?Let go\b/);
+      await session.pause(1500);
+      check((await swSeen(session)).toasts.includes(words.ending.release), "the release line");
+      const t = await sporeTally(session);
+      const pages = t.murk.map((m) => m.text);
+      const iLanded = pages.indexOf(words.ending.murk.landed),
+        iLamp = pages.indexOf(words.ending.murk.lamp),
+        iNext = pages.indexOf(words.ending.murk.next);
+      check(
+        iLanded >= 0 && iLamp > iLanded && iNext > iLamp,
+        `Murk's pages in order: ${JSON.stringify(pages)}`,
+      );
+      check(
+        t.trip?.bounty === GW_BOUNTY &&
+          t.trip.gift === "twelfth_lamp" &&
+          t.gift.includes(words.ending.lamp.name),
+        `the tally: ${JSON.stringify(t.trip)} ${t.gift}`,
+      );
+      await session.pause(1500);
+      const after = await session.eval(() => {
+        const g = window.__gw,
+          L = g.progression.loop.state();
+        let lamp = null;
+        g.render.scene.traverse((o) => o.name === "relic:twelfthLamp" && (lamp = o.visible));
+        return {
+          clams: L.clams,
+          relics: L.relics.slice(),
+          lakes: L.maps.lakes.slice(),
+          kits: { m: L.kits?.mossmere?.clams ?? null, s: L.kits?.sporewood?.clams ?? null },
+          landed: L.hunt.glasswater.landed,
+          bounty: L.hunt.glasswater.bountyPaid,
+          next: g.progression.loop.notepad("glasswater")?.next ?? null,
+          growth: g.data.legendGrowthLandings(g.state.meta, "lanterneye_sleeper"),
+          lamp,
+          shipped: g.data.LOOP.shipped ?? null,
+        };
+      });
+      check(
+        after.clams >= before.clams + GW_BOUNTY &&
+          after.relics.includes("twelfth_lamp") &&
+          after.landed > 0 &&
+          after.bounty &&
+          JSON.stringify(after.kits) === JSON.stringify(before.kits),
+        `after the tally: ${JSON.stringify({ before, after })}`,
+      );
+      check(
+        JSON.stringify(after.lakes) === JSON.stringify(before.lakes),
+        `a chart was laid: ${JSON.stringify(after.lakes)}`,
+      );
+      check(
+        after.shipped === before.shipped,
+        `Glasswater's lock changed: ${before.shipped} to ${after.shipped}`,
+      );
+      check(after.next === "solved", `the notepad's foot: ${after.next}`);
+      check(after.growth === 1 && before.growth === 0, `her landings: ${before.growth} then ${after.growth}`);
+      check(after.lamp === true, `the Twelfth Lamp on the raft: ${after.lamp}`);
+      // The Scrivener closes her line: at his desk after the landing.
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      check(
+        (await session.eval(() => {
+          let lamp = null;
+          window.__gw.render.scene.traverse((o) => o.name === "relic:twelfthLamp" && (lamp = o.visible));
+          return lamp;
+        })) === true,
+        "the Twelfth Lamp is not on the raft on the next trip",
+      );
+      await raftAt(session, AWAY_FROM_SCRIVENER);
+      await atDusk(session, 3);
+      await session.pause(1200);
+      await raftAt(session, NEAR_SCRIVENER);
+      const closed = await hearBurr(session, 30_000);
+      check(
+        closed.map((l) => l.text).includes(words.hob.after.landed),
+        `the Scrivener after the landing: ${JSON.stringify(closed)}`,
+      );
+      // Paid once: the next tally pays nothing more.
+      const again = await sporeTally(session);
+      check(
+        !again.trip?.bounty && !again.murk.some((m) => m.text === words.ending.murk.landed),
+        `paid twice: ${JSON.stringify(again.trip)}`,
+      );
+      return `measured as the Lanterneye Sleeper (the Journal's "?" for her picture); ${GW_BOUNTY} and the Twelfth Lamp after Murk's line; "${words.ending.murk.next}"; no chart; the Scrivener closes the line; her landings ${after.growth}`;
+    },
+  },
+
+  {
+    name: "Glasswater hunt, the Twelfth Lamp: once it is yours, a lure is struck 1.2 times as often after dark, in any lake, never by day or at dusk; with no lamp nothing changes",
+    fixture: "glasswater-crossed",
+    debug: true,
+    timeoutMs: 600_000,
+    async run(session) {
+      await session.toHome();
+      const r = await session.eval(() => {
+        const g = window.__gw,
+          D = g.data,
+          meta = g.state.meta,
+          none = ["calm", "dusk", "gloomtide"].map((p) => D.lureNightMult(meta, p));
+        meta.loop.relics = [...meta.loop.relics, "twelfth_lamp"];
+        const lit = ["calm", "dusk", "gloomtide"].map((p) => D.lureNightMult(meta, p));
+        const relic = D.LOOP.relics.twelfth_lamp;
+        meta.loop.relics = meta.loop.relics.filter((id) => id !== "twelfth_lamp");
+        return { none, lit, relic: JSON.parse(JSON.stringify(relic)) };
+      });
+      check(
+        JSON.stringify(r.none) === "[1,1,1]" &&
+          JSON.stringify(r.lit) === "[1,1,1.2]" &&
+          r.relic.stat.nightLureBite === 1.2,
+        `the lamp's lure strikes: ${JSON.stringify(r)}`,
+      );
+      return `none: ${r.none.join(", ")}; with the lamp (day, dusk, night): ${r.lit.join(", ")}`;
+    },
+  },
+
+  {
+    name: "Glasswater hunt, she stays hidden: before she is landed every screen at home shows nothing of her name or kind, Murk's shelf sells nothing of hers, and the Deep Stair's pool never glimmers for her; landed, her Journal page and the Giants tab show the Journal's \"?\" where her picture will go",
+    fixture: "glasswater-crossed",
+    debug: true,
+    timeoutMs: 900_000,
+    editSave: withGlassHunt({
+      lake: 7,
+      record: { ...GW_RISEN, sketches: { ...GW_RISEN.sketches, swirl: GWG(5) }, swirlKind: "left" },
+      ...GW_TAKE_PARTS,
+      line: 2,
+    }),
+    async run(session) {
+      await session.toHome();
+      let seen = 0;
+      await visitEveryScreen(session, async (where) => {
+        seen++;
+        const text = await session.eval(() => document.body.innerText);
+        const hit = text.match(GW_HER_WORDS);
+        check(!hit, `${where} shows "${hit?.[0]}"`);
+      });
+      const shelf = await session.eval(() =>
+        window.__gw.progression.loop
+          .shelf()
+          .tabs.flatMap((t) => t.items.map((i) => ({ id: i.id, fish: i.fish ?? null }))),
+      );
+      check(!shelf.some((i) => i.fish === "lanterneye_sleeper"), `Murk's shelf: ${JSON.stringify(shelf)}`);
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      await atDimming(session, 90);
+      await raftByHer(session, 9);
+      await session.pause(1200);
+      const pool = await session.eval(() => window.__gw.fishing.legendPool ?? null);
+      check(!pool, `the legend pool glimmers: ${JSON.stringify(pool)}`);
+      await gwFit(session, "circle_hook", "sharkskin_trace");
+      const r = await hookAndPlayOut(session, "lanterneye_sleeper", "land");
+      check(r.landed === "lanterneye_sleeper", `not landed: ${JSON.stringify(r)}`);
+      await session.clickButton(/^\d?Let go\b/);
+      await session.pause(1200);
+      await session.closeGuides(4000);
+      await sporeTally(session);
+      await session.eval(() => window.__gw.ui.openJournal({ tab: "giants" }));
+      await session.pause(1000);
+      const giants = {
+        ...(await screenContents(session)),
+        motes: await session.eval(() => document.querySelectorAll('canvas[data-undrawn="unknown"]').length),
+      };
+      await session.eval(() => window.__gw.ui.openJournal({ sel: "lanterneye_sleeper" }));
+      await session.waitFor("her journal page", 10_000, () => !!document.querySelector(".gw-jr-detail h3"));
+      const page = await session.eval(() => ({
+        text: document.querySelector(".gw-jr-detail")?.innerText ?? "",
+        motes: document.querySelectorAll(".gw-jr-detail .gw-guide-unknown").length,
+        drawn: document.querySelectorAll(".gw-jr-detail .gw-jr-art canvas").length,
+      }));
+      await backToJetty(session);
+      check(
+        giants.fish.includes("lanterneye_sleeper") &&
+          /Lanterneye Sleeper/i.test(giants.text) &&
+          giants.motes >= 1,
+        `the Giants tab: ${JSON.stringify({ fish: giants.fish, motes: giants.motes })}`,
+      );
+      check(
+        /Lanterneye Sleeper/i.test(page.text) && page.motes >= 1 && page.drawn === 0,
+        `her page: ${JSON.stringify({ motes: page.motes, drawn: page.drawn, text: page.text.slice(0, 120) })}`,
+      );
+      return `${seen} screens with nothing of hers; no glimmer at her pool; landed, the Journal's "?" on the Giants tab and her page`;
+    },
+  },
+
+  {
+    name: "Glasswater hunt, a full scripted run: from a save that has only Murk's two gifts, each beat in order on its own evening and clock: the tale, the Scrivener's open line, the line-up, a frosted shard and the pale motes in her time, the light rising, the pass at the next Dimming, her refusal, three losses on the plain parts and a weak line, the parts bought as they come, and her landing on cut bait under the Glowbead Float, then the ending",
+    fixture: "glasswater-crossed",
+    debug: true,
+    timeoutMs: 1_800_000,
+    editSave: withGlassParts([], { depth: "glow" }),
+    async run(session) {
+      const words = await gwWords(session);
+      const log = [];
+      const now = () =>
+        session.eval(() => {
+          const r = window.__gw.state.run;
+          return {
+            lake: r?.lakeEvening ?? null,
+            evening: r?.evening ?? null,
+            phase: r?.phase ?? null,
+            t: r?.phaseTime ?? null,
+          };
+        });
+      const note = async (beat, extra = {}) => log.push({ beat, ...(await now()), ...extra });
+      const tally = async (beat) => {
+        const t = await sporeTally(session);
+        log.push({
+          beat,
+          lake: null,
+          ...t.trip,
+          hunt: t.hunt,
+          drawn: t.pad?.drawn ?? null,
+          gift: t.trip?.gift ?? null,
+        });
+        return t;
+      };
+      const shelved = () => session.eval(() => window.__gw.progression.loop.state().arrivals.shelved.slice());
+      // Glasswater's evening 2: the Dimming; the tale at its tally.
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      await atDimming(session, 21);
+      await atDimming(session, 61);
+      check((await atDimming(session, 62)).open === true, "her time is not open on evening 2");
+      let t = await tally("tale");
+      check(t.hunt.includes(GW_TALE), `the tale: ${t.hunt}`);
+      // Evening 3: the Scrivener at dusk, then the line-up at its tally (kept away from her chandelier in her time).
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      await raftAt(session, AWAY_FROM_SCRIVENER);
+      await atDusk(session, 3);
+      await session.pause(1200);
+      await raftAt(session, NEAR_SCRIVENER);
+      const met = await hearBurr(session, 30_000);
+      check(
+        met.length === 4 && met.every((l) => l.tag === "The Scrivener"),
+        `the Scrivener: ${JSON.stringify(met)}`,
+      );
+      await note("ledger");
+      await raftAt(session, AWAY_FROM_SCRIVENER);
+      t = await tally("lineup");
+      check(
+        t.hunt.includes(words.murk.lineup) && t.pad?.drawn?.includes("lineup"),
+        `the line-up: ${JSON.stringify(t.pad)}`,
+      );
+      // Evening 4: in her time, motes from 14 m off, then casts 9 m off for a shard, then under her chandelier.
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      await listenGlass(session);
+      await atDimming(session, 21);
+      const at = await raftByHer(session, 14);
+      for (let tau = 61; tau <= 109 && !(await swSeen(session)).rafts.length; tau += 4)
+        await atDimming(session, tau);
+      const mote = (await swSeen(session)).rafts[0];
+      check(
+        mote && mote.mote.tx === at.x && mote.mote.tz === at.z && mote.word === mote.expect,
+        `a mote: ${JSON.stringify(mote)}`,
+      );
+      await note("motes", { word: mote.word });
+      await raftByHer(session, 9);
+      for (let casts = 0, tau = 112; casts < 30 && !(await swSeen(session)).pods.length; casts++, tau += 2) {
+        await lineIn(session);
+        await atDimming(session, tau);
+        await session.eval((a) => {
+          const g = window.__gw,
+            p = g.player.position;
+          g.player.teleport({ x: p.x, z: p.z }, Math.atan2(-(a.x - p.x), -(a.z - p.z)));
+          return g.debug.castAt(a.x + 1.5, (a.z + p.z) / 2, 0.6);
+        }, at);
+        await session
+          .waitFor("a shard or the line on", 20_000, () => {
+            const f = window.__gw.debug.fishing();
+            return (
+              window.__sw.pods.length > 0 ||
+              (f?.state === "waiting" && !f.podDue) ||
+              (!!f && f.state !== "waiting" && f.state !== "casting")
+            );
+          })
+          .catch(() => {});
+      }
+      await lineIn(session);
+      check((await swSeen(session)).pods.length >= 1, "no shard came up in thirty casts");
+      await note("shard");
+      await raftByHer(session, 3);
+      await session.waitFor("the light to rise", 30_000, () => window.__sw.found.length > 0);
+      await note("rise");
+      await session.waitFor("the light's scene to end", 120_000, () =>
+        window.__sw.scene.some((s) => s.startsWith("light:end")),
+      );
+      t = await tally("found");
+      check(t.hunt.includes(words.murk.found), `Murk's word: ${t.hunt}`);
+      // Evening 5: the pass, her refusal, cut bait from the cooler, and her first take, lost on the Mere Hook.
+      const buy = (ids) =>
+        session.eval((ids) => {
+          const loop = window.__gw.progression.loop;
+          window.__gw.debug.loop.giveClams(3000);
+          return ids.map((id) => [id, loop.buy(id)?.ok === true]);
+        }, ids);
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      await listenGlass(session);
+      await atDimming(session, 21);
+      await atDimming(session, 67);
+      await session.waitFor("the pass", 60_000, () =>
+        window.__sw.scene.some((s) => s.startsWith("pass:start")),
+      );
+      await note("pass");
+      await session.waitFor("the pass to end", 60_000, () =>
+        window.__sw.scene.some((s) => s.startsWith("pass:end")),
+      );
+      const card = await catchCard(session, "vault_cod", 0);
+      check(card, "no catch card for the cod");
+      check(await session.clickButton(/^Cut for bait/), "no Cut for bait");
+      await session.pause(900);
+      await session.closeGuides(4000);
+      const cut = await session.eval(() => window.__gw.state.run.bait.cod_head ?? 0);
+      check(cut === 1, `the cooler's Cod's Head: ${cut}`);
+      await atDimming(session, 80);
+      await raftByHer(session, 9);
+      // (her water tonight, read again for each cast: it moves each evening)
+      const herCast = (bait, u) =>
+        session.eval(
+          ([bait, u]) => {
+            const g = window.__gw,
+              at = g.data.herWaterAt("glasswater", g.state.run.evening);
+            return g.debug.fishHerCast({ bait, u, at: { x: at.x + 2, z: at.z } });
+          },
+          [bait, u],
+        );
+      const refused = await herCast("glass_larva", 0.1);
+      check(
+        refused?.part === "bait" && refused.said === words.refusal.drawn,
+        `her refusal: ${JSON.stringify(refused)}`,
+      );
+      await note("refusal");
+      const parts = await shelved();
+      check(
+        parts.includes("circle_hook") && parts.includes("sharkskin_trace"),
+        `on Murk's shelf by evening 5: ${parts}`,
+      );
+      const losses = [];
+      const takeAndFight = async (beat, outcome = null) => {
+        const take = await herCast("cod_head", 0.1);
+
+        check(
+          take?.take === true,
+          `${beat}: no take: ${JSON.stringify(take)} ${JSON.stringify(
+            await session.eval(() => {
+              const g = window.__gw,
+                run = g.state.run,
+                f = g.debug.fishing();
+              return {
+                open: g.data.herTimeOpen(run),
+                mid: run.midnight,
+                t: run.phaseTime,
+                phase: run.phase,
+                state: f.state,
+                errors: (g.errors || []).slice(-4),
+              };
+            }),
+          )}`,
+        );
+        await note(`take:${beat}`);
+        const r = await hookAndPlayOut(session, "lanterneye_sleeper", outcome);
+        await note(beat, { reason: r.escape?.legendLossReason ?? (r.landed ? "landed" : null) });
+        return r;
+      };
+      losses.push(await takeAndFight("loss"));
+      t = await tally("tally5");
+      // Evening 6: the Circle Hook bought and fitted; the knot is worn through.
+      check((await buy(["part:circle_hook"]))[0][1], "could not buy the Circle Hook");
+      await gwFit(session, "circle_hook", "plain_knot");
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      await session.eval(() => (window.__gw.state.run.bait.cod_head = 1));
+      await atDimming(session, 21);
+      await atDimming(session, 80);
+      await raftByHer(session, 9);
+      losses.push(await takeAndFight("loss"));
+      t = await tally("tally6");
+      // Evening 7: the Sharkskin Trace and Glass-Gut; the line parts.
+      check(
+        (await buy(["part:sharkskin_trace", "line:1"])).every(([, ok]) => ok),
+        "could not buy the trace and Glass-Gut",
+      );
+      await gwFit(session, "circle_hook", "sharkskin_trace");
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      await session.eval(() => (window.__gw.state.run.bait.cod_head = 1));
+      await atDimming(session, 21);
+      await atDimming(session, 80);
+      await raftByHer(session, 9);
+      losses.push(await takeAndFight("loss"));
+      t = await tally("tally7");
+      // Evening 8: the Frostsilk; she is landed, measured and let go.
+      check((await buy(["line:2"]))[0][1], "could not buy the Frostsilk");
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      await session.eval(() => (window.__gw.state.run.bait.cod_head = 1));
+      await atDimming(session, 21);
+      await atDimming(session, 80);
+      await raftByHer(session, 9);
+      const landed = await takeAndFight("landing", "land");
+      check(landed.landed === "lanterneye_sleeper", `not landed: ${JSON.stringify(landed)}`);
+      await session.clickButton(/^\d?Let go\b/);
+      await session.pause(1200);
+      t = await tally("ending");
+      check(
+        t.trip?.bounty === GW_BOUNTY && t.trip.gift === "twelfth_lamp",
+        `the ending: ${JSON.stringify(t.trip)}`,
+      );
+      const reasons = losses.map((r) => r.escape?.legendLossReason);
+      check(JSON.stringify(reasons) === '["hook","leader","line"]', `the losses: ${JSON.stringify(reasons)}`);
+      // The order and the clocks: each beat on its own Glasswater evening, the water's beats in her time (60 to 240
+      // s into the night), the pass 6 s after the last chandelier.
+      const on = (beat) => log.find((e) => e.beat === beat);
+      const inHerTime = (e) => e.phase === "gloomtide" && e.t >= 60 && e.t <= 240;
+      check(
+        on("ledger").lake === 3 && on("ledger").phase === "dusk",
+        `the open line: ${JSON.stringify(on("ledger"))}`,
+      );
+      check(
+        ["motes", "shard", "rise"].every((b) => on(b).lake === 4 && inHerTime(on(b))),
+        `evening 4: ${JSON.stringify(["motes", "shard", "rise"].map(on))}`,
+      );
+      check(
+        on("pass").lake === 5 && on("pass").t >= 66 && on("pass").t < 70,
+        `the pass: ${JSON.stringify(on("pass"))}`,
+      );
+      check(
+        on("refusal").lake === 5 && inHerTime(on("refusal")),
+        `the refusal: ${JSON.stringify(on("refusal"))}`,
+      );
+      const lakes = log.filter((e) => e.beat === "loss" || e.beat === "landing").map((e) => e.lake);
+      check(JSON.stringify(lakes) === "[5,6,7,8]", `her fights' evenings: ${lakes}`);
+      const record = await gwHunt(session);
+      check(
+        Object.values(record.sketches).every((v) => v > 0) && record.landed > 0 && record.bountyPaid,
+        `the notepad at the end: ${JSON.stringify(record.sketches)}`,
+      );
+      return `tale (evening 2), open line (3, dusk), line-up (3), motes (${on("motes").word}), shard and the light rising (4, in her time), the pass (5, at ${on("pass").t.toFixed(1)} s), refusal (5), lost to the hook (5), the knot (6), the line (7), landed (8); ${GW_BOUNTY} and the Twelfth Lamp`;
     },
   },
 ];

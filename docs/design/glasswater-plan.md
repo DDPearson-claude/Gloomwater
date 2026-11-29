@@ -124,6 +124,11 @@ varied item by item as Sporewood's are (`economy.prices`), never a flat step.
    as built". The Deep Stair is at the south end of the nave.)
 3. The light: the chandeliers, the Dimming, the Glowbead Float, the Bait Cooler, the new rig parts, practice orders, signs.
    (Built: decisions.md, "Glasswater's light, the Dimming and its tackle".)
-4. The Scrivener's Desk and the Scrivener.
-5. The hunt's data and words, scenes, sketches and the ending.
+4. The Scrivener's Desk and the Scrivener. (Built in part: his lamp, his twelve lines and his talk from his desk, in
+   his own speech box. His figure waits for the designer's look; until then he has none. decisions.md, "Glasswater's
+   hunt, its rules, words and flow".)
+5. The hunt's data and words, scenes, sketches and the ending. (Built in part: every rule and word of beats 4 to 14,
+   the notepad, the frost marks and shards, the motes, the two scenes as stand-ins of light and motes, the landing,
+   the bounty and the Twelfth Lamp. The Lanterneye Sleeper's model waits for the designer's look; until then she is
+   never drawn: only the line and the water in the fight, and the Journal's "?" for her picture. Same entry.)
 6. The look pass, then a words pass, a timed play-through, `glasswater-100.md` and the full test suite.

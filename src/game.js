@@ -30602,6 +30602,12 @@ Ic(vg, {
   huntLakeEvening: () => huntLakeEvening,
   chartEddiesOf: () => chartEddiesOf,
   crackedPodHere: () => crackedPodHere,
+  // Glasswater's hunt, for the scenario tests: a fish not drawn yet, the Twelfth Lamp's lure strikes after dark, and
+  // where her water is (herWaterMoves).
+  fishUndrawn: () => fishUndrawn,
+  glassFrostNow: () => glassFrostNow,
+  lureNightMult: () => lureNightMult,
+  herWaterMoves: () => herWaterMoves,
   legendBaitChance: () => legendBaitChance,
   legendGrowthLandings: () => legendGrowthLandings,
   lakeGiftAtTally: () => lakeGiftAtTally,
@@ -54973,6 +54979,471 @@ Object.assign(Ca.orderWords.rig, {
     fish: ["prism_dace", "glassgill_perch", "lampfin_grayling", "glasseye_zander"],
   };
 }
+// ==== Glasswater's hunt: its rules and words (glasswater-plan.md, the hunt's beats 4 to 14 and the ending; decisions.md,
+// "Glasswater's hunt, its rules, words and flow") ======================================================================
+// The lamp that swims, the Lanterneye Sleeper: Mossmere's loop in Glasswater's own story, built as Sporewood's hunt
+// was, through the same systems (hunt-per-lake.md). Where it differs from Sporewood's entry:
+// - character: the Scrivener at his desk (`place`), at the spot the desk keeps for him (`at`: his chair, turned out
+//   from the desk), who talks only in `phases` (his green lamp is lit at dusk and after dark), within `reach` metres.
+//   He has no figure yet (the designer's look waits): he speaks in his own speech box, from his desk, with his lamp
+//   lit. A figure the art makes (makeScrivener) drops in at the same spot.
+// - part: his part of the hall is the water within `near` metres of the chandelier that goes out last tonight.
+// - find: her water is under that chandelier (`chandelier`, herWaterAt: glassDimmingOf's `her`), so it moves each
+//   night as the Dimming's order does. The first time the raft is within `rise` metres of it in her time, once his
+//   ledger line is drawn, a pale light rises under the raft and goes down (no theft, no place to own). Pale motes
+//   (`motes`) take the boils' place: every boilEvery seconds one sets off `from` metres out and drifts up and in to her
+//   chandelier at `pace` metres a second, with a word when the raft is within boilSeen. She takes a cast within `take`
+//   metres of the point under it.
+// - scenes: the light rising, as her water is found (on "find"), and the pass, at the next Dimming (on "next",
+//   `after` seconds after the first chandelier goes out: 6 s after the last). Both are stand-ins of light and motes
+//   with no shape of a fish (HUNT_SCENES.light and .pass, glassLightScene); the Sleeper's model drops into the pass
+//   once it is approved.
+// - rig: `depth` "glow" (the Glowbead Float) and `bait`, a list: either piece of the cooler's cut bait.
+// - marks: each suspect leaves its own mark on the bookcase glass (`own`, on its catch card), and the frosted shards
+//   carry hers: in her time, a cast within `pod.near` metres of the point under her chandelier brings one up at
+//   `pod.chance` (`prop` names the thing brought up: a shard, where Sporewood's is a cracked pod).
+// - opens: nothing yet. Her landing would open the fourth water, which does not exist, and the ending says so.
+Object.assign(wo.hunts.glasswater, {
+  legend: "lanterneye_sleeper",
+  hidden: !0,
+  taleEvening: 2,
+  character: {
+    place: "scriveners_desk",
+    at: { x: glassHall.desk.seat.x, z: glassHall.desk.seat.z },
+    lampEvening: 2,
+    phases: ["dusk", "gloomtide"],
+    reach: 8,
+    leave: 12,
+    // His line about what came back waits for the knot worn through.
+    worn: "leader",
+  },
+  part: { near: 12 },
+  find: {
+    chandelier: !0,
+    rise: 6,
+    take: 7,
+    motes: { from: [10, 14], pace: 0.5 },
+    boilEvery: [20, 30],
+    boilSeen: 25,
+    nudgedEvery: [10, 15],
+    nudgedSeen: 40,
+    boilClose: 5,
+  },
+  scenes: [
+    { kind: "light", on: "find", length: 5 },
+    { kind: "pass", on: "next", after: 46, length: 8 },
+  ],
+  // The parts that hold her: she rolls and spits the Mere Hook early in the fight, her skin wears through the Plain
+  // Knot (or the Ghostline) about halfway, and a weak line parts at the end. Her first take waits until the Circle Hook
+  // and the Sharkskin Trace are both on Murk's shelf or owned, as the other lakes' takes wait for theirs, so the plain
+  // parts can still be lost to her and teach. Her line is the Frostsilk, Glasswater's third line (hold 7,
+  // Wi.legend.minLineHold): she is the heaviest fish in the hall, and it is the hunt's line, as the Waxed Silk and the
+  // Mothsilk are; Glass-Gut (3) parts under her.
+  rig: {
+    order: ["hook", "leader", "line"],
+    right: { hook: "circle_hook", leader: "sharkskin_trace" },
+    at: { hook: 0.15, leader: 0.5 },
+    cause: { hook: "spat", leader: "snapped", line: "snapped" },
+    takeNeeds: ["circle_hook", "sharkskin_trace"],
+    depth: "glow",
+    bait: ["fresh_strip", "cod_head"],
+  },
+  // The line-up (sketch 3): the five suspects tagged with the fish (wo.lineupMarks), in the plan's order.
+  lineup: wo.lineupMarks.glasswater.lineup.slice(),
+  // The marks on the bookcase glass (PAD_MARKS draws them): the skate's thorns, the musky's and the zander's teeth,
+  // the ratfish's spine and the kaluga's scutes, each on its own catch card once the ledger line is drawn; and hers,
+  // a fine sanded frost, on the shards.
+  marks: {
+    order: ["frost", "thorns", "teeth", "spine", "scutes"],
+    own: { ...wo.lineupMarks.glasswater.own },
+    pod: { mark: "frost", near: 10, chance: 0.3, prop: "shard" },
+    leftBy: {
+      thorns: "shelf_skate",
+      teeth: ["mirror_musky", "glasseye_zander"],
+      spine: "ghost_ratfish",
+      scutes: "crystalback_kaluga",
+    },
+    art: "glasswater",
+  },
+  // No hunt beat brings tackle here: the Circle Hook, the Ghostline and the Sharkskin Trace keep the light step's
+  // arrivals (wo.arrivals.glasswater).
+  beats: {},
+  // The notepad: its five sketches (PAD_ART.glasswater), keyed as Mossmere's: map "The open line" (the Scrivener's
+  // ledger), taken "The light below", lineup, swirl "The refusal", back "What came back".
+  pad: {
+    art: "glasswater",
+    places: [
+      { key: "map", n: 1, page: "where" },
+      { key: "taken", n: 2, page: "where" },
+      { key: "lineup", n: 3, page: "suspects" },
+      { key: "swirl", n: 4, page: "gear" },
+      { key: "back", n: 5, page: "gear" },
+    ],
+    // Sketch 4 for a save that had landed her before the hunt: as Glass Larvae under the float would have drawn it.
+    oldSwirl: { kind: "left", bait: "glass_larva" },
+  },
+  // Mossmere's bounty (900) at Glasswater's own multiplier for it (economy.prices "bounty", 1.17): 1,050.
+  bounty: lakeShelfRound(wo.hunts.mossmere.bounty, lakePriceScale(wo, "glasswater", "bounty")),
+  relic: "twelfth_lamp",
+  opens: null,
+});
+// ---- The Lanterneye Sleeper herself (glasswater-plan.md "The story", "Fish": the legend, on top of the ten) ------------
+// A sleeper shark (the Greenland shark, River Monsters S5 "Legend of Loch Ness" and S9 "Ice Cold Killer"): about five
+// metres long, slow and heavy, centuries old, with glowing motes on her blind eyes. Her record, as a giant's is made, but
+// a legend: never on the lake's list, never in a place's pool, only in her hunt. She is never drawn yet (wo.undrawn):
+// her model waits for the designer, so the fight shows only the line and the water, and her card and her Journal page
+// show the Journal's "?" for a fish it has no drawing of, where her picture will go.
+{
+  let rec = {
+    id: "lanterneye_sleeper",
+    name: "Lanterneye Sleeper",
+    zone: "glasswater",
+    rarity: "legendary",
+    tier: 5,
+    value: 360,
+    food: 70,
+    oil: 70,
+    time: "gloom",
+    depth: [0.8, 1],
+    bait: "fresh_strip",
+    behavior: "sinker",
+    difficulty: Ta(5, "sinker", !0),
+    boss: {
+      enrage: 75,
+      phases: [
+        { at: 0, name: "Waking", mechanic: "none" },
+        { at: 0.4, name: "The Long Pull", mechanic: "none" },
+        { at: 0.75, name: "Last Light", mechanic: "flicker", every: 8, hide: 1.5 },
+      ],
+      cue: "Pale lights gather on the water as she turns.",
+    },
+    size: U5(480, 640),
+    family: "bottom",
+    prefers: "mist",
+    phase: 1,
+    src: "v3",
+    // Her flat drawing's colours, for when it is made; while she is undrawn nothing reads them.
+    model: {
+      shape: "catfish",
+      body: 0x4c5a62,
+      belly: 0x9eaab0,
+      fin: 0x3e4a52,
+      glow: 0xd6f4ff,
+      pattern: "none",
+      eyes: "glow",
+      scale: 2.4,
+    },
+    hint: "She feeds under the last chandelier, just after it goes out, on cut bait under a lit float.",
+    lore: "She's a sleeper shark, so old she may have seen the Vault's lamps lit. Pale lights cling to her eyes, and she finds her food by smell.",
+  };
+  rec = V5(rec);
+  Nf.push(rec), (Pf[rec.id] = rec);
+  // The lake's own record names her its legend (the hunt's legend pool, at the Deep Stair).
+  let zone = Wr.find((z) => z?.id === "glasswater");
+  zone && (zone.legendary = rec.id);
+  // A legend's row in the lake's hook table is all nulls: her hunt's rig decides her bait.
+  bs.glasswater?.hook?.table &&
+    (bs.glasswater.hook.table[rec.id] = glassHookRow(GLASS_ROLES.map(() => null)));
+  // Her fight: slow and heavy, the long pull of a sleeper shark that hangs deep and will not come up, then a last
+  // stand by the raft. At 13 (the Meadowback Pacu's 12), on the Frostsilk she is landed about 3 times in 8 with the
+  // starter rod and reel (0.37 struck) and a little under 1 in 2 with the best (0.46; her cap is the legends' 0.5).
+  Wi.legend.fight.lanterneye_sleeper = 13;
+  Wi.legend.fightRun.lanterneye_sleeper = 24;
+  Wi.legend.style.lanterneye_sleeper = "sinker";
+  Wi.legend.minLineHold.lanterneye_sleeper = 7;
+  Ds.legendPlays.lanterneye_sleeper = {
+    dur: 46,
+    set: ["take", "hold", "run", "still", "circle", "lastStand", "lift"],
+  };
+}
+// Species whose drawings and model are not made yet (the designer's look waits), by id: the fight shows only the line
+// and the water (no model is made for them, and neither the dark shape nor the shadow of a hooked fish shows), and the
+// catch card, the Journal and every flat picture show the game's own mark for a fish not drawn, the "?" of the Journal's
+// undiscovered fish, in their place (fishUndrawn, undrawnArt, undiscoveredArt). Take an id out of here once its model is
+// in, and it is drawn as any fish is.
+wo.undrawn = { lanterneye_sleeper: "unknown" };
+function fishUndrawn(species) {
+  let id = typeof species == "string" ? species : species?.id;
+  return typeof id == "string" && !!wo.undrawn && Object.hasOwn(wo.undrawn, id);
+}
+// Her losses (Mossmere's thief's, in her own words): the hook spat out, the knot worn through, the line parted.
+Ca.legendAway.lanterneye_sleeper = {
+  hook: "That one got away! Your hook comes back clean. It was rolled in the jaw and spat out. You draw it in your notepad.",
+  leader:
+    "That one got away! Your knot comes back worn through, as fine as if it were sanded. You draw it in your notepad.",
+  line: "That one got away! Your line parts by the rod. You draw it in your notepad.",
+  fight: "It shook free right under the raft. Everything held.",
+  weaker: "It will be a little weaker next time.",
+  after: {
+    hook: "That one got away! Your hook comes back clean, spat out.",
+    leader: "That one got away! Your knot comes back worn through.",
+    line: "That one got away! Your line parts by the rod.",
+  },
+};
+// The Twelfth Lamp (wo.relics): a small glass lamp holding one of her motes, lit on the raft (makeTwelfthLamp, mount
+// "raft_twelfth"), given at the tally after she is landed. At night a lure's strike comes `nightLureBite` times as
+// often (lureNightMult, the lure's strike roll each second), in every lake, as Hob's Lamp goes with you.
+wo.relics.twelfth_lamp = { stat: { nightLureBite: 1.2 }, mount: "raft_twelfth", from: "glasswater" };
+// How much more often a lure is struck now: a relic's nightLureBite after dark (phase "gloomtide"), else 1.
+function lureNightMult(meta, phase) {
+  if (phase !== "gloomtide") return 1;
+  let id = Sr(meta?.loop?.relics).find((r) => ka(wo.relics?.[r]?.stat?.nightLureBite, 0) > 0);
+  return id ? ka(wo.relics[id].stat.nightLureBite, 1) : 1;
+}
+// Glasswater's hunt words (glasswater-plan.md; voice.md): the tale and Murk's lines, the Scrivener's, the light and
+// the motes on the water, the shards and the marks, the refusals, the notepad and the ending. Until she is landed she
+// is "the light below", and the narrator says "it".
+Object.assign(Ca.hunts.glasswater, {
+  tale: "The Vault kept a ledger of every lamp it ever lit. The twelfth lamp went out four hundred years ago, but its line was never closed.",
+  murk: {
+    tale: "On the darkest nights a pale light still moves deep under the hall, they say. The Scrivener keeps that ledger at his desk in the nave, so sail over and ask him.",
+    findHob:
+      "The Scrivener's green lamp is lit at his desk from dusk. Sail close to it and say good evening to him.",
+    mapPassed:
+      "The Scrivener sent you a copy of the open line in his ledger. He says the light rises under a chandelier.",
+    // Nudges while her water is not found: not near the last chandelier in her time, after one evening and after
+    // two; near it but no find, after one evening. Then his word once it is found.
+    midnight: "Try to be under the chandelier that goes out last, once the hall goes dark.",
+    sail: "Sail out into the nave after dusk, and watch the six chandeliers go out one by one.",
+    boils:
+      "After the last chandelier goes out, watch for faint lights rising from the deep, and follow them.",
+    found:
+      "A light rose right under your raft? The Scrivener has marked all six chandeliers on your chart for you.",
+    spot: "Fish under the last chandelier after it goes out, and keep a close eye on your rig.",
+    lineup:
+      "Something has been rubbing the bookcase glass, and it comes up frosted. Five fish here could do it, so catch each of them and see.",
+  },
+  drawn: "You draw it in your notepad.",
+  // The marks: each suspect's own, on its catch card (`own`), and hers, on the shards (`pod`, and its mark's line).
+  marks: {
+    own: {
+      thorns: "Look at its tail. Its thorns scratch glass in rows of short lines.",
+      teeth: "Look at its teeth. They score glass with long, thin scratches.",
+      spine: "Look at its back fin. The spine on it scratches glass in one sharp line.",
+      scutes: "Look at its back. Its bony plates scrape glass in wide bands.",
+    },
+    pod: "Your hook comes up with a shard of glass from a bookcase door.",
+    frost: "It is frosted all over, very fine, as if it were rubbed with sand.",
+  },
+  // Her water: the light rising, the motes drifting up to her chandelier, and the chandeliers on the chart.
+  water: {
+    rise: "A pale light rises under your raft, then sinks back into the dark.",
+    boil: "A faint light drifts up from the deep, {where}.",
+    where: { ahead: "ahead of you", behind: "behind you", left: "to your left", right: "to your right" },
+    boilClose: "A faint light drifts up from the deep, right under you.",
+  },
+  // The two scenes' lines, said as each ends, and the title of each on a plain title card.
+  scenes: {
+    light: { title: "The light below", after: "It sinks back into the dark, slow and easy." },
+    pass: {
+      title: "The pass",
+      after: "A great pale light glides under the raft and is gone. This is when it feeds.",
+    },
+  },
+  // The Scrivener: slow and precise, a reader of ledgers who keeps them by touch (twelve lines).
+  hob: {
+    tag: "The Scrivener",
+    // His first talk, four boxes. The last two go with his ledger line, so a player Murk gave the copy to hears two.
+    first: [
+      "Good evening. I am the Scrivener, and I keep the Vault's ledger. My eyes are long gone, so I read it by touch.",
+      "Every lamp the kingdom ever lit has a line in here. Each line is closed when its lamp goes out, all but one.",
+      "This is lamp twelve, on the north row. It went out four hundred years ago, but its light still moves below the hall.",
+      "Here, I have copied its line out for you. The light always rises under the chandelier that goes out last.",
+    ],
+    // One a night after that, in order. His later lines wait for sketches 2, 4 and 5.
+    nights: {
+      ledger: "I have kept this ledger for sixty years. I know every line in it by the feel of the ink.",
+      dimming: "Each night the chandeliers go out one by one. I hear each one go, and I count them.",
+      deep: "On the darkest nights I hear something move below the hall. It is slow, and it is very old.",
+      // Only once sketch 2 is drawn.
+      taken: "A light rose under your raft? Then the line is true. Lamp twelve is still down there.",
+      // Only once sketch 4 is drawn.
+      swirl: "It turned away from your bait? It knows what it likes, then. Things that old often do.",
+      // Only once a knot worn through is drawn in sketch 5.
+      worn: "Your knot came back worn through, as if by sand? Then its skin is rough, like an old book's binding.",
+    },
+    greeting: "Good evening to you. Mind the stone steps, because they are wet after dark.",
+    next: "Next",
+    ok: "Got it",
+    after: {
+      landed:
+        "So lamp twelve is found at last. I will close its line in the ledger tonight, in my very best hand.",
+    },
+  },
+  pad: {
+    tab: "Notepad",
+    intro:
+      "This is your notepad. Each time you find a clue, you draw it here. Look at the pictures to work out what you're hunting, and where.",
+    pages: { where: "Where", suspects: "Suspects", gear: "Gear" },
+    titles: {
+      map: "The open line",
+      taken: "The light below",
+      lineup: "The line-up",
+      swirl: "The refusal",
+      back: "What came back",
+    },
+    blank: "Not found yet",
+    nextHead: "What to try next",
+    next: {
+      hob: "The Scrivener's lamp is lit at his desk from dusk. Sail close to talk to him.",
+      midnight: "Be under the chandelier that goes out last, once the hall goes dark.",
+      boils: "After the last chandelier goes out, follow the faint lights rising from the deep.",
+      spot: "Fish under the last chandelier after it goes out, and watch your rig.",
+      swirl: "Look again at the refusal in your notepad.",
+      sells: "Your notepad shows what broke. Murk sells what holds.",
+      fix: "Fix what broke, then fish under the last chandelier after dark.",
+    },
+    // Sketch 1, the open line in the Scrivener's ledger, and its second line; the chandeliers once the light has risen.
+    map: "Lamp twelve on the north row is still open. Its light rises under the chandelier that goes out last.",
+    end: "The chandeliers go out in a new order each night.",
+    chandeliers: "The ledger marks all six chandeliers. The light rises under the last one out.",
+    // Sketch 2.
+    taken: "A pale light rose under the raft, below the last chandelier. Then it sank.",
+    // Sketch 1's labels, as the art reads them.
+    labels: { lamp: "Lamp 12", row: "north row", open: "open", last: "last", first: "first" },
+    art: {
+      map: "A page of the Scrivener's ledger, with one line left open",
+      end: "Six chandeliers going out in turn, the last one ringed",
+      taken: "A pale light under the raft, below a chandelier, with motes about it",
+      swirl: "Your rig, and a pale light turning away below it",
+      hook: "A bare hook, spat out",
+      leader: "A knot worn through, frayed fine",
+      line: "A rod tip with the line parted just below it",
+      held: "Your hook, your leader and your line drawn whole",
+    },
+    // Sketch 4, The refusal: "left", a bait she won't take ({bait}); "float", cut bait under the cork; "lure".
+    swirl: {
+      left: "It nosed {bait} and turned away. It wants fresh cut bait, under a lit float.",
+      float: "It nosed the cut bait under the cork and turned away. It wants a lit float.",
+      lure: "It turned away from the lure. It wants fresh cut bait, under a lit float.",
+      bunch: "It nosed {bait} and turned away. It wants fresh cut bait, under a lit float.",
+    },
+    // Sketch 5, What came back.
+    back: {
+      hook: "The hook came back clean. It was rolled in the jaw and spat out.",
+      leader: "The knot came back worn through, as fine as if it were sanded.",
+      line: "The line parted by the rod, so it is too heavy for this line.",
+      held: "Your hook, your leader and your line all held.",
+      mine: "mine",
+      hobs: "the ledger's",
+    },
+    heldTitle: "What held",
+    // Sketch 3, the line-up, and the marks strip: each suspect by its name and its mark on a pane of glass.
+    lineup: {
+      head: "These five fish could scratch the bookcase glass.",
+      frame: "It isn't any of these, so far.",
+      none: "It's none of them. Nobody here has ever caught it.",
+      landed: "It was her all along.",
+      fish: {
+        shelf_skate: {
+          name: "Shelf Skate",
+          why: "Its thorns scratch glass in short rows. They don't frost it.",
+        },
+        mirror_musky: {
+          name: "Mirror Musky",
+          why: "Its teeth score glass in long scratches. They don't frost it.",
+        },
+        ghost_ratfish: {
+          name: "Ghost Ratfish",
+          why: "Its spine scratches one sharp line. It doesn't frost the glass.",
+        },
+        crystalback_kaluga: {
+          name: "Crystalback Kaluga",
+          why: "Its plates scrape the glass in wide bands. They don't frost it.",
+        },
+        glasseye_zander: {
+          name: "Glasseye Zander",
+          why: "Its teeth score glass in long scratches too. Teeth don't frost it.",
+        },
+      },
+      marks: {
+        thorns: {
+          open: "Thorns scratch glass in short rows.",
+          match: "A skate's thorns scratch glass in short rows.",
+        },
+        teeth: {
+          open: "Teeth score glass in long scratches.",
+          match: "A musky's or a zander's teeth score glass in long scratches.",
+        },
+        spine: {
+          open: "A spine scratches one sharp line.",
+          match: "A ratfish's spine scratches one sharp line.",
+        },
+        scutes: {
+          open: "Bony plates scrape glass in wide bands.",
+          match: "A kaluga's plates scrape glass in wide bands.",
+        },
+        frost: {
+          open: "Something frosts the glass very fine, as if with sand.",
+          landed: "Her rough skin frosts the glass very fine, like sand.",
+        },
+      },
+      labels: { thorns: "thorns", teeth: "teeth", spine: "spine", scutes: "plates", frost: "frost" },
+      art: {
+        frame: "An empty frame with a question mark",
+        out: "crossed out",
+        thorns: "A pane of glass scratched in short rows",
+        teeth: "A pane of glass scored with long scratches",
+        spine: "A pane of glass with one sharp scratch",
+        scutes: "A pane of glass scraped in wide bands",
+        frost: "A pane of glass frosted fine all over",
+      },
+    },
+    close: "Got it",
+    lake: "Glasswater Vault",
+    solved: "You solved it. It was never a lamp. It was her.",
+  },
+  // The seal she would put on the chart her landing opens, before she is landed.
+  seal: "Land the light below.",
+});
+Object.assign(Ca.hunts.glasswater.time, {
+  // The lines the two scenes say as each ends, the same as a plain title card's.
+  lightRose: Ca.hunts.glasswater.scenes.light.after,
+  passed: Ca.hunts.glasswater.scenes.pass.after,
+  // The Journal's lines once she is landed, and the Odds sheet's.
+  bites: "She feeds under the chandelier that goes out last, just after it goes out.",
+  feeds: "feeds under the chandelier that goes out last, just after it goes out",
+  odds: "The {name} bites only in the few minutes after the last chandelier goes out.",
+});
+// Her refusals under her chandelier: something huge noses the bait and sinks back into the dark, and a line once a
+// night for each part.
+Ca.hunts.glasswater.refusal = {
+  lure: "Something huge rises under the lure, noses it, and sinks back into the dark.",
+  floatLive: "Something huge noses the cut bait under the cork, and sinks back into the dark.",
+  float: "Something huge noses {bait} under the cork, and sinks back into the dark.",
+  bait: "Something huge noses {your}, and sinks back into the dark.",
+  bunch: "Something huge noses {your}, and sinks back into the dark.",
+  wire: "Something huge noses {bait}, and sinks back into the dark.",
+  lesson: "Something noses {bait}, and sinks away. It remembers the {part}.",
+  parts: { hook: "hook", leader: "knot", line: "line" },
+  drawn: "Something huge noses your bait and turns away. You draw what you saw.",
+  baits: {
+    fresh_strip: { the: "the Fresh Strip", your: "your Fresh Strip", them: "it" },
+    cod_head: { the: "the Cod's Head", your: "your Cod's Head", them: "it" },
+    glass_larva: { the: "the larvae", your: "your larvae", them: "them" },
+    ice_shrimp: { the: "the shrimp", your: "your shrimp", them: "them" },
+  },
+};
+// The end of the hunt: the measuring card, the release, Murk's lines at the tally, the Twelfth Lamp, and the next water.
+Ca.hunts.glasswater.ending = {
+  measured: [
+    "So that's the light below. She's a Lanterneye Sleeper, the oldest fish in Glasswater.",
+    "Pale lights cling to her eyes, and she cannot see. She finds her food by smell, in the cold and the dark.",
+  ],
+  release: "You let her go. She sinks back down into the dark, slow and easy, her light fading.",
+  bounty: "Bounty",
+  murk: {
+    landed: "You landed the light below at last! Sit down, and I'll count this one twice.",
+    lamp: "The Scrivener sent this for you. He has closed lamp twelve's line in his ledger, and he says this lamp is yours.",
+    // After the keepsake: the water her landing would open does not exist yet.
+    next: "There's no water past this one on my chart yet. When a new one is charted, the barge will take you there.",
+  },
+  lamp: {
+    name: "The Twelfth Lamp",
+    line: "One of her pale motes glows inside it. At night, fish strike your lures a little more often while it is lit on your raft. It goes with you to every lake.",
+  },
+};
+// ==== end of Glasswater's hunt: its rules and words ===================================================================
 
 function shapeFirstEffort(efforts, profile) {
   const phase = {
@@ -84730,7 +85201,13 @@ var glassLibNow = null;
 // The bookcases' glass doors can take a frost (the hunt's clue, later): `k` from 0 (clear) to 1, through `map` (a
 // texture whose red is the frost; none: an even frost) on every door. Returns false when no library is drawn.
 function glassDoorFrost(k = 0, map = null) {
+  glassLibNow && (glassFrostSet = { lib: glassLibNow, k: Math.max(0, Math.min(1, Number(k) || 0)) });
   return glassLibNow ? (glassLibNow.frost(k, map), !0) : !1;
+}
+// The frost last set on the library now drawn (glassDoorFrost), 0 for a library given none yet.
+var glassFrostSet = { lib: null, k: 0 };
+function glassFrostNow() {
+  return glassLibNow && glassFrostSet.lib === glassLibNow ? glassFrostSet.k : 0;
 }
 // The spines' picture: rows of books of many colours, leaning, gapped and stacked, painted once.
 function glassSpinesTex(keep) {
@@ -87812,6 +88289,57 @@ function huntArtDebug(game) {
         },
         () => list.forEach((m) => m.dispose()),
       );
+    }
+    // Glasswater's pieces: pale motes on their way in to a point (o.tx, o.tz; held where they are), a frosted shard,
+    // and the Twelfth Lamp on the raft's deck.
+    if (piece === "glassMotes") {
+      let n = o.n ?? 6,
+        tx = o.tx ?? at.x,
+        tz = o.tz ?? at.z,
+        g = new fo(),
+        list = [];
+      g.name = "debug:glassMotes";
+      for (let i = 0; i < n; i++) {
+        let m = makeGlassMote({ low }),
+          a = (i / n) * Math.PI * 2 + 0.3,
+          f = (i % 3) / 3,
+          r = (o.r ?? 12) * (1 - 0.7 * f),
+          k = 0.35 + 0.65 * f;
+        m.group.position.set(tx + Math.cos(a) * r, waterY(tx, tz) + 0.05, tz + Math.sin(a) * r);
+        m.group.scale.setScalar(k), g.add(m.group), list.push({ m, k });
+      }
+      return add(
+        "glassMotes",
+        g,
+        (dt) => list.forEach(({ m, k }) => m.update(dt, { k })),
+        () => list.forEach(({ m }) => m.dispose()),
+      );
+    }
+    if (piece === "shard") {
+      let sh = makeFrostShard({ low });
+      sh.group.position.set(at.x, (o.y ?? 0.5) + waterY(at.x, at.z), at.z),
+        (sh.group.rotation.y = o.yaw ?? 0);
+      o.scale && sh.group.scale.setScalar(o.scale);
+      return add(
+        "shard",
+        sh.group,
+        (dt) => sh.update(dt),
+        () => sh.dispose(),
+      );
+    }
+    if (piece === "twelfthLamp") {
+      let deck = raftDeck(),
+        lamp = makeTwelfthLamp();
+      if (!deck) return null;
+      lamp.group.position.set(...(o.at || TWELFTH_LAMP_MOUNT)), deck.add(lamp.group);
+      lamp.group.scale.setScalar(o.scale ?? TWELFTH_LAMP_SCALE);
+      shown.push({
+        name: "twelfthLamp",
+        obj: lamp.group,
+        tick: (dt) => lamp.update(dt, { night: night() }),
+        dispose: () => lamp.dispose(),
+      });
+      return run(), "twelfthLamp";
     }
     if (piece === "meadow") {
       let deck = raftDeck(),
@@ -93992,7 +94520,10 @@ $1`,
   let gwGhLamp = null,
     // Burr himself (makeBurr, the art's, looked up when his lamp is first lit), at the spot kept for him.
     gwBurr = null,
-    gwBurrTried = !1;
+    gwBurrTried = !1,
+    // (Glasswater) the Scrivener himself, once his look is approved (makeScrivener, the art's), in his chair.
+    gwScriv = null,
+    gwScrivTried = !1;
   if (ve?.greenhouse)
     try {
       gwGhLamp = gwGreenhouseLamp(ve.greenhouse, {
@@ -94711,6 +95242,8 @@ $1`,
     // Hob's on his rock does below.
     gwGhLamp && gwGhLamp.update(greenhouseLampLit(e), K?.night ?? 1);
     gwLib && gwLib.update(H, Ee, je, K);
+    // (Glasswater) the hunt's frost on the bookcase doors, once the tale is told (updateGlassHuntFrost)
+    gwLib && updateGlassHuntFrost(e);
     // Burr stands at his spot beside the lamp (the arena's greenhouse.burr: x, y, z, yaw), only while it is lit and no
     // cutscene plays: the art's makeBurr({ low }), made the first time, updated with the raft and the night.
     if (ve?.greenhouse?.burr) {
@@ -94748,6 +95281,45 @@ $1`,
         ((gwBurr.group.visible = burrLit),
         burrLit &&
           gwBurr.update?.(Math.min(0.1, Math.max(0, H)), {
+            raft: e.player?.position ?? null,
+            night: K?.night ?? 1,
+          }));
+    }
+    // (Glasswater) The Scrivener sits in the chair his desk keeps for him (glassHall.desk.seat: x, y, z, yaw), only while
+    // his green lamp is lit and no scene plays: the art's makeScrivener({ low }), made the first time, updated with the
+    // raft and the night. Until the designer approves his look there is none, and he speaks from his desk in his box.
+    if (gwLib) {
+      let scrivLit = glassDeskLampLit(e) && !e.cinematic;
+      if (scrivLit && !gwScriv && !gwScrivTried && typeof makeScrivener == "function") {
+        gwScrivTried = !0;
+        try {
+          let made = makeScrivener({ low: g }),
+            group = made?.isObject3D
+              ? made
+              : made?.root?.isObject3D
+                ? made.root
+                : made?.group?.isObject3D
+                  ? made.group
+                  : null,
+            seat = glassHall.desk.seat;
+          if (group) {
+            group.position.set(seat.x, seat.y, seat.z);
+            group.rotation.y = seat.yaw;
+            group.name || (group.name = "Scrivener");
+            E.add(group);
+            group.traverse((obj) => {
+              obj.geometry && v(obj.geometry), obj.material && b(obj.material);
+            });
+            gwScriv = { group, update: typeof made?.update == "function" ? made.update.bind(made) : null };
+          }
+        } catch (err) {
+          console.warn("[world] Scrivener", err);
+        }
+      }
+      gwScriv &&
+        ((gwScriv.group.visible = scrivLit),
+        scrivLit &&
+          gwScriv.update?.(Math.min(0.1, Math.max(0, H)), {
             raft: e.player?.position ?? null,
             night: K?.night ?? 1,
           }));
@@ -107764,7 +108336,9 @@ function Cse(e) {
         }
       },
       createFish(f, u = 1) {
-        return o.createFish(f, u);
+        // A fish not drawn yet (wo.undrawn: the Lanterneye Sleeper, whose model waits for the designer) has no model:
+        // the fight and the landing show only the line and the water, as for a hidden fish.
+        return fishUndrawn(f) ? null : o.createFish(f, u);
       },
       createCreature(f = "wisp", u = {}) {
         return a.createCreature(f, u);
@@ -115293,6 +115867,15 @@ function hH(e, { raft: t = null, wick: n = null } = {}) {
       (a.meadow.dispose ? a.meadow.dispose() : a.meadow.group.removeFromParent?.(),
       (a.meadow = null),
       (a.meadowTried = !1));
+    // The Twelfth Lamp (wo.relics.twelfth_lamp, mount "raft_twelfth"): once it is yours it stands lit on the deck's
+    // side by the stern (TWELFTH_LAMP_MOUNT), in every lake, one of her motes glowing in it.
+    if (relicHeld(d, "twelfth_lamp") && !a.twelfth && l) {
+      let lamp = makeTwelfthLamp();
+      (lamp.group.name = "relic:twelfthLamp"), lamp.group.position.set(...TWELFTH_LAMP_MOUNT);
+      lamp.group.scale.setScalar(TWELFTH_LAMP_SCALE);
+      l.add(lamp.group), (a.twelfth = lamp), lamp.update(0, { night: 0 });
+    }
+    !relicHeld(d, "twelfth_lamp") && a.twelfth && (a.twelfth.dispose(), (a.twelfth = null));
     // Glasswater's Bait Cooler (wo.cooler), once Murk has given it: a small lidded box on the deck by the cabin's side,
     // in the library's deep teal with brass corners and a handle, a frost on its pale lid. It is the lake's own part,
     // so it shows only while Glasswater's kit is the one aboard.
@@ -115383,11 +115966,15 @@ function hH(e, { raft: t = null, wick: n = null } = {}) {
       a.meadow?.update?.(Math.min(0.1, Math.max(0, Number(d) || 0)), {
         night: e.state?.run?.phase === "gloomtide" ? 1 : e.state?.run?.phase === "dusk" ? 0.5 : 0,
       });
+      a.twelfth?.update(Math.min(0.1, Math.max(0, Number(d) || 0)), {
+        night: e.state?.run?.phase === "gloomtide" ? 1 : e.state?.run?.phase === "dusk" ? 0.5 : 0,
+      });
     },
     debug: () => ({
       vane: !!a.vane,
       tassel: !!a.tassel,
       lamp: !!a.lamp,
+      twelfth: !!a.twelfth,
       whirligig: !!a.whirligig,
       rosette: !!a.rosette,
     }),
@@ -123593,7 +124180,7 @@ var Mle = (e, t) => ({
 // ---- The hunts' lookups (wo.hunts and Ca.hunts, by the water's id) -----------------------------------------------
 // The art's pieces for Sporewood's hunt, defined beside its other drawings and models (hunt-per-lake.md, "What the
 // art supplies"). Each is looked up with typeof when it is needed, so a build without one plays on without it.
-/* global PAD_MARKS, makeBurr, makeMossRaft, makeCrackedPod, makeMeadowOnRaft */
+/* global PAD_MARKS, makeBurr, makeMossRaft, makeCrackedPod, makeMeadowOnRaft, makeSleeperPass, makeScrivener */
 // A lake's hunt rules, or null for a lake with no hunt. Plain checks, so it works before the shared helpers exist.
 // An entry with no legend yet supplies only the pieces it names (Sporewood: its time clue, read by huntTimeOf) and
 // is not a hunt: every other hunt check there says no.
@@ -123635,7 +124222,9 @@ function huntWaterOfRelic(relicId) {
   return (relicId && huntWaters().find((water) => huntOf(water).relic === relicId)) || null;
 }
 // Her water on an evening: a hunt whose find names the eddy (find.eddy: Sporewood's) has it at that evening's spore
-// drift eddy (sporeDriftOf); any other at its find's fixed centre. { x, z } (and the eddy's id), or null.
+// drift eddy (sporeDriftOf); one whose find names the chandelier (find.chandelier: Glasswater's) under that evening's
+// last chandelier to go out (glassDimmingOf); any other at its find's fixed centre. { x, z } (and the eddy's or the
+// chandelier's id), or null.
 function herWaterAt(water, evening) {
   let find = huntOf(water)?.find;
   if (!find) return null;
@@ -123643,7 +124232,16 @@ function herWaterAt(water, evening) {
     let drift = sporeDriftOf(evening, water);
     return drift ? { x: drift.eddy.x, z: drift.eddy.z, id: drift.eddy.id } : null;
   }
+  if (find.chandelier) {
+    let dim = glassDimmingOf(evening, water);
+    return dim ? { x: dim.her.x, z: dim.her.z, id: dim.her.id } : null;
+  }
   return Number.isFinite(find.x) && Number.isFinite(find.z) ? { x: find.x, z: find.z } : null;
+}
+// Whether a hunt's water moves from evening to evening (herWaterAt): Sporewood's eddy, Glasswater's chandelier. Such
+// water is found by rising (find.rise), taken within find.take metres, and has no place to own.
+function herWaterMoves(find) {
+  return !!(find?.eddy || find?.chandelier);
 }
 // Her water tonight, on a trip in a lake with a hunt.
 function herWaterTonight(run) {
@@ -123847,6 +124445,17 @@ function updateHuntTime(game, run) {
     huntLanded(game.state?.meta?.loop, run.zone) || say(words.still);
   }
 }
+// The hunt's frost on Glasswater's bookcase doors (glasswater-plan.md, "Which fish she is not": something has been
+// brushing the glass): once Murk has told the tale, every door's glass is frosted a little (GLASS_DOOR_FROST), through
+// the library's own glassDoorFrost. Set when the want changes or a new library is drawn, so a hand set holds till then.
+var GLASS_DOOR_FROST = 0.4,
+  glassHuntFrost = { lib: null, want: -1 };
+function updateGlassHuntFrost(game) {
+  if (!glassLibNow) return;
+  let want = huntRecordOf(game?.state?.meta?.loop, "glasswater")?.taleAt > 0 ? GLASS_DOOR_FROST : 0;
+  if (glassHuntFrost.lib === glassLibNow && glassHuntFrost.want === want) return;
+  (glassHuntFrost = { lib: glassLibNow, want }), glassDoorFrost(want);
+}
 // ---- The seedfall's pods (Sporewood: wo.seedfall) ------------------------------------------------------------------
 // Each pod's own numbers on an evening, the same every time: where it lands in the Cup, when it drops (with the sigh
 // it falls on), where it rides in the drift's band and its ring in the eddy. Null for a lake with no seedfall.
@@ -124019,9 +124628,11 @@ function herWaterCorkAt(loop, water) {
 // The character's part of the lake (the shaded patch on his map, in lake units: the hunt's `part`), made once.
 const huntPartPts = new WeakMap();
 function inHuntPart(hunt, x, z, run = null) {
-  if (hunt?.part?.eddy > 0) {
+  // Water that moves (herWaterMoves): his part is within `eddy` (Sporewood's) or `near` (Glasswater's) metres of it.
+  let near = hunt?.part?.eddy > 0 ? hunt.part.eddy : hunt?.part?.near > 0 ? hunt.part.near : 0;
+  if (near > 0) {
     let at = run ? herWaterAt(run.zone, run.evening) : null;
-    return !!at && Math.hypot(x - at.x, z - at.z) <= hunt.part.eddy;
+    return !!at && Math.hypot(x - at.x, z - at.z) <= near;
   }
   let pts = huntPartPts.get(hunt);
   pts || huntPartPts.set(hunt, (pts = Array.isArray(hunt?.part) ? padBlobPts(...hunt.part) : []));
@@ -124086,18 +124697,22 @@ function updateHerWater(game, run) {
   if (!(Number(m.boilAt) > 0)) m.boilAt = t + gap();
   if (t < m.boilAt) return;
   m.boilAt = t + gap();
+  // Glasswater's pale motes (find.motes) set off as the moss rafts do, rising from the deep and in to her chandelier.
   let rafts = find.rafts,
-    near = !!rafts && !!raft && Math.hypot(raft.x - at.x, raft.z - at.z) < 45,
+    motes = find.motes,
+    drifts = rafts || motes,
+    near = !!drifts && !!raft && Math.hypot(raft.x - at.x, raft.z - at.z) < 45,
     a = near
       ? Math.atan2(raft.z - at.z, raft.x - at.x) + (Math.random() - 0.5) * 2.4
       : Math.random() * Math.PI * 2,
-    r = rafts
-      ? rafts.from[0] + Math.random() * (rafts.from[1] - rafts.from[0])
+    r = drifts
+      ? drifts.from[0] + Math.random() * (drifts.from[1] - drifts.from[0])
       : find.boilSpread * Math.sqrt(Math.random()),
     x = at.x + Math.cos(a) * r,
     z = at.z + Math.sin(a) * r;
   try {
     if (rafts) spawnMossRaft(game, run, { x, z, tx: at.x, tz: at.z, pace: rafts.pace, sink: rafts.sink });
+    else if (motes) spawnGlassMote(game, run, { x, z, tx: at.x, tz: at.z, pace: motes.pace });
     else
       game.water?.addRipple?.(x, z, 1.2),
         game.water?.addRipple?.(x + 0.6, z - 0.3, 1.2),
@@ -124112,6 +124727,7 @@ function updateHerWater(game, run) {
   m.boils = (m.boils | 0) + 1;
   m.lastBoil = { x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, t, word };
   rafts && (m.lastBoil.raft = { tx: at.x, tz: at.z });
+  motes && (m.lastBoil.mote = { tx: at.x, tz: at.z });
   word &&
     game.bus?.emit?.("toast", {
       text:
@@ -124120,13 +124736,13 @@ function updateHerWater(game, run) {
     });
   game.bus?.emit?.("hunt:boil", { ...m.lastBoil });
 }
-// Called every frame from the phase clock with the run, after her water: in a hunt whose water is the evening's
-// eddy (find.eddy: Sporewood's), once the character's map is drawn and in her time, the first time the raft comes
-// within find.rise metres of her water she surfaces there and it is found (findHerWater, by "rise"), with its
-// "hunt:found" event; the island cutscene follows (huntSceneDueOf).
+// Called every frame from the phase clock with the run, after her water: in a hunt whose water moves (herWaterMoves:
+// Sporewood's eddy, Glasswater's chandelier), once the character's map is drawn and in her time, the first time the
+// raft comes within find.rise metres of her water she shows herself there and it is found (findHerWater, by "rise"),
+// with its "hunt:found" event; the scene on "find" follows (huntSceneDueOf): the island, the light below.
 function updateHerFind(game, run) {
   let hunt = huntOf(run?.zone);
-  if (!hunt?.find?.eddy || !herTimeOpen(run)) return;
+  if (!herWaterMoves(hunt?.find) || !herTimeOpen(run)) return;
   let loop = game.state?.meta?.loop,
     record = huntRecordOf(loop, run.zone);
   if (!record || !(record.sketches?.map > 0) || record.found === !0 || record.landed > 0) return;
@@ -124178,14 +124794,23 @@ function huntPropModel(kind, low = !1) {
   let pool = huntProps.pool[kind] || (huntProps.pool[kind] = []),
     free = pool.find((p) => !p.busy);
   if (free) return free;
+  // The art's model for each kind: Sporewood's moss raft and cracked pod, Glasswater's pale mote and frosted shard.
   let make =
     kind === "raft"
       ? typeof makeMossRaft == "function"
         ? makeMossRaft
         : null
-      : typeof makeCrackedPod == "function"
-        ? makeCrackedPod
-        : null;
+      : kind === "mote"
+        ? typeof makeGlassMote == "function"
+          ? makeGlassMote
+          : null
+        : kind === "shard"
+          ? typeof makeFrostShard == "function"
+            ? makeFrostShard
+            : null
+          : typeof makeCrackedPod == "function"
+            ? makeCrackedPod
+            : null;
   if (!make) return null;
   let made = null;
   try {
@@ -124239,10 +124864,10 @@ function spawnMossRaft(game, run, { x, z, tx, tz, pace = 0.55, sink = 3 }) {
     };
   });
 }
-// The cracked pod on the line: from the float, up and in to the raft's side over the reel in, held there a moment,
-// then gone.
-function showCrackedPod(game, from, to) {
-  return addHuntProp(game, "pod", (t) => {
+// The cracked pod on the line (or a hunt's own thing brought up, `kind`: Glasswater's frosted shard): from the float,
+// up and in to the raft's side over the reel in, held there a moment, then gone.
+function showCrackedPod(game, from, to, kind = "pod") {
+  return addHuntProp(game, kind, (t) => {
     let f = Math.min(1, t / 0.7);
     return {
       x: from.x + (to.x - from.x) * f * 0.85,
@@ -124565,6 +125190,12 @@ function carryHerLineLesson(loop, water) {
   let record = huntRecordOf(loop, water);
   if (!record || record.lineLesson !== !0 || record.lessons.line) return;
   noteHerLoss(record, "line", Math.max(1, Math.trunc(Number(loop.evenings) || 0)), huntOf(water));
+}
+// Whether `bait` is her rig's bait (rig.bait: one id, Sporewood's Capseed, or a list, Glasswater's two cut baits), or
+// `fallback` for a rig that names none (Mossmere's Live Minnow, which she takes off the float and lets go).
+function herBaitIs(rig, bait, fallback = null) {
+  let want = rig?.bait ?? fallback;
+  return !!bait && (Array.isArray(want) ? want.includes(bait) : bait === want);
 }
 // The words that name a bait in her refusal lines (the hunt's refusal.baits: the worms, the minnow), or "the" and
 // its name.
@@ -125402,6 +126033,390 @@ function sporeSceneDirector(kind, game, { report = () => {} } = {}) {
 }
 HUNT_SCENES.island = (game, opts) => sporeSceneDirector("island", game, opts);
 HUNT_SCENES.crunch = (game, opts) => sporeSceneDirector("crunch", game, opts);
+// ---- Glasswater's hunt pieces (the plan's small items, in the library's style; decisions.md "Glasswater's hunt, its
+// rules, words and flow") --------------------------------------------------------------------------------------------
+// Nothing here is a creature: the motes and the light are lights, the shard is a piece of a bookcase door, the lamp a
+// small glass lamp. Each glow is an unlit sprite (no light is added); each piece is made only when it is needed. The
+// Sleeper's own model and the Scrivener's figure wait for the designer: their places are the pass (glassLightScene,
+// "pass") and the desk's seat (wo.hunts.glasswater.character.at), looked up as makeSleeperPass and makeScrivener.
+// A glow sprite as Js makes one, but untouched by fog: the hall's dark night fog would swallow a faint light far off.
+function glassGlow(o) {
+  let s = Js(o);
+  return (s.material.fog = !1), (s.material.needsUpdate = !0), s;
+}
+const GLASS_HUNT_C = {
+  mote: 0xe2f6ff,
+  moteHalo: 0x8fd2ea,
+  light: 0xd4f0ff,
+  lightHalo: 0x6fbfdc,
+  frost: 0xe3eeee,
+  frostRim: 0xffffff,
+  brass: 0xc9a44a,
+  globe: 0xbfe6ee,
+};
+// A pale mote drifting up from the deep: a small bright core in a soft halo, twinkling a little. { group, update(dt,
+// { height, night, k }), dispose() }; the hunt places it every frame (updateHuntProps) and scales it by k.
+function makeGlassMote({ low = !1 } = {}) {
+  let group = new fo(),
+    core = glassGlow({ color: GLASS_HUNT_C.mote, size: 1.3, opacity: 0.95, falloff: 2 }),
+    halo = glassGlow({ color: GLASS_HUNT_C.moteHalo, size: low ? 2.6 : 3.4, opacity: 0.3, falloff: 1.4 }),
+    t = Math.random() * 6;
+  group.name = "hunt:mote";
+  group.add(halo, core);
+  return {
+    group,
+    update(dt, { k = 1 } = {}) {
+      t += Math.max(0, Number(dt) || 0);
+      let tw = 0.85 + 0.15 * Math.sin(t * 5.3) * Math.sin(t * 2.1 + 1);
+      core.material.opacity = 0.95 * tw * Math.min(1, 0.35 + k);
+      halo.material.opacity = 0.3 * tw * k;
+    },
+    dispose() {
+      group.removeFromParent();
+      for (let s of [core, halo]) s.material.dispose();
+    },
+  };
+}
+// A mote from (x, z) in to her chandelier's spot (tx, tz) at `pace` metres a second: it starts dim and small, as if far
+// below, and brightens as it rises; at the spot it fades over a second and a half, or as her time ends.
+function spawnGlassMote(game, run, { x, z, tx, tz, pace = 0.5 }) {
+  let len = Math.hypot(tx - x, tz - z) || 1,
+    trip = len / Math.max(0.05, pace),
+    wob = Math.random() * Math.PI * 2;
+  return addHuntProp(game, "mote", (t) => {
+    let f = Math.min(1, t / trip),
+      e = f * f * (3 - 2 * f) * 0.2 + f * 0.8,
+      over = !herTimeOpen(run) || t > trip,
+      gone = Math.max(0, (t - trip) / 1.5),
+      rise = 0.35 + 0.65 * Math.min(1, f * 1.6),
+      k = over ? Math.max(0, 1 - gone) * rise : rise,
+      side = Math.sin(t * 0.9 + wob) * 0.35 * (1 - f);
+    return {
+      x: x + (tx - x) * e - ((tz - z) / len) * side,
+      z: z + (tz - z) * e + ((tx - x) / len) * side,
+      y: 0.03 + 0.06 * f,
+      yaw: 0,
+      k,
+      done: over && (t > trip ? gone >= 1 : k <= 0.01),
+    };
+  });
+}
+// A shard of bookcase glass brought up on the line, frosted fine all over: a thin, broken piece of glass, milky and pale
+// teal like the library's frosted doors, half see-through, with a bright broken edge and a glint that comes and goes.
+// { group, update(dt, { height }), dispose() }.
+function makeFrostShard({ low = !1 } = {}) {
+  let group = new fo(),
+    geos = [new Xn(0.15, 0.15, 0.01, 3, 1), new Xn(0.07, 0.07, 0.01, 3, 1)],
+    frost = Jl(GLASS_HUNT_C.frost, 1.15, { transparent: !0, opacity: 0.62 }),
+    edge = Jl(GLASS_HUNT_C.frostRim, 1.3, { transparent: !0, opacity: 0.9 });
+  geos[0].scale(1.35, 1, 0.8), geos[1].scale(1, 1, 1.6);
+  let pane = new An(geos[0], frost),
+    chip = new An(geos[1], frost),
+    rim = new An(new Xn(0.158, 0.158, 0.004, 3, 1, !0), edge);
+  geos.push(rim.geometry);
+  rim.geometry.scale(1.35, 1, 0.8);
+  pane.add(rim);
+  pane.rotation.set(Math.PI / 2 - 0.25, 0, 0.4);
+  chip.position.set(0.13, -0.05, 0.02), chip.rotation.set(Math.PI / 2 - 0.1, 0.3, 1.2);
+  group.name = "hunt:shard";
+  group.add(pane, chip);
+  let glint = low ? null : Js({ color: 0xffffff, size: 0.28, opacity: 0, falloff: 3 });
+  glint && (glint.position.set(0.05, 0.04, 0.01), group.add(glint));
+  let t = 0;
+  return {
+    group,
+    update(dt) {
+      t += Math.max(0, Number(dt) || 0);
+      glint && (glint.material.opacity = 0.6 * Math.max(0, Math.sin(t * 2.2)) ** 6);
+    },
+    dispose() {
+      group.removeFromParent();
+      geos.forEach((g) => g.dispose());
+      frost.dispose(), edge.dispose();
+      glint && glint.material.dispose();
+    },
+  };
+}
+// ---- Glasswater's two scenes: the light rising under the raft (beat 9, on "find") and the pass at the next Dimming
+// (beat 10, on "next"). Directors with the bird's contract, as Sporewood's: made with (game, { report }), they offer
+// begin(cue), update, skip, stop, state and seek. Each is a stand-in of light and motes with no shape of a fish, as
+// the lake film's "below": a large pale light under the raft, and her motes about it.
+//   light: the light comes up from the deep under the raft, holds, and sinks back into the dark (about 5 s).
+//   pass: the light glides slowly under the raft from one side to the other, her motes trailing it (about 8 s).
+// The scene stops the evening's clock (game.cinematic), frames the raft from above with the landmark camera, and at
+// its end (played or skipped) says its line (Ca.hunts[water].time[rule.line]). Events: "hunt:lightScene" and
+// "hunt:passScene", { phase: "start" | "end", x, z, skipped }. Its pieces are made at begin and freed at its end. Once
+// the Sleeper's model is approved, a director the art makes (makeSleeperPass) is used for the pass in its place.
+const GLASS_SCENE_RULES = {
+  light: {
+    length: 5,
+    up: [0.3, 2.1],
+    down: [2.9, 4.7],
+    size: 5.5,
+    depth: 0.06,
+    motes: { high: 10, medium: 8, low: 5 },
+    frame: { r: 2.6, dist: 10, elev: 48 },
+    back: 0.8,
+    line: "lightRose",
+  },
+  pass: {
+    length: 8,
+    glide: [0.4, 7.4],
+    span: 16,
+    size: 6.5,
+    depth: 0.06,
+    motes: { high: 14, medium: 10, low: 6 },
+    frame: { r: 3.2, dist: 12, elev: 52 },
+    back: 0.9,
+    line: "passed",
+  },
+};
+function glassLightScene(kind, game, { report = () => {} } = {}) {
+  const base = GLASS_SCENE_RULES[kind],
+    event = `hunt:${kind}Scene`;
+  let scene = null;
+  const safe = (what, fn) => {
+      try {
+        return fn();
+      } catch (err) {
+        report(`${kind}Scene.${what}`, err);
+      }
+    },
+    emit = (name, payload) => safe("emit", () => game.bus?.emit?.(name, payload)),
+    ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)),
+    span = (t, a, b) => ease((t - a) / Math.max(0.001, b - a)),
+    waterY = (x, z) => safe("water", () => Number(game.water?.getHeight?.(x, z)) || 0) || 0;
+  function begin(cue = null) {
+    let run = game.state?.run,
+      root = game.render?.scene;
+    if (scene || !base || game.flow !== "playing" || game.cinematic === !0 || !run || !root) return !1;
+    let rule = { ...base, ...(Sr(wo.hunts?.[run.zone]?.scenes).find((s) => s?.kind === kind) || {}) },
+      raft = game.player?.position,
+      at =
+        cue?.raft && Number.isFinite(cue.raft.x)
+          ? cue.raft
+          : Number.isFinite(raft?.x)
+            ? { x: raft.x, z: raft.z }
+            : Number.isFinite(cue?.x)
+              ? { x: cue.x, z: cue.z }
+              : null;
+    if (!at) return !1;
+    // the way the camera looks from now (its side, from the raft), so the frame turns as little as it can
+    let m = game.render?.camera?.matrixWorld?.elements,
+      cx = m ? m[12] - at.x : 0,
+      cz = m ? m[14] - at.z : 1,
+      cl = Math.hypot(cx, cz) || 1;
+    (cx /= cl), (cz /= cl);
+    // the pass runs across the camera's view, under the raft
+    let ux = -cz,
+      uz = cx;
+    let q = safe("quality", () => game.render?.getQuality?.()) || "high",
+      group = new fo(),
+      light = glassGlow({ color: GLASS_HUNT_C.light, size: rule.size, opacity: 0, falloff: 1.6 }),
+      halo = glassGlow({ color: GLASS_HUNT_C.lightHalo, size: rule.size * 1.9, opacity: 0, falloff: 1.3 }),
+      n = Math.max(0, Math.trunc(rule.motes?.[q] ?? rule.motes?.low ?? 0)),
+      rng = jc(kind === "light" ? 7711 : 7712),
+      motes = [];
+    group.name = `huntScene:${kind}`;
+    group.add(halo, light);
+    for (let i = 0; i < n; i++) {
+      let s = glassGlow({ color: GLASS_HUNT_C.mote, size: 0.38 + 0.2 * rng(), opacity: 0, falloff: 2.6 });
+      group.add(s);
+      motes.push({ s, a: rng() * Math.PI * 2, r: 0.6 + rng() * 2.4, ph: rng() * 6, lag: rng() });
+    }
+    root.add(group);
+    scene = { t: 0, rule, x: at.x, z: at.z, ux, uz, group, light, halo, motes, fired: {}, zone: run.zone };
+    game.cinematic = !0;
+    safe("frame", () =>
+      game.render?.frameLandmark?.(
+        { x: at.x, y: 0.2, z: at.z, ...rule.frame, side: [cx, cz] },
+        { dur: rule.length - rule.back, back: rule.back },
+      ),
+    );
+    pose(0);
+    emit(event, { phase: "start", x: at.x, z: at.z });
+    return !0;
+  }
+  // Where the light is and how bright, at time t; its motes about it.
+  function pose(t) {
+    let s = scene,
+      { rule } = s,
+      k,
+      px = s.x,
+      pz = s.z;
+    if (kind === "light") k = span(t, rule.up[0], rule.up[1]) * (1 - span(t, rule.down[0], rule.down[1]));
+    else {
+      let f = span(t, rule.glide[0], rule.glide[1]),
+        d = (f - 0.5) * rule.span;
+      (px += s.ux * d), (pz += s.uz * d);
+      k = span(t, rule.glide[0], rule.glide[0] + 1.6) * (1 - span(t, rule.glide[1] - 1.6, rule.glide[1]));
+    }
+    let y = waterY(px, pz) + rule.depth,
+      grow = kind === "light" ? 0.55 + 0.45 * k : 1;
+    s.light.position.set(px, y, pz), s.halo.position.set(px, y - 0.01, pz);
+    s.light.scale.setScalar(rule.size * grow), s.halo.scale.setScalar(rule.size * 1.9 * grow);
+    s.light.material.opacity = 0.62 * k;
+    s.halo.material.opacity = 0.3 * k;
+    for (let i = 0; i < s.motes.length; i++) {
+      let mo = s.motes[i],
+        a = mo.a + t * (0.25 + 0.1 * mo.lag),
+        // in the pass they trail behind the light
+        back = kind === "pass" ? -1.5 - 2.5 * mo.lag : 0,
+        r = mo.r * (kind === "light" ? 0.6 + 0.6 * k : 1),
+        mx = px + Math.cos(a) * r + s.ux * back,
+        mz = pz + Math.sin(a) * r + s.uz * back,
+        tw = 0.75 + 0.25 * Math.sin(t * 4.1 + mo.ph);
+      mo.s.position.set(mx, waterY(mx, mz) + 0.05, mz);
+      mo.s.material.opacity = 0.85 * tw * Math.max(0, k - 0.15 * mo.lag);
+    }
+    return { x: px, z: pz, k };
+  }
+  function step(dt) {
+    let s = scene,
+      { rule } = s,
+      once = (key, at, fn) => !s.fired[key] && s.t >= at && ((s.fired[key] = !0), safe(key, fn));
+    s.t += dt;
+    let p = pose(s.t);
+    if (kind === "light") {
+      once("rise", rule.up[0] + 0.4, () => {
+        game.water?.addRipple?.(p.x, p.z, 0.5);
+        game.audio?.play?.("splash_small", { volume: 0.3, pitch: 0.4 });
+      });
+      once("sink", rule.down[0] + 0.3, () => game.water?.addRipple?.(p.x, p.z, 0.4, 0.4));
+    } else {
+      once("near", (rule.glide[0] + rule.glide[1]) / 2 - 0.5, () => {
+        game.water?.addRipple?.(s.x, s.z, 0.5);
+        game.audio?.play?.("splash_small", { volume: 0.25, pitch: 0.35 });
+      });
+    }
+  }
+  function update(dt) {
+    if (!scene) return;
+    if (game.flow !== "playing" || !game.state?.run) return void stop();
+    if (game.paused || !(dt > 0)) return;
+    step(Math.min(dt, 0.25));
+    scene.t >= scene.rule.length && finish(!1);
+  }
+  function putAway() {
+    let s = scene;
+    scene = null;
+    if (!s) return null;
+    safe("free", () => {
+      s.group.removeFromParent();
+      // (the glow textures are shared and cached, so only the materials are freed)
+      for (let sp of [s.light, s.halo, ...s.motes.map((mo) => mo.s)]) sp.material.dispose();
+    });
+    game.cinematic = !1;
+    return s;
+  }
+  function finish(skipped) {
+    if (!scene) return !1;
+    let { rule, x, z, zone } = scene;
+    skipped && safe("frame", () => game.render?.frameLandmark?.(null, { back: rule.back }));
+    putAway();
+    let words = huntTimeWords(zone);
+    rule.line && words?.[rule.line] && emit("toast", { text: words[rule.line], kind: "lore" });
+    emit(event, { phase: "end", skipped, x, z });
+    return !0;
+  }
+  function stop() {
+    if (!scene) return;
+    let { rule } = scene;
+    safe("frame", () => game.render?.frameLandmark?.(null, { back: rule.back }));
+    putAway();
+  }
+  return {
+    begin,
+    update,
+    skip: () => finish(!0),
+    stop,
+    state: () => (scene ? { kind, t: Math.round(scene.t * 100) / 100, x: scene.x, z: scene.z } : null),
+    // (for pictures and tests: plays on to second t and holds there)
+    seek(t) {
+      if (!scene) return !1;
+      for (let n = 0; scene.t < t - 1e-6 && n < 400; n++) step(Math.min(0.1, t - scene.t));
+      return step(0), !0;
+    },
+  };
+}
+// The light rising is always the stand-in; the pass is the art's director once the Sleeper's model is approved
+// (makeSleeperPass, looked up then), else the stand-in.
+HUNT_SCENES.light = (game, opts) => glassLightScene("light", game, opts);
+HUNT_SCENES.pass = (game, opts) =>
+  (typeof makeSleeperPass == "function" ? makeSleeperPass(game, opts) : null) ||
+  glassLightScene("pass", game, opts);
+// The Twelfth Lamp on the raft (wo.relics.twelfth_lamp): a small brass lamp with a glass globe, one of her pale motes
+// glowing inside it, a little brighter after dark. { group, update(dt, { night }), dispose() }, mounted on the deck at
+// TWELFTH_LAMP_MOUNT (the side by the stern, clear of the meadow, the vane and the whirligig), TWELFTH_LAMP_SCALE large.
+const TWELFTH_LAMP_MOUNT = [0.75, 0.24, 0.3],
+  TWELFTH_LAMP_SCALE = 1.5;
+function makeTwelfthLamp() {
+  let group = new fo(),
+    brass = sa({ color: GLASS_HUNT_C.brass, rim: 0.35 }),
+    glass = Jl(GLASS_HUNT_C.globe, 1.1, { transparent: !0, opacity: 0.3 }),
+    geos = [],
+    mesh = (geo, mat, y) => {
+      geos.push(geo);
+      let m = new An(geo, mat);
+      return (m.position.y = y), group.add(m), m;
+    };
+  group.name = "Twelfth Lamp";
+  mesh(new Xn(0.075, 0.085, 0.035, 8), brass, 0.018);
+  mesh(new Xn(0.03, 0.06, 0.03, 8), brass, 0.05);
+  mesh(new Ao(0.07, 10, 8), glass, 0.13);
+  mesh(new Xn(0.035, 0.05, 0.03, 8), brass, 0.205);
+  mesh(new Xn(0.012, 0.012, 0.04, 6), brass, 0.235);
+  let core = glassGlow({ color: GLASS_HUNT_C.mote, size: 0.16, opacity: 0.95, falloff: 2.8 }),
+    halo = glassGlow({ color: GLASS_HUNT_C.moteHalo, size: 0.9, opacity: 0.35, falloff: 1.8 });
+  core.position.y = 0.13;
+  halo.position.y = 0.13;
+  group.add(core, halo);
+  let t = 0;
+  return {
+    group,
+    update(dt, { night = 0 } = {}) {
+      t += Math.max(0, Number(dt) || 0);
+      let tw = 0.88 + 0.12 * Math.sin(t * 3.1) * Math.sin(t * 1.7 + 2);
+      core.material.opacity = 0.95 * tw;
+      halo.material.opacity = (0.22 + 0.2 * night) * tw;
+      core.position.y = 0.13 + 0.008 * Math.sin(t * 1.3);
+    },
+    dispose() {
+      group.removeFromParent();
+      geos.forEach((g) => g.dispose());
+      brass.dispose(), glass.dispose();
+      for (let s of [core, halo]) s.material.dispose();
+    },
+  };
+}
+// A fish not drawn yet (wo.undrawn) in a flat picture: the game's own mark for a fish the Journal has no drawing of, the
+// "?" it shows for one not yet discovered (the Journal's undiscoveredArt, the field guide's gw-guide-unknown), in the
+// same italic serif and faintness, in the picture's ink (opts.color, else the Journal's). Draws on `canvas` at opts.w
+// by opts.h (its own size otherwise) and returns it, as ch and Or do.
+function undrawnArt(canvas, opts = {}) {
+  let w = opts.w || canvas.clientWidth || canvas.width || 160,
+    h = opts.h || canvas.clientHeight || canvas.height || 90,
+    dpr = Math.min(2, (typeof devicePixelRatio == "number" && devicePixelRatio) || 1);
+  (canvas.width = Math.round(w * dpr)), (canvas.height = Math.round(h * dpr));
+  (opts.w || !canvas.style.width) && ((canvas.style.width = w + "px"), (canvas.style.height = h + "px"));
+  canvas.dataset && (canvas.dataset.undrawn = "unknown");
+  canvas.setAttribute?.("aria-hidden", "true");
+  let x = canvas.getContext?.("2d");
+  if (!x) return canvas;
+  let W = canvas.width,
+    H = canvas.height,
+    // (the Journal's 28 px in its 300 by 150 picture; as large again for a bigger picture, never past its height)
+    size = Math.round(dpr * Math.min(Math.max(28, h * 0.3), h * 0.6));
+  x.clearRect(0, 0, W, H);
+  x.globalAlpha = 0.55;
+  x.fillStyle = opts.color || "#ece8f4";
+  x.font = `italic ${size}px Georgia, serif`;
+  x.textAlign = "center";
+  x.textBaseline = "middle";
+  x.fillText("?", W / 2, H / 2);
+  x.globalAlpha = 1;
+  return canvas;
+}
 // One roll of a legend's bite for a cast, at its chance per cast (legendBaitChance). 1 or more always bites.
 function rollLegendBite(chance, rng) {
   return chance >= 1 || rng() < chance;
@@ -125416,12 +126431,13 @@ function legendBaitChance(
   { bait = null, lure = null, onLead = false, water = null, baitRecord = null } = {},
 ) {
   if (!species?.id || !bait || bait === "bare") return 0;
-  // A hunt whose rig names her one bait and depth part (Sporewood's: a Capseed on the Drift Float; `onLead` is then
-  // whether the cast fishes on that part) takes only that, at the top grade's chance (1 in 3), never under a lure.
+  // A hunt whose rig names her one bait and depth part (Sporewood's: a Capseed on the Drift Float; Glasswater's: either
+  // cut bait under the Glowbead Float; `onLead` is then whether the cast fishes on that part) takes only that, at the
+  // top grade's chance (1 in 3), never under a lure.
   const herRig = huntOf(huntWaterOf(species.id))?.rig;
   if (herRig?.bait) {
     const rule = wo.legendGradeBite || {};
-    return !lure && onLead && bait === herRig.bait ? ka(rule.chance, 0) * ka(Sr(rule.mult)[3], 0) : 0;
+    return !lure && onLead && herBaitIs(herRig, bait) ? ka(rule.chance, 0) * ka(Sr(rule.mult)[3], 0) : 0;
   }
   const row = z7(species.id, water);
   if (row && Object.values(row).some((grade) => grade != null)) {
@@ -125960,7 +126976,12 @@ function hF(
       ? legendBaitChance(W3(t, _t), {
           bait: p,
           lure: g,
-          onLead: huntOf(d)?.rig?.depth === "drift" ? driftFloatFishes(c, d, g) : sheetDepth === "lead",
+          onLead:
+            huntOf(d)?.rig?.depth === "drift"
+              ? driftFloatFishes(c, d, g)
+              : huntOf(d)?.rig?.depth === "glow"
+                ? glowFloatFishes(c, d, g)
+                : sheetDepth === "lead",
           water: d,
           baitRecord: V3(t, p),
         })
@@ -129220,6 +130241,17 @@ function CF(e) {
         ? {
             eddies: Sr(bs[water]?.geometry?.drift?.eddies).map((e) => ({ id: e.id, x: e.x, z: e.z })),
             eddiesMarked: huntWaterFound(p(), water),
+            foundAt: record.foundAt && (record.foundAt.x || record.foundAt.z) ? { ...record.foundAt } : null,
+            depth: huntOf(water)?.rig?.depth ?? null,
+            pods: ha(record.pods),
+          }
+        : {}),
+      // A hunt whose water is under the last chandelier (Glasswater's): the six chandeliers, marked once the light
+      // has risen (and on the chart), where it rose, the depth part her rig wants and the shards brought up.
+      ...(huntOf(water)?.find?.chandelier
+        ? {
+            chandeliers: glassHall.chandeliers.map((ch) => ({ id: ch.id, x: ch.x, z: ch.z })),
+            chandeliersMarked: huntWaterFound(p(), water),
             foundAt: record.foundAt && (record.foundAt.x || record.foundAt.z) ? { ...record.foundAt } : null,
             depth: huntOf(water)?.rig?.depth ?? null,
             pods: ha(record.pods),
@@ -148302,6 +149334,7 @@ function IB(e) {
     pe = uM(ee, 2);
   (pe.name = "fish-shadow"), t.add(pe), n.push(pe.geometry, ee);
   let J = null,
+    fishVeiled = !1,
     Ne = {
       uInk: { value: new Vt(263434) },
       uRim: { value: new Vt(13225446) },
@@ -148636,7 +149669,14 @@ function IB(e) {
         }
         (ie = F0), (X.needsUpdate = !0);
       },
+      // While a fish not drawn yet is on (veilFish, wo.undrawn: the Lanterneye Sleeper), neither its shadow nor its
+      // dark shape is shown: only the line and the water.
+      veilFish(on) {
+        fishVeiled = !!on;
+        fishVeiled && ((pe.visible = !1), J && (J.visible = !1));
+      },
       setShadow(k, F = 0, q = 0, $ = 0.5, de = 0, Be = 0.5, mt = 0, Ge = 0.6) {
+        fishVeiled && (k = !1);
         (pe.visible = !!k),
           k &&
             (pe.position.set(F, Re(F, q) + 0.1, q),
@@ -148652,7 +149692,7 @@ function IB(e) {
           J && (J.visible = !1);
       },
       setProxy(k, F = 0, q = 0, $ = 0, de = 0, Be = 0, mt = 0, Ge = 0.5, V = 1, Je = 0.85) {
-        if (!k) {
+        if (!k || fishVeiled) {
           J && (J.visible = !1);
           return;
         }
@@ -151900,11 +152940,12 @@ function Y0e(e) {
     return rivalBook(e.state?.meta, Yt())?.active || null;
   }
   // Old Rivals never visit her water in her time (mossmere-hunt.md A2, "Old Rivals guard"). Mossmere's: at night, at
-  // the Bell Pool or within the theft's reach of her centre. Sporewood's (a hunt whose water is the evening's eddy):
-  // from the seedfall's first sigh to the end of her time, within the island's `rise` of the eddy.
+  // the Bell Pool or within the theft's reach of her centre. Sporewood's and Glasswater's (a hunt whose water moves):
+  // from the time clue's first stroke (the seedfall's first sigh, the first chandelier going out) to the end of her
+  // time, within the find's `rise` of her water tonight.
   function rivalKeptFromHer(cast) {
     const hunt = huntOf(Yt());
-    if (hunt?.find?.eddy) {
+    if (herWaterMoves(hunt?.find)) {
       const run = h(),
         time = huntEvening(run)?.time,
         clock = time ? huntClock(run, time) : null,
@@ -151912,7 +152953,7 @@ function Y0e(e) {
       return (
         !!eddy &&
         clock >= time.at &&
-        clock <= time.at + time.herTime &&
+        clock <= herTimeSpan(time)[1] &&
         Math.hypot(c.bob.x - eddy.x, c.bob.z - eddy.z) <= hunt.find.rise
       );
     }
@@ -152572,22 +153613,25 @@ function Y0e(e) {
       (xe() ? $(bn) : Math.hypot(c.bob.x - bn.x, c.bob.z - bn.z) <= bn.r)
     );
   }
-  // Whether the cast just released is in her water: her place (Mossmere's Bell Pool), or for a hunt whose water is
-  // the evening's eddy (Sporewood's) the float within find.take metres of it tonight.
+  // Whether the cast just released is in her water: her place (Mossmere's Bell Pool), or for a hunt whose water moves
+  // (Sporewood's eddy, Glasswater's chandelier) the float within find.take metres of it tonight.
   function herCastHere(bn) {
     let find = huntOf(Yt())?.find;
-    if (!find?.eddy) return $(bn);
+    if (!herWaterMoves(find)) return $(bn);
     let at = herWaterTonight(h()),
       x = Number.isFinite(i.cast?.x) ? i.cast.x : c.bob.x,
       z = Number.isFinite(i.cast?.z) ? i.cast.z : c.bob.z;
     return !!at && !i.cast?.mist && Math.hypot(x - at.x, z - at.z) <= ka(find.take, 6);
   }
-  // Whether a cast released now fishes on her rig's depth part: the Drift Float for a hunt whose rig names it
-  // (Sporewood's), else the Sounding Lead.
+  // Whether a cast released now fishes on her rig's depth part: the Drift Float or the Glowbead Float for a hunt whose
+  // rig names it (Sporewood's, Glasswater's), else the Sounding Lead.
   function herDepthNow() {
-    return huntOf(Yt())?.rig?.depth === "drift"
+    let depth = huntOf(Yt())?.rig?.depth;
+    return depth === "drift"
       ? !k() && p(() => N()?.driftFishes?.()) === !0
-      : !k() && p(() => N()?.leadFishes?.()) === !0;
+      : depth === "glow"
+        ? !k() && p(() => N()?.glowFishes?.()) === !0
+        : !k() && p(() => N()?.leadFishes?.()) === !0;
   }
   // A hunt's legend (Mossmere's thief) answers a cast herself in her hunt's lake (answerHerCast); every other
   // legend rolls in zt().
@@ -152614,13 +153658,15 @@ function Y0e(e) {
     let bait = i.castBait || null,
       lure = i.castVisualLure || k() || null;
     if (!bait && !lure) return null;
-    // On her rig's depth part (the Sounding Lead, or Sporewood's Drift Float); her bait graded in her water's table,
-    // or, for a rig that names one bait (Sporewood's Capseed), that bait alone at the top grade.
-    let onLead = !lure && (rig.depth === "drift" ? !!i.castDrift : !!i.castLead),
+    // On her rig's depth part (the Sounding Lead, Sporewood's Drift Float or Glasswater's Glowbead Float); her bait
+    // graded in her water's table, or, for a rig that names her bait (Sporewood's Capseed, Glasswater's cut bait),
+    // that bait alone at the top grade.
+    let onLead =
+        !lure && (rig.depth === "drift" ? !!i.castDrift : rig.depth === "glow" ? !!i.castGlow : !!i.castLead),
       grade =
         bait && !lure
           ? rig.bait
-            ? bait === rig.bait
+            ? herBaitIs(rig, bait)
               ? 3
               : 0
             : Number(Rl(bn.species.id, { bait, water: Yt() })) || 0
@@ -152675,7 +153721,7 @@ function Y0e(e) {
           .replace("{part}", words.parts?.[taught] || taught || ""),
       text =
         part === "depth"
-          ? fill(bait === (rig.bait || "live_minnow") ? words.floatLive : words.float)
+          ? fill(herBaitIs(rig, bait, "live_minnow") ? words.floatLive : words.float)
           : part === "gate"
             ? ""
             : fill(words[part]),
@@ -152685,7 +153731,7 @@ function Y0e(e) {
         part === "lure"
           ? "lure"
           : part === "depth"
-            ? bait === (rig.bait || "live_minnow")
+            ? herBaitIs(rig, bait, "live_minnow")
               ? "float"
               : "left"
             : part === "bait"
@@ -152747,7 +153793,7 @@ function Y0e(e) {
         let from = { x: c.bob.x, z: c.bob.z },
           to = { x: c.raft.x, z: c.raft.z };
         pR();
-        p(() => showCrackedPod(e, from, to));
+        p(() => showCrackedPod(e, from, to, huntOf(Yt())?.marks?.pod?.prop || "pod"));
       }
     }
     let due = i.herRefusalDue;
@@ -153918,8 +154964,9 @@ function Y0e(e) {
       R.rarity === "legendary")
     ) {
       // While she is the thief the fight shows only a dark shape (the proxy), never her model: it is made
-      // at the reveal instead, when she is landed (ft).
+      // at the reveal instead, when she is landed (ft). A legend not drawn yet (wo.undrawn) shows neither, ever.
       i.thiefUnseen = thiefHidden(e.state?.meta, R.id);
+      p(() => o.veilFish?.(fishUndrawn(R)));
       let I = null,
         Q = ma(R);
       try {
@@ -153935,7 +154982,7 @@ function Y0e(e) {
           a.add(I.object3d),
           (i.fishLen = Q ?? Dn(Bt(I.length, 2), 0.12, 12)))
         : ((d.fv = null), (i.fishLen = Q ?? 2));
-    } else (d.fv = null), (i.thiefUnseen = !1), (i.fishLen = eq() ?? Jt());
+    } else (d.fv = null), (i.thiefUnseen = !1), p(() => o.veilFish?.(!1)), (i.fishLen = eq() ?? Jt());
     c.fish.copy(c.bob);
   }
   let Xt = {};
@@ -156556,7 +157603,7 @@ function Y0e(e) {
     if (
       !Pe ||
       (xe() && !de(Pe)) ||
-      (xe() && !!huntOf(h()?.zone)?.find?.eddy && Pe.species?.id === huntOf(h()?.zone)?.legend)
+      (xe() && herWaterMoves(huntOf(h()?.zone)?.find) && Pe.species?.id === huntOf(h()?.zone)?.legend)
     ) {
       o.setLegendPool(!1), o.clearSlot(rz), (u.active = !1), (gi.legendPool = null);
       return;
@@ -158115,7 +159162,9 @@ function Y0e(e) {
         !i.cast.place && !i.cast.mist && (i.cast.area = q(c.bob.x, c.bob.z)));
     let yn = Ce(Bt(A().rarityBonus, 0), null, null);
     i.lastOdds = yn;
-    let bn = yn ? N7(yn, lt(), lt(), Bt(I.strike, 0.1), Re()) : null;
+    // The Twelfth Lamp (wo.relics.twelfth_lamp): after dark a lure is struck a little more often (lureNightMult).
+    let strike = Bt(I.strike, 0.1) * p(() => lureNightMult(e.state?.meta, j())) || Bt(I.strike, 0.1),
+      bn = yn ? N7(yn, lt(), lt(), strike, Re()) : null;
     const target = lakeRival();
     if (!bn && target && i.rivalVisit === target.id)
       bn = yn?.entries?.find((row) => row.sp?.id === target.speciesId && row.p > 0);
@@ -159070,6 +160119,9 @@ function Y0e(e) {
             events: i.events.map((I) => I.type),
             spot: !!i.spot,
             legend: i.legendCast,
+            // The fight's roll: the draw its outcome was rolled with, and the chance it was rolled against.
+            roll: Number.isFinite(i.draws?.u) ? i.draws.u : null,
+            chance: Number.isFinite(i.p) ? i.p : null,
             reel: i.reel
               ? {
                   T: i.reel.T,
@@ -159097,6 +160149,8 @@ function Y0e(e) {
             rodDue: i.rodDue ? { ...i.rodDue, clock: i.clock } : null,
             // A cracked pod due to come up on this cast (Sporewood's hunt), on the fishing clock, or null.
             podDue: i.podDue ? { ...i.podDue, clock: i.clock } : null,
+            // whether the cast lies in a place's mist, and the rod part fixed at its release (the hunt's tests)
+            mist: !!i.cast?.mist,
             giant: !!i.cast?.giant,
             pressureKey: i.cast?.pressureKey || null,
             letPass: i.letPass ? { ...i.letPass } : null,
@@ -159329,6 +160383,7 @@ function Y0e(e) {
               castBait: i.castBait,
               castLead: i.castLead,
               castDrift: i.castDrift,
+              castGlow: i.castGlow,
               castLeader: i.castLeader,
               castHook: i.castHook,
               castLoadout: i.castLoadout,
@@ -159343,6 +160398,7 @@ function Y0e(e) {
               i.castVisualLure = k();
               i.castLead = !k() && p(() => N()?.leadFishes?.()) === !0;
               i.castDrift = !k() && !i.castLead && p(() => N()?.driftFishes?.()) === !0;
+              i.castGlow = !k() && !i.castLead && !i.castDrift && p(() => N()?.glowFishes?.()) === !0;
               i.castLeader = castLeaderNow();
               i.castHook = castHookNow();
               i.castLoadout = nn();
@@ -159457,6 +160513,8 @@ function Y0e(e) {
       r !== "charging" && (o.setReticle(!1), o.setRange(!1), o.setArc(!1)),
         r !== "reeling" && r !== "landing" && !i.flee && !i.lostInfo && o.setShadow(!1),
         r !== "reeling" && r !== "landing" && o.setProxy(!1),
+        // (a fish not drawn yet is veiled only while it is on, and while it swims off)
+        r !== "reeling" && r !== "landing" && !i.flee && !i.lostInfo && o.veilFish?.(!1),
         r === "idle" && (s.hint = ""),
         gR();
     },
@@ -166744,6 +167802,8 @@ var hG = `/* ui.css \u2014 GLOOMWATER interface, UI style v2 (CONTRACT \xA79, DE
   .gw-cc-side .gw-cc-lore { font-size: 15px; margin-top: 2px; -webkit-line-clamp: 2 !important; }
   /* (a card that carries its kicker, epithet and lore up front gives up its ink drawing here: the fish itself is beside it) */
   .gw-cc-side.gw-legend .gw-cc-art, .gw-cc-side.gw-new .gw-cc-art, .gw-cc-side.gw-cls-elder .gw-cc-art, .gw-cc-side.gw-cc-haspick .gw-cc-art, .gw-cc-side.gw-cc-rooming .gw-cc-art { display: none; }
+  /* a fish not drawn yet has no model beside the card: its "?" stays on the card */
+  .gw-cc-side.gw-cc-undrawn .gw-cc-art { display: flex; }
 }
 .gw-cc-v3.gw-p-catch.gw-cc-again, .gw-cc-again .gw-pc, .gw-cc-again .gw-cc-hero, .gw-cc-again .gw-cc-stamp > span, .gw-cc-again .gw-cc-seal, .gw-cc-again .gw-fish-ink { animation: none !important; }
 .gw-cc-again .gw-fish-ink { clip-path: none; }
@@ -171989,6 +173049,8 @@ var uue = [
   ],
   mb = new Map();
 function ch(e, t, n = {}) {
+  // A fish not drawn yet (wo.undrawn) shows the Journal's "?" in its picture's place (undrawnArt).
+  if (fishUndrawn(t)) return undrawnArt(e, n);
   let o = n.w || e.clientWidth || e.width || 160,
     a = n.h || e.clientHeight || e.height || 90,
     s = Math.min(2, (typeof devicePixelRatio == "number" && devicePixelRatio) || 1),
@@ -172205,6 +173267,7 @@ function GG(e, t = 116, n = 62) {
   return { pixels: m, offHue: g, maxInk: p / 255, inner: w, w: t, h: n, dpr: r };
 }
 function Or(e, t, n = {}) {
+  if (fishUndrawn(t)) return undrawnArt(e, n);
   let o = n.w || 300,
     a = n.h || 150,
     s = document.createElement("canvas");
@@ -179029,6 +180092,21 @@ function hfe(e, t, n, o) {
   for (let ed of Array.isArray(o?.eddies?.[n.id]) ? o.eddies[n.id] : []) {
     let [px, py] = s(ed[0], ed[1]),
       rr = Math.max(3.5, 3.4 * a);
+    // The Scrivener's six chandeliers (Glasswater's): a small pencil chandelier, a ring with three drops below it.
+    if (ed[2] === "chandelier") {
+      e.save(),
+        (e.strokeStyle = "rgba(58, 50, 66, .66)"),
+        (e.lineCap = "round"),
+        (e.lineWidth = 0.9),
+        e.beginPath(),
+        e.ellipse(px, py, rr, rr * 0.42, 0, 0, Math.PI * 2),
+        e.moveTo(px, py - rr * 0.42),
+        e.lineTo(px, py - rr * 1.35);
+      for (let q of [-0.6, 0, 0.6])
+        e.moveTo(px + q * rr, py + rr * 0.36), e.lineTo(px + q * rr, py + rr * 0.95);
+      e.stroke(), e.restore();
+      continue;
+    }
     e.save(),
       (e.strokeStyle = "rgba(58, 50, 66, .62)"),
       (e.lineCap = "round"),
@@ -179045,13 +180123,17 @@ function hfe(e, t, n, o) {
   }
 }
 // The chart's eddies (Burr's almanac): for each lake whose hunt's water is the evening's eddy and has been found,
-// its eddies' centres from the spore drift.
+// its eddies' centres from the spore drift. And the chandeliers the Scrivener's ledger marks, for a lake whose hunt's
+// water is under one (Glasswater's), once found: each [x, z, "chandelier"].
 function chartEddiesOf(loop) {
   let out = {};
   for (let water of huntWaters())
     huntOf(water).find?.eddy &&
       huntWaterFound(loop, water) &&
-      (out[water] = Sr(bs[water]?.geometry?.drift?.eddies).map((ed) => [ed.x, ed.z]));
+      (out[water] = Sr(bs[water]?.geometry?.drift?.eddies).map((ed) => [ed.x, ed.z])),
+      huntOf(water).find?.chandelier &&
+        huntWaterFound(loop, water) &&
+        (out[water] = glassHall.chandeliers.map((ch) => [ch.x, ch.z, "chandelier"]));
   return out;
 }
 function pfe(e, t, n, o, a, s, r, l) {
@@ -189726,7 +190808,12 @@ function padPlainPanels(key, text, view = {}) {
     named = (line) =>
       String(line || "").replace("{bait}", herBaitWords(view.swirlRig?.bait || "", view.water).the),
     lines = [];
-  if (key === "map") lines.push(text.map, text.end, view.eddiesMarked ? text.eddies : null);
+  if (key === "map")
+    lines.push(
+      text.map,
+      text.end,
+      view.eddiesMarked ? text.eddies : view.chandeliersMarked ? text.chandeliers : null,
+    );
   else if (key === "taken") lines.push(view.foundBy === "chart" ? text.takenSelf : text.taken);
   else if (key === "swirl") lines.push(named(text.swirl?.[view.swirlKind] || text.swirl?.left));
   else if (key === "back")
@@ -190771,6 +191858,542 @@ PAD_ART.sporewood = sporePadPanels;
 const BURRS_SEED_ART =
   '<svg class="cat-eng gw-tk-plain" viewBox="0 0 200 150" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 130C80 130 70 114 72 98C74 82 88 72 96 69M104 69C112 72 126 82 128 98C130 114 120 130 100 130" stroke-width="3.6"/><path d="M93 70L100 63L107 70" stroke-width="2.6"/><path d="M100 74C95 90 95 112 100 128M87 80C83 94 85 112 92 124M113 80C117 94 115 112 108 124" stroke-width="1.5" stroke-opacity=".5"/><path d="M100 63C101 52 97 44 100 32" stroke-width="3"/><path d="M99 44C88 32 75 33 70 39C79 47 91 47 99 44Z" stroke-width="2.8"/><path d="M100 36C109 22 125 20 132 26C125 36 111 38 100 36Z" stroke-width="2.8"/><path d="M76 39C84 40 91 42 98 44M128 26C120 29 111 32 101 35" stroke-width="1.3" stroke-opacity=".5"/><path d="M48 138H152" stroke-width="1.6" stroke-opacity=".45"/><path d="M62 138C63 132 67 131 69 138M73 138C74 134 77 134 78 138M126 138C127 132 131 131 133 138M136 138C137 134 140 134 141 138" stroke-width="1.6" stroke-opacity=".6"/></g></svg>';
 RELIC_ART.burrs_seed = BURRS_SEED_ART;
+// ---- Glasswater's notepad (PAD_ART.glasswater): its five sketches in the same pencil as the other lakes', by the same
+// keys (map, taken, lineup, swirl, back; ledger, light and refusal are taken as map, taken and swirl). Its words come
+// from the lake's own (Ca.hunts.glasswater.pad), its labels from text.labels. It draws only what the designer has
+// approved: the chandeliers, the ledger's lines, the marks on the bookcase glass, the light and her motes. Nothing on
+// it shows a figure, a fish or her name: the suspects are their names and their marks, each on a pane of glass.
+// A chandelier as the ledger draws it: a ring of crystal, its chain up, and three drops below.
+function padChandelierGlyph(cx, cy, r) {
+  let d =
+    padEll(cx, cy, r, r * 0.4) +
+    padPath([
+      [cx, cy - r * 0.4],
+      [cx, cy - r * 1.5],
+    ]);
+  for (let q of [-0.62, 0, 0.62])
+    d +=
+      padPath([
+        [cx + q * r, cy + r * 0.34],
+        [cx + q * r, cy + r * (q ? 0.85 : 1.05)],
+      ]) + padEll(cx + q * r, cy + r * (q ? 1.02 : 1.22), r * 0.14, r * 0.17);
+  return d;
+}
+// A pane of a bookcase door at (cx, cy), w by h: its wooden frame and the glass inside it, with a glint across the
+// glass. Returns { pane (strokes), inner: [x0, y0, x1, y1] (the glass) }.
+function padGlassPane(cx, cy, w, h) {
+  let x0 = cx - w / 2,
+    y0 = cy - h / 2,
+    x1 = cx + w / 2,
+    y1 = cy + h / 2,
+    f = Math.min(w, h) * 0.12,
+    rect = (a, b, c, d) =>
+      padPath([
+        [a, b],
+        [c, b],
+        [c, d],
+        [a, d],
+        [a, b],
+      ]),
+    inner = [x0 + f, y0 + f, x1 - f, y1 - f];
+  return {
+    pane: [
+      "w" + rect(x0, y0, x1, y1) + "Z",
+      "p" + rect(x0, y0, x1, y1),
+      "f" + rect(...inner),
+      "fM" +
+        padR1(inner[0] + (inner[2] - inner[0]) * 0.6) +
+        " " +
+        padR1(inner[1] + 1) +
+        "L" +
+        padR1(inner[0] + (inner[2] - inner[0]) * 0.45) +
+        " " +
+        padR1(inner[3] - 1),
+    ],
+    inner,
+  };
+}
+// The marks on the glass, each in the pane's glass (inner): thorns, rows of short scratches; teeth, long thin scores
+// across it; spine, one sharp line; scutes, wide scraped bands; frost (hers), the whole pane sanded fine.
+function padGlassMark(mark, cx, cy, w, h) {
+  let { pane, inner } = padGlassPane(cx, cy, w, h),
+    [x0, y0, x1, y1] = inner,
+    W = x1 - x0,
+    H = y1 - y0,
+    P = (u, v) => [x0 + u * W, y0 + v * H],
+    out = [];
+  if (mark === "thorns")
+    for (let row = 0; row < 3; row++)
+      for (let k = 0; k < 5; k++) {
+        let u = 0.12 + k * 0.18 + (row % 2) * 0.06,
+          v = 0.22 + row * 0.28;
+        out.push("p" + padPath([P(u, v + 0.06), P(u + 0.07, v - 0.06)]));
+      }
+  else if (mark === "teeth")
+    for (let k = 0; k < 4; k++) {
+      let v = 0.2 + k * 0.2;
+      out.push(
+        "pM" +
+          P(0.06, v + 0.05)
+            .map(padR1)
+            .join(" ") +
+          "Q" +
+          P(0.5, v - 0.06)
+            .map(padR1)
+            .join(" ") +
+          " " +
+          P(0.94, v + 0.02)
+            .map(padR1)
+            .join(" "),
+      );
+    }
+  else if (mark === "spine")
+    out.push("b" + padPath([P(0.1, 0.18), P(0.9, 0.82)]), "p" + padPath([P(0.1, 0.18), P(0.16, 0.12)]));
+  else if (mark === "scutes")
+    for (let k = 0; k < 3; k++) {
+      let u = 0.08 + k * 0.32,
+        band = [P(u, 0.06), P(u + 0.16, 0.06), P(u + 0.24, 0.94), P(u + 0.08, 0.94)];
+      out.push("f" + padPath(band.concat([band[0]])), "h70,1|" + padPtsStr(band));
+    }
+  else if (mark === "frost") {
+    let all = [P(0.02, 0.03), P(0.98, 0.03), P(0.98, 0.97), P(0.02, 0.97)];
+    out.push("h28,1.6|" + padPtsStr(all), "h-34,2.3|" + padPtsStr(all));
+  }
+  return { pane, mark: out };
+}
+// The catch card's drawing of a mark: a pane of glass inset in the picture's lower left corner, the pane in the card's
+// own ink and the mark in red, in the picture's units (100 by 40), as Sporewood's pods are.
+function padGlassMarkCardSvg(mark) {
+  const { pane, mark: lines } = padGlassMark(mark, 13, 30, 20, 15),
+    d = (list, kinds) =>
+      list
+        .filter((raw) => kinds.includes(raw.replace(/^_/, "")[0]))
+        .map((raw) => {
+          const k = raw.replace(/^_/, "")[0],
+            body = raw.replace(/^_/, "").slice(1);
+          return k === "h"
+            ? padPath(padHatch(padParsePts(body.split("|")[1]), Number(body.split(",")[0]), 1.1))
+            : padPolylines(body)
+                .map((pl) => padPath(pl))
+                .join("");
+        })
+        .join("");
+  return (
+    `<svg class="gw-cc-mark gw-cc-mark--${mark}" viewBox="0 0 100 40" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible">` +
+    `<path d="${d(pane, "w")}" fill="rgb(24,32,36)" fill-opacity=".74"/>` +
+    `<path d="${d(pane, "pf")}" fill="none" stroke="rgb(226,236,238)" stroke-width=".55" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".9"/>` +
+    `<path d="${d(lines, "pbfh")}" fill="none" stroke="rgb(226,116,94)" stroke-width=".6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+  );
+}
+for (const key of ["thorns", "teeth", "spine", "scutes", "frost"]) {
+  const { pane, mark } = padGlassMark(key, 60, 21, 84, 38);
+  PAD_MARKS[key] = { strokes: [...pane, ...mark], card: padGlassMarkCardSvg(key) };
+}
+// ---- Sketch 1, the open line: a page of the Scrivener's ledger, ruled, a lamp to a row, each line closed off with a
+// neat double stroke but one, lamp twelve of the north row, ringed and left open; and under it the six chandeliers
+// seen from above as they hang in the nave, numbered in the order they went out one night, the last one ringed.
+function padOpenLine(labels = {}) {
+  let list = [
+      "p" +
+        padPath([
+          [6, 4],
+          [194, 4],
+          [194, 116],
+          [6, 116],
+          [6, 4],
+        ]),
+      "fM100 4L100 116",
+    ],
+    rows = [9, 10, 11, 12, 13];
+  for (let [k, n] of rows.entries()) {
+    let y = 20 + k * 21,
+      open = n === 12,
+      R = padRng(300 + n);
+    list.push(
+      "f" +
+        padPath([
+          [110, y + 6],
+          [190, y + 6],
+        ]),
+    );
+    list.push(`t${116},${y + 3},8,l|${n}`);
+    // the line's words, as a scribble of ink
+    let s = "";
+    for (let i = 0; i < 4; i++) {
+      let x = 130 + i * 11 + R() * 3;
+      s += padPath([
+        [x, y + 2],
+        [x + 3, y - 1],
+        [x + 6, y + 2],
+        [x + 8.5, y],
+      ]);
+    }
+    list.push("p" + s);
+    open
+      ? list.push("b" + padEll(150, y, 46, 9.5), `t${176},${y + 16},7|${labels.open || ""}`)
+      : list.push(
+          "p" +
+            padPath([
+              [176, y - 1],
+              [189, y - 1],
+            ]) +
+            padPath([
+              [176, y + 2],
+              [189, y + 2],
+            ]),
+        );
+  }
+  // the left page: the lamp's own line written out large
+  labels.lamp && list.push(`t${52},${44},11|${labels.lamp}`);
+  labels.row && list.push(`t${52},${60},9|${labels.row}`);
+  list.push("fM24 72L80 72", "fM24 82L72 82", "fM24 92L76 92");
+  return list;
+}
+function padDimmingOrder(labels = {}) {
+  // the nave's six, from above: three along it, two across, as glassHall.chandeliers hang (x across, z along)
+  let list = [],
+    order = [3, 5, 1, 6, 2, 4];
+  for (let [i, ch] of glassHall.chandeliers.entries()) {
+    let cx = 40 + ((ch.z + 34) / 28) * 60,
+      cy = 22 + (ch.x > 0 ? 26 : 0),
+      n = order[i];
+    list.push("p" + padChandelierGlyph(cx, cy, 6));
+    list.push(`t${cx + 13},${cy + 3},8|${n}`);
+    n === 6 && list.push("b" + padEll(cx, cy + 1, 13, 11), `t${cx},${cy + 22},7|${labels.last || ""}`);
+  }
+  return list;
+}
+// ---- Sketch 2, the light below: the water seen from the side, the raft on it and her chandelier hanging above, dark
+// now; under the raft a great pale light, its glow in rings, her small motes about it, and arrows for its rise and
+// its sinking back.
+function padLightBelow() {
+  let list = [
+    "p" + padWave(2, 46, 158, 0.9, 10),
+    "fM80 0L80 12",
+    "p" + padChandelierGlyph(80, 17, 7),
+    // the raft: a deck on the water, its little cabin
+    "p" +
+      padPath([
+        [58, 45],
+        [102, 45],
+        [100, 49],
+        [60, 49],
+        [58, 45],
+      ]),
+    "p" +
+      padPath([
+        [70, 45],
+        [70, 38],
+        [80, 34],
+        [90, 38],
+        [90, 45],
+      ]),
+  ];
+  // the light: rings of glow, the inner ones firmer, and short rays
+  list.push("p" + padEll(80, 72, 7, 5.6), "f" + padEll(80, 72, 13, 10), "d" + padEll(80, 72, 20, 15.5));
+  let rays = "";
+  for (let i = 0; i < 12; i++) {
+    let a = (i / 12) * PAD_TAU + 0.2;
+    rays += padPath([
+      [80 + Math.cos(a) * 9, 72 + Math.sin(a) * 7.2],
+      [80 + Math.cos(a) * 12, 72 + Math.sin(a) * 9.4],
+    ]);
+  }
+  list.push("f" + rays);
+  // her motes
+  for (let [x, y, r] of [
+    [52, 66, 1.4],
+    [62, 84, 1.1],
+    [104, 62, 1.3],
+    [110, 82, 1.1],
+    [96, 92, 0.9],
+    [58, 56, 0.8],
+  ])
+    list.push("p" + padEll(x, y, r, r));
+  // up, then down
+  list.push("pM34 92L34 60", "pM30 64L34 58L38 64", "pM126 60L126 92", "pM122 88L126 94L130 88");
+  return list;
+}
+// ---- Sketch 4, the refusal: the water seen from the side, the rig as it was refused under its float (`kind` "lure"
+// for a lure, "float" for cut bait under the cork, else the refused bait under the lit float), a pale light nosing up
+// to it out of the dark and turning away down, and an arrow on to what it wants: cut bait under a float lit at its
+// top.
+function padGlassRefusal(kind, rig = {}) {
+  let bait = rig.bait || "glass_larva",
+    corkFloat = [
+      "p" + padEll(60, 24.4, 3.2, 5.6),
+      "pM60 18.8L60 11.6",
+      "p" + padEll(60, 10.8, 0.9, 0.9),
+      "f" + padEll(60, 25, 8.5, 1.6, 0, 180),
+    ],
+    litFloat = (x, y) => [
+      "p" + padEll(x, y, 2.4, 4.4),
+      `pM${x} ${y - 4.4}L${x} ${y - 9}`,
+      "p" + padEll(x, y - 10.4, 1.4, 1.4),
+      `fM${x - 4} ${y - 13}L${x - 2.4} ${y - 11.8}M${x + 4} ${y - 13}L${x + 2.4} ${y - 11.8}M${x} ${y - 16}L${x} ${y - 13.6}`,
+    ],
+    strip = (x, y) => {
+      let s = [
+        [x - 4, y],
+        [x + 3, y - 1.4],
+        [x + 5, y + 0.6],
+        [x - 2, y + 2.4],
+      ];
+      return ["p" + padPath(s.concat([s[0]])), "_h30,1|" + padPtsStr(s)];
+    },
+    rigStrokes =
+      kind === "lure"
+        ? [
+            "pM60 0L60 50",
+            "p" + padEll(61.6, 54.6, 2.6, 4.8, 0, 360, -24),
+            "_h60,1.1|" + padPtsStr(padEllPts(61.6, 54.6, 2.6, 4.8, 0, 360, -24)),
+            "pM63.4 59L64.2 64.4Q64.6 67 62.4 67Q60.6 67 60.8 65.2",
+          ]
+        : [
+            ...(kind === "float" ? corkFloat : litFloat(60, 25)),
+            "pM60 30L60 50",
+            "pM60 50L60 54.6Q60 58.6 56.6 58.6Q53.2 58.6 53.2 55.2L53.2 53.8L55.2 56",
+            ...(kind === "float" ? strip(56, 57) : padBaitAt(bait, 56, 56.6)),
+          ];
+  let turn = "";
+  for (let i = 0; i < 10; i++) {
+    let a = (i / 10) * PAD_TAU;
+    turn += padPath([
+      [104 + Math.cos(a) * 8, 80 + Math.sin(a) * 6],
+      [104 + Math.cos(a) * 11, 80 + Math.sin(a) * 8.2],
+    ]);
+  }
+  return [
+    "p" + padWave(2, 24, 158, 0.9, 9),
+    ...rigStrokes,
+    // the light out of the dark, close under the bait, and its turn away and down
+    "p" + padEll(104, 80, 6, 4.8),
+    "f" + padEll(104, 80, 13, 10),
+    "f" + turn,
+    "pM96 72Q84 66 70 64",
+    "pM114 88C126 96 128 106 120 112",
+    "pM117 108L120 113L125 109",
+    // the arrow on to what it wants: cut bait under a lit float
+    "pM70 82C52 92 36 88 30 76",
+    "pM27 80L30 74L35 79",
+    ...litFloat(24, 36),
+    "pM24 40.4L24 52",
+    ...strip(24, 55),
+    "p" + padWave(2, 114, 158, 0.8, 13),
+  ];
+}
+// ---- Sketch 5, one small drawing per part that came back: the Mere Hook clean and bare, a curl beside it for the
+// roll that threw it; the Plain Knot worn through, its end frayed fine as if sanded; the line by the rod parted. And
+// "What held": as Sporewood's.
+function padGlassBack(part, labels = {}) {
+  if (part === "hook")
+    return [
+      "pM50 1L50 25",
+      "p" + padEll(50, 26.6, 2.3, 1.1) + padEll(50, 29, 2.3, 1.1),
+      "p" + padEll(50, 35.6, 2.4, 3.2),
+      "bM50 38.8L50 66Q50 80 38 80Q27 80 27 69L27 60",
+      "bM27 60L24.4 56.4",
+      // the roll that threw it: a curl round the hook
+      "fM64 50C72 40 76 60 66 66C58 72 62 84 70 86",
+      "fM68 83L71 87L66 89",
+    ];
+  if (part === "leader")
+    return [
+      "bM50 2L50 40",
+      "p" + padEll(50, 44, 3.4, 2.4) + padEll(50, 47.6, 3.4, 2.4),
+      "bM50 50L50 58",
+      ...padWornEnd((u, v) => [50 + v * 0.35, u], 58, 84, 1.7, 61),
+    ];
+  if (part === "line") return padSporeBack("line", labels);
+  return padSporeBack("held", labels);
+}
+// ---- Sketch 3, the line-up: each suspect by its name, with its pane of glass; caught, its pane shows the mark it
+// leaves and is crossed out in red, and beside it its mark is set against the frost, which it is not. Then the empty
+// frame, and the marks strip, hers first. As padLineupPanel: view.crossed and view.marks say what is drawn; `at` draws
+// it all in, `fresh` lists the crossings ("cross:<id>") and marks ("mark:<mark>") that draw in now.
+function padGlassLineupPanel(text, view, at = null, fresh = []) {
+  let lu = text.lineup || {},
+    crossed = Sr(view.crossed),
+    marks = Sr(view.marks),
+    hunt = huntOf(view.water) || wo.hunts?.[view.water],
+    own = hunt?.marks?.own || {},
+    t = at,
+    freshEnd = 0.6,
+    timeFor = (isNew) => (t != null ? t : isNew ? 0.6 : null),
+    advance = (sk) => t != null && (t = sk.end + 0.2),
+    cap = (cls, words, when) =>
+      `<p class="gw-pad-cap ${cls}${when == null ? " gw-pad-still" : ""}"${when == null ? "" : ` style="--d:${when.toFixed(2)}s"`}>${padEsc(words || "")}</p>`,
+    sketch = (id, vb, list, when, label, still) => {
+      let sk = padSketchSvg(id, vb, list, { sw: 1.25, amp: 0.45, label, at: when, speed: 3 });
+      return {
+        html: still ? sk.html.replace('class="gw-pad-sk', 'class="gw-pad-sk gw-pad-still') : sk.html,
+        end: sk.end,
+      };
+    },
+    html = cap("gw-pad-lu-head", lu.head || "", t);
+  t != null && (t += 0.6);
+  for (let id of Sr(hunt?.lineup)) {
+    let words = lu.fish?.[id] || {},
+      out = crossed.includes(id),
+      isNew = out && fresh.includes(`cross:${id}`),
+      mark = own[id],
+      // the pane: blank with a question mark until the fish is caught, then with its mark on it
+      plain = padGlassPane(74, 48, 112, 74),
+      pane = sketch(
+        `glu-${id}`,
+        PAD_LU.vb,
+        out && mark
+          ? (({ pane: p, mark: m }) => [...p, ...m])(padGlassMark(mark, 74, 48, 112, 74))
+          : [...plain.pane, "t74,58,26,f|?"],
+        t,
+        words.name || "",
+        t == null,
+      );
+    advance(pane);
+    let x = "",
+      why = "";
+    if (out) {
+      let when = timeFor(isNew),
+        a = mark ? padGlassMark(mark, 226, 48, 76, 52) : null,
+        b = padGlassMark("frost", 336, 48, 76, 52),
+        list = [
+          "r" +
+            padPath([
+              [20, 88],
+              [128, 8],
+            ]),
+          ...(a ? [...a.pane, ...a.mark] : []),
+          "pM272 42L290 42M272 54L290 54M286 34L276 62",
+          ...b.pane,
+          ...b.mark,
+        ],
+        cx = sketch(`glu-x-${id}`, PAD_LU.vb, list, when, lu.art?.out || "", when == null);
+      advance(cx), (x = cx.html), (why = cap("gw-pad-why", words.why || "", when == null ? null : cx.end));
+      isNew && t == null && (freshEnd = Math.max(freshEnd, cx.end));
+    }
+    html += `<figure class="gw-pad-lu-row${out ? " gw-out" : ""}" data-fish="${id}"><span class="gw-pad-lu-nm">${padEsc(words.name || "")}</span><div class="gw-pad-lu-box">${pane.html}${x}</div>${why}</figure>`;
+  }
+  let ids = Sr(hunt?.lineup),
+    all = ids.length > 0 && ids.every((id) => crossed.includes(id)),
+    frameWhen = t,
+    frame = sketch(
+      "glu-q",
+      PAD_LU.frameVb,
+      [
+        "p" +
+          padPath([
+            [52, 6],
+            [348, 4],
+            [350, 64],
+            [50, 66],
+            [52, 4],
+          ]),
+        "t200,54,50|?",
+      ],
+      frameWhen,
+      lu.art?.frame || "",
+      frameWhen == null,
+    );
+  advance(frame);
+  let lastNew = fresh.some((k) => k.startsWith("cross:")),
+    frameCapWhen = frameWhen != null ? frame.end : all && lastNew ? freshEnd : null,
+    frameWords = view.landed ? lu.landed || lu.none : all ? lu.none : lu.frame;
+  html += `<figure class="gw-pad-lu-row gw-pad-lu-q" data-fish="?"><div class="gw-pad-lu-box">${frame.html}</div>${cap("gw-pad-why", frameWords, frameCapWhen)}</figure>`;
+  // the marks strip: hers first, then each suspect's once it is known; a mark's line changes once its maker is crossed
+  let strip = "";
+  for (let k of Sr(hunt?.marks?.order)) {
+    if (!marks.includes(k) || !PAD_MARKS[k]) continue;
+    let by = hunt?.marks?.leftBy?.[k],
+      makers = Array.isArray(by) ? by : by ? [by] : [],
+      matched = makers.some((m) => crossed.includes(m)),
+      words =
+        (view.landed && lu.marks?.[k]?.landed) ||
+        (matched && lu.marks?.[k]?.match) ||
+        lu.marks?.[k]?.open ||
+        "",
+      isNew = fresh.includes(`mark:${k}`),
+      when = timeFor(isNew),
+      sk = sketch(`gmk-${k}`, PAD_LU.markVb, PAD_MARKS[k].strokes, when, lu.art?.[k] || "", when == null);
+    advance(sk);
+    let rewritten = matched && makers.some((m) => fresh.includes(`cross:${m}`)),
+      capWhen = when != null ? sk.end : rewritten ? freshEnd : null;
+    strip += `<figure class="gw-pad-mark" data-mark="${k}"><div class="gw-pad-box">${sk.html}</div>${cap("", words, capWhen)}</figure>`;
+  }
+  strip && (html += `<div class="gw-pad-marks">${strip}</div>`);
+  return `<div class="gw-pad-pnl gw-pad-lu">${html}</div>`;
+}
+// The panels of a drawn Glasswater sketch, by the keys of padPanels (and their own names).
+const PAD_GLASS_KEYS = { ledger: "map", light: "taken", refusal: "swirl" };
+function glassPadPanels(key, text, at, view = {}, fresh = []) {
+  key = PAD_GLASS_KEYS[key] || key;
+  const cap = (words, t) =>
+    `<p class="gw-pad-cap"${t == null ? "" : ` style="--d:${t.toFixed(2)}s"`}>${padEsc(words || "")}</p>`;
+  if (key === "lineup") return padGlassLineupPanel(text, view, at, fresh);
+  if (key === "map") {
+    const page = padSketchSvg("gw1-0", [0, 0, 200, 120], padOpenLine(text.labels || {}), {
+        sw: 0.7,
+        amp: 0.3,
+        label: text.art?.map || "",
+        at,
+        speed: 2,
+      }),
+      order = padSketchSvg("gw1-1", [0, 0, 200, 80], padDimmingOrder(text.labels || {}), {
+        sw: 0.8,
+        amp: 0.3,
+        label: text.art?.end || "",
+        at: at == null ? null : page.end + 0.4,
+      });
+    return (
+      `<div class="gw-pad-pnl"><div class="gw-pad-box">${page.html}</div>${cap(text.map, at == null ? null : page.end)}</div>` +
+      `<div class="gw-pad-pnl"><div class="gw-pad-box">${order.html}</div>${cap(view.chandeliersMarked ? text.chandeliers : text.end, at == null ? null : order.end)}</div>`
+    );
+  }
+  if (key === "taken") {
+    const sk = padSketchSvg("gw2-0", [0, 0, 160, 100], padLightBelow(), {
+      sw: 0.9,
+      amp: 0.35,
+      label: text.art?.taken || "",
+      at,
+    });
+    return `<div class="gw-pad-pnl"><div class="gw-pad-box">${sk.html}</div>${cap(text.taken, at == null ? null : sk.end)}</div>`;
+  }
+  if (key === "swirl") {
+    const kind = view.swirlKind || "left",
+      rig = view.swirlRig || {},
+      sk = padSketchSvg("gw4-0", [0, 0, 160, 118], padGlassRefusal(kind, rig), {
+        sw: 1,
+        amp: 0.4,
+        label: text.art?.swirl || "",
+        at,
+      }),
+      words = (text.swirl?.[kind] || text.swirl?.left || "").replace(
+        "{bait}",
+        herBaitWords(rig.bait || huntOf(view.water)?.pad?.oldSwirl?.bait || "", view.water).the,
+      );
+    return `<div class="gw-pad-pnl"><div class="gw-pad-box">${sk.html}</div>${cap(words, at == null ? null : sk.end)}</div>`;
+  }
+  if (key !== "back") return null;
+  let parts = Array.isArray(view.back) && view.back.length ? view.back : ["held"],
+    t = at,
+    out = "";
+  for (let part of parts) {
+    const sk = padSketchSvg(`gw5-${part}`, [0, 0, 100, 104], padGlassBack(part, text.back || {}), {
+      sw: 1.1,
+      amp: 0.32,
+      label: text.art?.[part] || "",
+      at: t,
+    });
+    out += `<div class="gw-pad-pnl gw-pad-row"><div class="gw-pad-box">${sk.html}</div>${cap(text.back?.[part], t == null ? null : sk.end)}</div>`;
+    t != null && (t = sk.end + 0.4);
+  }
+  return out;
+}
+PAD_ART.glasswater = glassPadPanels;
+// The Twelfth Lamp on the tally (RELIC_ART.twelfth_lamp), in the plain line style of the tackle Murk hands over: a
+// small brass lamp with a round glass globe, one mote glowing inside it, its light in short rays.
+const TWELFTH_LAMP_ART =
+  '<svg class="cat-eng gw-tk-plain" viewBox="0 0 200 150" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M100 18V30" stroke-width="2.4"/><path d="M92 34H108L104 42H96Z" stroke-width="3"/><path d="M100 44C78 44 70 62 70 76C70 94 84 106 100 106C116 106 130 94 130 76C130 62 122 44 100 44Z" stroke-width="3.2"/><path d="M100 66C94 70 94 80 100 84C106 80 106 70 100 66Z" stroke-width="2.6"/><path d="M100 60V56M100 94V90M86 75H82M118 75H114M90 65L87 62M110 65L113 62M90 85L87 88M110 85L113 88" stroke-width="1.6" stroke-opacity=".55"/><path d="M84 106H116L120 118H80Z" stroke-width="3.4"/><path d="M76 124H124" stroke-width="3.4"/><path d="M60 136H140" stroke-width="1.6" stroke-opacity=".45"/><path d="M80 58C76 64 75 70 76 76" stroke-width="1.4" stroke-opacity=".5"/></g></svg>';
+RELIC_ART.twelfth_lamp = TWELFTH_LAMP_ART;
 const NOTEPAD_CSS = `
 .gw-m-notepad .gw-modal-body { max-width: none; width: 100%; }
 .gw-pad-wrap { box-sizing: border-box; width: 100%; max-height: 100dvh; overflow-y: auto; padding: 18px 16px calc(16px + var(--sab, 0px)); display: flex; justify-content: center; }
@@ -190978,10 +192601,13 @@ function huntView(K) {
       words && say(noted.ringed ? words.why : (words.whyPlain ?? words.why));
       say(text(here()).drawn);
     });
-    // A cracked pod brought up on the line (Sporewood's): what it is, its marks, and the sketch line the first time.
+    // A cracked pod brought up on the line (Sporewood's), or a frosted shard (Glasswater's): what it is, its marks,
+    // and the sketch line the first time.
     t.bus?.on?.("hunt:pod", (pod = {}) => {
-      let words = text(here()).marks || {};
-      say(words.pod), say(words.person);
+      let words = text(here()).marks || {},
+        mark = huntOf(here())?.marks?.pod?.mark;
+      // Its mark's own line (Glasswater's frost), else Sporewood's.
+      say(words.pod), say((mark && words[mark]) || words.person);
       pod.first && say(text(here()).drawn);
     });
     // The character's rod (Hob's) brought up from her hole after the landing: what it is, and where it goes.
@@ -191001,14 +192627,16 @@ function huntView(K) {
     let style = document.createElement("style");
     (style.id = "gw-notepad-css"), (style.textContent = NOTEPAD_CSS), document.head.appendChild(style);
   }
-  // Where the character waits in a lake: his island in its arena (character.island: Mossbell Isle), or the door
-  // of his place (character.place: Burr's Drowned Greenhouse); null for none.
+  // Where the character waits in a lake: his island in its arena (character.island: Mossbell Isle), the door of his
+  // place (character.place: Burr's Drowned Greenhouse), or the spot named for him there (character.at: the Scrivener's
+  // chair at his desk); null for none.
   let isle = (water) => {
       let rule = huntOf(water)?.character,
         name = rule?.island,
         zone = D().ZONE_BY_ID?.[water] || (D().ZONES || []).find((z) => z?.id === water);
       if (rule?.place) {
-        let at = wo.places?.[rule.place]?.greenhouse;
+        // Burr's at his glasshouses' door; the Scrivener's at the spot his desk keeps for him (character.at).
+        let at = rule.at || wo.places?.[rule.place]?.greenhouse;
         return at && Number.isFinite(at.x) ? { x: at.x, z: at.z } : null;
       }
       return (name && (zone?.arena?.islands || []).find((i) => i?.name === name)) || null;
@@ -196362,6 +197990,8 @@ function YV(e) {
         // two lines tell what she is and the old bell grown into her head.
         if (herCard) {
           Jt.classList.add("gw-cc-measured");
+          // (a legend not drawn yet, wo.undrawn: no model beside the card, so its "?" stays on it)
+          fishUndrawn(te) && Jt.classList.add("gw-cc-undrawn");
           let box = n("div", "gw-cc-measured-words");
           // On a phone the card's parts are ordered one column: the lines come after her length and weight.
           box.style.order = "9";
@@ -197434,7 +199064,8 @@ function YV(e) {
       if (
         (Ue.style.setProperty("--rc", e.rarityCss(K.rarity)),
         Ue.appendChild(
-          on
+          // (a fish not drawn yet, wo.undrawn, keeps the "?" of one not yet discovered once it is caught)
+          on && !fishUndrawn(K)
             ? O(K, e.vw < 700 ? 240 : 300, e.vw < 700 ? 120 : 150)
             : undiscoveredArt(e.vw < 700 ? 240 : 300, e.vw < 700 ? 120 : 150),
         ),

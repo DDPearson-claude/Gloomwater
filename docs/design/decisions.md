@@ -1612,3 +1612,140 @@ motes, frost, pass, refusal, take or losses, and Glasswater stays closed to play
 - **Not checked:** how the Dimming and the Glowbead Float feel at the device's own frame rate. At the probes' small page
   (480 x 270) the game's own sightings hardly come in any lake (none in Sporewood by day in 291 s of play), so the shade
   rule is checked spot by spot, and the fish below the raft as the game spawns them.
+
+## Glasswater's hunt, its rules, words and flow, built 29 November 2026
+
+Steps 4 and 5 of the Glasswater plan, in part: the hunt for the lamp that swims, the Lanterneye Sleeper, by the plan's
+beats 4 to 14 and its ending, built as Sporewood's hunt was ("Sporewood's hunt, its rules, words and flow"). Its rules
+are `wo.hunts.glasswater`, its words `Ca.hunts.glasswater`, both in one block of `src/game.js` ("Glasswater's hunt: its
+rules and words", after its light), with its pieces beside Sporewood's (the motes, the shard, the two scenes, the
+Twelfth Lamp, the notepad and the marks on glass); `hunt-per-lake.md` lists the new keys. The designer ruled that the
+hunt's rules and words go ahead and that two new looks wait: the Scrivener himself and the Sleeper's model. Each has a
+stand-in, and one hook where the approved look drops in. Glasswater stays closed to players (`wo.shipped` unchanged).
+
+- **How it plays, beat by beat** (Glasswater's own evenings, `lakeEvenings`; her time is 60 to 240 s into the night,
+  from the last chandelier going out).
+  - 4, the tale: at the tally of Glasswater's evening 2, both lines Murk's in his box, and the notepad opens, blank.
+    From then the bookcase doors are frosted a little (0.4 of the library's frost), as something has brushed them.
+  - 5, the Scrivener's ledger: his green lamp is lit at his desk from evening 2 at dusk and after dark; within 8 m of
+    his chair while it is lit he talks once (four boxes) and gives the open line, sketch 1; then one line a night and
+    his greeting. Missed, Murk says where he is after one evening and passes on a copy after two.
+  - 6, the line-up: at the first tally after the open line, Murk names the five suspects (sketch 3). Each suspect's
+    catch card shows its own mark on glass with its line (the skate's thorns, the musky's and the zander's teeth, the
+    ratfish's spine, the kaluga's scutes), and its first catch crosses it out with its reason.
+  - 7, frosted glass: in her time a cast within 10 m of the point under her chandelier that she does not answer brings
+    up a shard of bookcase glass, frosted fine, at 3 casts in 10; the first puts her frost in the marks strip.
+  - 8, pale motes: in her time once the open line is drawn, every 20 to 30 s a faint light sets off 10 to 14 m from
+    her chandelier and drifts up and in to it at 0.5 m a second, with a word for where it is when within 25 m.
+  - 9, the light rises: the first time the raft is within 6 m of the point under her chandelier in her time, a pale
+    light rises under the raft and goes down (sketch 2, "The light below", and its scene); the Scrivener's ledger
+    puts the six chandeliers on the chart.
+  - 10, the pass: at the next Dimming, 6 s after the last chandelier goes out, once; on later nights a splash marks
+    her chandelier as the first one goes out.
+  - 11, she turns away: under her chandelier in her time she noses any bait but cut bait, cut bait under the Cork
+    Float, and any lure, each with its line once a night and no try; the first draws sketch 4, "The refusal".
+  - 12, her take: cut bait (a Fresh Strip or a Cod's Head from the Bait Cooler) under the Glowbead Float, within 7 m
+    of the point under her chandelier, in her time, at 1 in 3, three tries a night, once the Circle Hook and the
+    Sharkskin Trace are on Murk's shelf or owned.
+  - 13, losses: the Mere Hook rolled and spat out early, the Plain Knot (or the Ghostline) worn through by her skin
+    halfway, a line under the Frostsilk parted at the end; each named, taught, notched and drawn (sketch 5).
+  - 14, landing: on the Circle Hook, the Sharkskin Trace and the Frostsilk, a percentage roll; then the measuring card,
+    she is let go, and at the tally Murk's line, then the Twelfth Lamp (the Scrivener sends it, having closed her
+    line in his ledger), then his word that the next water opens once it is charted. At his desk afterwards the
+    Scrivener says he will close the line tonight.
+- **The three stand-ins, and where the looks drop in** (`hunt-per-lake.md`, "Glasswater's pieces, and the looks still
+  to come"):
+  - The Scrivener has no figure, portrait or silhouette. He speaks in his own speech box under his name ("The
+    Scrivener"), when the raft is within reach of the chair the desk keeps for him (turned out from the desk, as the
+    library already draws it), while his green lamp is lit. A figure from `makeScrivener({ low })` is sat in that chair
+    by the world, as Burr is at his door, once it exists.
+  - The pass is light and motes only: a large pale light with her motes about it glides under the raft from one side
+    to the other over 8 s (the light rising, 5 s, the same light coming up and sinking back), seen from above the raft;
+    one press skips it. A director from `makeSleeperPass(game, { report, cue })` replaces it once her model is approved.
+  - She is never drawn (`wo.undrawn`): no model is made for her, and while she is on the line neither the dark shape
+    nor the shadow a hooked fish shows is drawn, so the fight and the landing show only the line and the water. The
+    game has its own mark for a fish with no drawing, the Journal's "?" for a fish not yet discovered
+    (`undiscoveredArt`, the field guide's `gw-guide-unknown`): her measuring card, her Journal page, the Giants tab
+    and any thumbnail show that "?" in her picture's place (on a canvas, `undrawnArt`, in the same italic serif and
+    faintness). Her flat drawing's colours are in her record for when it is made; take her id out of `wo.undrawn` once
+    her model is in.
+- **Gaps filled during the build:**
+  - Her water is no place: it is under the night's last chandelier (`glassDimmingOf(evening).her`), so it moves each
+    night as the Dimming's order does. The Deep Stair stays her legend pool in the arena, and its glimmer never shows
+    (as Sporewood's eddy hunt hides hers). His part, for the nudges, is the water within 12 m of it.
+  - Her take's gate is "on Murk's shelf or owned", as the other two lakes' gates are, so the plain parts can still be
+    lost to her and teach (the plan's "once owned" read as that rule). No hunt beat brings tackle: the Circle Hook, the
+    Ghostline and the Sharkskin Trace keep the light step's arrivals, which put all three on the shelf by Glasswater's
+    fourth or fifth tally.
+  - The line strong enough is the Frostsilk (hold 7), Glasswater's third line and the plan's "hunt's line": she is the
+    heaviest fish in the hall (about 4.8 m long, 640 to 960 kg in her record), and Glass-Gut (hold 3) parts under her.
+  - Her refusals: "left" (any bait but cut bait, under either float), "float" (cut bait under the Cork Float) and
+    "lure". No leader makes her refuse. The Ghostline is a wrong leader like the Plain Knot: her skin wears through it.
+  - Her landing cap is the legends' 0.5; at fight 13 (the Pacu's 12) the Frostsilk lands her about 0.37 of the time on
+    the starter rod and reel and 0.46 on the best. Each landing makes her next fight 2 harder, as the other two.
+  - The bookcase doors take a light frost (0.4) once the tale is told, the plan's "something has been brushing the
+    glass doors", through the library's own `glassDoorFrost` (`updateGlassHuntFrost`), set only when it changes, so a
+    hand set still holds. The library's own code is untouched by this step: the frost and the Scrivener's figure hook
+    sit outside it, so the art round on the library's look merges cleanly.
+  - The Twelfth Lamp, its effect approved by the designer on 29 November 2026 ("night bites on lures rise a little"):
+    1.2. After dark a lure's strike roll each second comes
+    1.2 times as often (`lureNightMult`, `wo.relics.twelfth_lamp.stat.nightLureBite`), in every lake, as Hob's Lamp goes
+    with you; by day and at dusk it changes nothing. It stands lit on the raft's deck (`TWELFTH_LAMP_MOUNT`, across from
+    the whirligig's stake), a small brass lamp with a glass globe and one of her motes glowing in it, a little brighter
+    after dark; its tally picture is in the plain line style.
+  - The bounty, approved by the designer on 29 November 2026 (Mossmere's 900 scaled by about a fifth, varied): 900 at
+    Glasswater's own multiplier for it (`economy.prices` "bounty", 1.17, set with the prices), 1,050, into Glasswater's
+    purse. No chart is laid (`opens` null) and `wo.shipped` is unchanged; after the
+    lamp Murk says "There's no water past this one on my chart yet. When a new one is charted, the barge will take you
+    there."
+  - The Scrivener closes her line twice over: Murk's lamp line says he has ("He has closed lamp twelve's line in his
+    ledger"), and at his desk afterwards he says he will close it tonight in his best hand.
+  - Her record is new (`lanterneye_sleeper`), not the old Glass Sovereign's, which stays retired: an old save that once
+    landed the old legend does not count as having landed her.
+- **Words** (voice.md: the guide's voice, full plain sentences; nothing names her or her kind before the landing; she is
+  "the light below" and "it"): 12 of Murk's (the tale's two, the five nudges, his word on the find, the line-up, and at
+  the ending his landing line, the lamp and the next water), 12 of the Scrivener's (four boxes, six nights' lines, his
+  greeting and his line after the landing), and about 90 others: the motes, the light rising, the shard and the frost,
+  the five suspects' card lines, the two scenes, nine refusals, eight loss lines, the measuring card and the release,
+  the Twelfth Lamp's name and line, her Journal lines and the notepad's (titles, captions, the next lines, the line-up
+  and the marks strip, and "You solved it. It was never a lamp. It was her."). Each clue is true of the game: she rises
+  under the last chandelier to go out, she takes only cut bait under a lit float, her rough skin frosts glass and wears
+  through a plain knot, she rolls and spits a plain hook, and her weight parts a weak line.
+- **The notepad** draws only what the designer has approved: the ledger's page with lamp twelve's line ringed and
+  open, the six chandeliers numbered in the order they went out with the last one ringed, the light below the raft with
+  its motes, the refusal (the rig, a pale light turning away, and an arrow on to cut bait under a lit float), the parts
+  that came back, and the line-up as five names, each with a pane of bookcase glass: a "?" until the fish is caught,
+  then its mark, crossed out, set beside the frost it is not. The marks strip is the five panes, hers first.
+- **Scenarios.** Sixteen new, "Glasswater hunt, ...": the tale (and the doors frosted after it); old saves (a save
+  from before the hunt gains its record, the other two lakes' records as they were, the tale at its next tally); the
+  Scrivener (his lamp, his four boxes from the desk with no figure, the open line, one line a night, his greeting,
+  never by day); the Scrivener missed (Murk's nudge, the copy passed on, the line-up after); the line-up and the frost
+  marks (each suspect's own mark and line on its card, crossed out with its reason, none before the open line); the
+  frosted shards (where and when, its lines, the frost in the strip); the pale motes (every 20 to 30 s, 10 to 14 m
+  out, each going in to the night's chandelier and to the next night's on the next, the right word for where each is,
+  none before her time, before the open line or by word far off); the light rising (not by day, before her time or
+  from 8 m; once at 4 m; its scene light and motes only; six chandeliers on the chart; Murk's word); the pass (not on
+  the night it rose; at 66 s the next night; the clock still; light and motes only; skipped with its line; then a
+  splash); her refusal and her take (the larvae, cut bait under the cork, a lure; takes on both cut baits under 1 in 3;
+  three tries; the gate); her losses (spat out, worn through on the knot and the Ghostline, parted; notched, drawn,
+  no wound; everything held on the right gear; the line rule); her landing roll (each fight's outcome its own roll
+  against its chance, at most 0.5; 0 on the wrong gear; no shape of hers on the water); the ending; the Twelfth Lamp;
+  she stays hidden (31 screens, her shelf, her pool's glimmer; then the "?" on the Giants tab and her page); and a full
+  scripted run from a save with only Murk's two gifts: the tale on Glasswater's evening 2, the open line at dusk and
+  the line-up on 3, a mote, a shard and the light rising in her time on 4, the pass at 67 s and her refusal on 5, lost
+  to the hook on 5, the knot on 6 and the line on 7 as the parts were bought, landed on 8, then 1,050 and the lamp.
+  Then every Glasswater scenario: 36 of 36 (the 16 new, the light step's and the groundwork's, the Glassgill Perch's
+  and Sporewood's ending, which names Glasswater).
+- **Limits kept.** Mossmere and Sporewood are unchanged. Their hunt, tale, line-up, bite marks, losses, ending, Old
+  Rivals and tackle-arrival scenarios (74, every name with those words): 74 of 74 before; after, 73 of 74, the one
+  failure "the bird at midnight: it waits while a fish is on the line", where a find came up on the hook it forces
+  and its Keep card blocked the scene (it passes run again, and its test does not let a find go as `hookAndPlayOut`
+  does). The shared hunt code takes Glasswater's keys beside Sporewood's (`herWaterMoves`, `part.near`, `find.motes`,
+  `rig.depth` "glow", a list in `rig.bait`, `marks.pod.prop`, `character.at`), each leaving the other two lakes' paths
+  as they were. The fish's homes and values, the places and the light step's numbers are unchanged; the library's own
+  code is untouched.
+- **Built size:** 9,120,813 bytes before, 9,162,519 after (41,706 more). The smoke test passes.
+- **Not checked:** her model, the Scrivener's figure and the pass with her in it (they wait for the designer); how the
+  motes and the light read on a phone at the device's own frame rate; a timed play-through by script of the whole hunt
+  at the game's own pace (the scripted run above calls the debug hooks for her take and her fights, and buys the parts
+  with clams it is given).
