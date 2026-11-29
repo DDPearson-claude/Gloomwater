@@ -120,7 +120,8 @@ varied item by item as Sporewood's are (`economy.prices`), never a flat step.
 1. Groundwork: Glasswater's waters, kit and purse, made per lake as Sporewood's are; the old fish retired. (Built,
    then the designer chose the Drowned Library: its places and look are rebuilt in step 2.)
 2. The Drowned Library: the hall, its places and light, and the fish cut to ten. Each look decision is shown to the
-   designer before it is built.
+   designer before it is built. (The hall, its places and light: built, decisions.md, "Glasswater's Drowned Library,
+   as built". The Deep Stair is at the south end of the nave.)
 3. The light: the chandeliers, the Dimming, the Glowbead Float, the Bait Cooler, the new rig parts, practice orders, signs.
 4. The Scrivener's Desk and the Scrivener.
 5. The hunt's data and words, scenes, sketches and the ending.

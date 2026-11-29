@@ -1371,3 +1371,96 @@ it but the hours' colours, the pads, the lilies, the ribbon, the hanging strings
   (the caps' gills; it draws one fewer), and "its creatures and debris" takes, of the four gliders medium moves, the one
   whose cap the raft can come nearest on open water, as many caps now stand back on the terraces. The Sporewood scenery, drift, Greenhouse, hunt-art, scenes and
   Burr scenarios and Mossmere's look and camera scenarios pass; the smoke test passes.
+
+## Glasswater's Drowned Library, as built, 28 November 2026
+
+Step 2 of the Glasswater plan, the hall, its places and light (the fish are another builder's part of the same step):
+the groundwork's open lake round the Vault Seal is replaced by the Drowned Library, an indoor lake, built to the four
+concept pictures the designer approved. Glasswater stays closed to players, as the groundwork left it.
+
+- **The hall** (`glassHall`, one layout for the arena and the scene; north is -z): 72 by 130 m inside its walls. A nave
+  36 m wide between two arcades of compound piers 13 m apart (arches to 18 m, galleries with balustrades to 24 m, a
+  clerestory to 34 m, a groined rib vault from 36 to 46 m), side aisles under their own vaults, the rose window
+  (7.5 m) over the great door the barge came in by at the north end, three tall lancets over a small door at the south
+  end, a tall stained-glass window in every bay of both outer walls, and through an arch in the east wall the
+  Undercroft, a lower hall on six squat columns with a vault from 4.4 to 8.5 m. The water fills it all. The raft sails
+  within the walls: the arena is the hall's outline with its 38 bookcases and the desk's island as islands of it, so
+  the raft keeps out of them exactly; the piers and columns are its pillars. The barge moors at the north end of the
+  east aisle, its bow to the north wall, by Murk's stone landing; the raft's dock is astern of it and the set-out spot is
+  in the nave, south of the great door. The camera never leaves the hall: from what it looks at toward where it would
+  be, it stops at the last point still under the vaults and inside the walls (through an arcade's arch or the
+  Undercroft's), for every camera the game has, the landmark and set-out ones included. A bookcase between the camera
+  and the raft takes the see-through cut, as rocks do in Mossmere.
+- **The places** (ids, kinds; the map ids are the shelf's `place:<id>`):
+  - `nave` (day, free with the chart): "The Nave", open water down the middle of the hall under the rose window.
+  - `stacks` (old, free): "The Stacks", the west aisle's outer aisle between towering bookcases, with ladders.
+  - `reading_room` (crown, a map, `place:reading_room`): "The Reading Room", the east aisle's shallows over heaps of
+    fallen books and broken shelves, two cases still standing and leaning.
+  - `undercroft` (night, a map, `place:undercroft`): "The Undercroft", through the east arch, dark, two candles on its
+    columns at dusk and after dark.
+  - `scriveners_desk` (hidden, found by sailing to it, as the Drowned Greenhouse): "The Scrivener's Desk", an island of
+    fallen stone in the nave with a desk, the green lamp (lit from evening 2 at dusk and after dark, as Burr's), an
+    open ledger with an inkpot and a quill, papers, book piles and a chair pulled out at the desk's east end: the spot
+    kept for the Scrivener (`glassHall.desk.seat`).
+  - `deep_stair`: "The Deep Stair", her water, a stairwell fallen through the floor at the south end of the nave (0, 47),
+    where the groundwork's North Trench was at (0, -37). Not a fishing place (`GLASSWATER_LOOP.stair`).
+  - The map prices are the fish and prices builder's table: the Reading Room 1,100 clams (a crown water's 1,000 times
+    1.1), the Undercroft 700 (the Buoy Lights' 520 times 1.35). The monolith places are
+    gone; a save holding their ids loads them as the library place of the same kind (`glassPlaceRenames`). The bite
+    areas (inflow at the great door, outflow and drop-off at the Deep Stair, stones at the desk and the leaning cases)
+    follow the hall. The fish builder's temporary block of library places is gone: these entries replace it, with the
+    same ids and kinds (the Undercroft a night place, so the Moonmane Taimen bites there only at night).
+- **The six chandeliers** (`glassHall.chandeliers`, ids `chandelier_1` to `chandelier_6`, two rows down the nave at z
+  -34, -6 and 22): iron and brass on a chain from the vault, candles on the ring, strings of crystal. They are out by
+  day, come on through the dusk and burn all night, lighting the hall and the water near them.
+  `glassChandelier(i, lit)` (`__gw.data.glassChandelier`) lights or dims one by its index (0 to 5) or id; the scene
+  eases it out or in. All are lit now; the Dimming will put them out.
+- **The light by the hour** (`PP.glasswater`, reworked for indoors, and `glassSunOf`): by day the light comes from the
+  north-east through the rose window and the east windows, swinging slowly toward the north through the day, and lays
+  the windows' colours on the water, the bookcases and the floor; at dusk it is low and amber from the south-west, so
+  the Stacks' high windows lay their shafts down the aisle onto the water and the books; at night the moon is high and faint and the chandeliers carry the hall. Each window's
+  beam is drawn as cards that turn about the beam's line, in the window's colours by day; dust shines in the beams.
+- **The water** (`GW_GLASS`, kept, with `GW_LIBW` and `GW_SEE`): a rich teal by day, a deep teal at night, and clear. On medium and best the floor (flagstones),
+  fallen columns, sunken and toppled bookcases, books, the Reading Room's heaps and the Deep Stair's well are drawn
+  under the water and seen through it where it does not mirror, the water taking the red first and laying its own teal over what lies deep, and the teal light coming down
+  through it on what faces up; the windows' colours,
+  the chandeliers' and the desk lamp's light lie on it; the hall, its windows and chandeliers are mirrored in it.
+  The dim hall it mirrors takes its teal; the lantern's pool and the chandeliers' light no longer turn it grey, and
+  the grade puts no warm lift on its darks. Books float in their hundreds (1,100 on best, 520 on medium, 180 on low),
+  alone and in piles up to seven high, in drifts along the nave, by the cases, in the Reading Room and the Stacks;
+  they ride the water and part round the raft.
+- **The bookcases**: glass-fronted (a door to each section and tier, some standing open), full of books of many
+  colours, warm and varied, lit a little in their cases (books drawn one by one near the water on best and medium, a
+  painted row of spines above), some leaning, ladders on the Stacks'. The doors' glass has a frost (`glassDoorFrost(k, map)`: 0 to 1, through a texture's red) for
+  the suspects' clue later; it is clear now.
+- **Settings.** Best draws it all. Medium keeps the layout and light with less: four windows' light on surfaces at a
+  time (best eight), fewer crystals, candles, balusters and floating books, a coarser vault, books drawn one by one only
+  near the waterline. Low keeps the layout, the windows' colours (their glass and one beam each) and the chandeliers'
+  light (on the surfaces, the three lamps nearest the raft), with no window light laid on surfaces, no floor or ruins
+  under the water (the water's own picture of its floor stands in), no dust motes and a solid parapet for the
+  balustrades.
+- **Speed** (`tools/scenery-shots.mjs --speed --lake glasswater --quality <q>`, 480x270, 60 frames, no graphics card,
+  the machine shared with two other builders; the times only compare settings). At the set-out spot, the Nave by day,
+  the Stacks at dusk and the desk at night: low 75, 88, 85 and 90 ms a frame, 101, 138, 100 and 139 draw calls, 126,000
+  to 203,000 triangles (Sporewood's low: 82 ms, 123 draw calls, 183,000 at its set-out); medium 229, 329, 364 and 342
+  ms, 138 to 222 draw calls, 671,000 to 817,000 triangles; best 372, 521, 620 and 595 ms, 174 to 231 draw calls, 1.27 to
+  1.41 million triangles.
+- **Words.** The places' names: "The Nave", "The Stacks", "The Reading Room", "The Undercroft", "The Scrivener's Desk"
+  (its title as it is found) and "The Deep Stair". Their lines, under the name on the chart and the Journal's lake page
+  (the Desk's once it is found): "Open water runs down the middle of the hall, under the rose window.", "A narrow aisle
+  runs between bookcases as tall as the walls.", "Shallow water lies over fallen books and broken shelves.", "Through
+  the arch lies a low hall, flooded and dark.", "A desk stands on an island of fallen stone, with a green lamp on it."
+  The lake's line on the chart: "Glasswater is a drowned library. Its water is cold and clear."
+- **Not built** (later steps): the Scrivener, the Dimming, the hunt and the legend.
+- **Mossmere and Sporewood are unchanged.** The hall's code runs only for a lake whose look has `hall` (Glasswater's),
+  and the water's new branches (`GW_LIBW`, `GW_SEE`) only there. Their scenery shots, before (the plan's commit) and
+  after: the same scenes in every view; the pixels differ only by the shots' own timing (the camera's settle, a bite in
+  Mossmere's "raft line out", a cast in Sporewood's drift view, drifting motes). Their "lake kits" (9) and "home" (2)
+  scenarios pass.
+- **Scenarios.** "Glasswater's places" is the library's (each place in the hall where its layout puts it and on open
+  water; who is free, sold and hidden; the Desk hidden until sailed to, then found with its title and on the chart and
+  the Odds sheet; the Deep Stair no fishing place). New: "Glasswater's Drowned Library" (the hall drawn and the old
+  lake's banks and sky gone; the camera inside the hall at 56 spots and headings and in the Desk's landmark view; the
+  chandeliers lit at night and out by day, one dimmed by `glassChandelier` and lit again; the doors' frost set; each
+  quality setting built and freed). With the fish builder's: 23 of 23 pass (every Glasswater scenario, "lake kits" and
+  the two "home" ones), and the smoke test.

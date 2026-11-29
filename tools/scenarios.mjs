@@ -16623,12 +16623,12 @@ const SCENARIOS = [
     },
   },
   {
-    name: "Glasswater's places: its five places stand by the old record's monoliths round the Vault Seal, the Hymns and the Lamps come with its chart, the Tides and the Shelves are sold as maps, the Monolith of Ledgers stays hidden (not on the chart, its map shelf, the Odds sheet or the Journal) until the raft sails into it, then is found with its title and the mist lifting and is on the chart and the Odds sheet, and the North Trench is no fishing place",
+    name: "Glasswater's places: the Drowned Library's five places stand in its hall where its layout puts them (the Nave under the rose window, the Stacks in the west aisle between its towering cases, the Reading Room in the east aisle's shallows, the Undercroft through the east wall's arch, the Scrivener's Desk on its island in the nave), each on open water; the Nave and the Stacks come with its chart, the Reading Room and the Undercroft are sold as maps, the Desk stays hidden (not on the chart, its map shelf, the Odds sheet or the Journal) until the raft sails to it, then is found with its title and the mist lifting and is on the chart and the Odds sheet; and the Deep Stair, her water, is no fishing place",
     fixture: "glasswater-crossed",
     debug: true,
     timeoutMs: 900_000,
     async run(session) {
-      const LG = "monolith_ledgers";
+      const LG = "scriveners_desk";
       const shown = async () => {
         const chart = await chartPlaces(session);
         const r = await session.eval((LG) => {
@@ -16653,79 +16653,133 @@ const SCENARIOS = [
           const group = document.querySelector(`.gw-cat-group[data-place="${LG}"]`);
           return {
             group: !!group,
-            name: group?.querySelector(".gw-cat-gh b")?.textContent ?? null,
-            words: /Ledgers/.test(document.querySelector(".gw-modal.gw-in")?.textContent ?? ""),
+            words: /Scrivener/.test(document.querySelector(".gw-modal.gw-in")?.textContent ?? ""),
           };
         }, LG);
         await backToJetty(session);
         return { ...r, chart, journal };
       };
       await session.toHome();
-      // Where each place is: its water beside its old monolith (the old record's islands), facing the Seal.
+      // Where each place is, by the hall's layout (GLASSWATER_HALL): its water in the hall, on open water (clear of
+      // walls, piers and bookcases), and where the plan puts it.
       const at = await session.eval(() => {
         const D = window.__gw.data,
+          H = D.GLASSWATER_HALL,
           zone = D.ZONES.find((z) => z.id === "glasswater"),
-          isle = (name) => zone.arena.islands.find((i) => i.name === name);
-        const near = {
-          monolith_hymns: "Monolith of Hymns",
-          monolith_lamps: "Monolith of Lamps",
-          monolith_tides: "Monolith of Tides",
-          monolith_ledgers: "Monolith of Ledgers",
-        };
-        const out = {};
-        for (const id of [...Object.keys(near), "the_shelves"]) {
+          out = {};
+        for (const id of ["nave", "stacks", "reading_room", "undercroft", "scriveners_desk"]) {
           const p = D.loopPlace(id),
             a = p?.area,
-            m = near[id] ? isle(near[id]) : null;
+            c =
+              a?.kind === "path"
+                ? { x: (a.pts[0][0] + a.pts[1][0]) / 2, z: (a.pts[0][1] + a.pts[1][1]) / 2 }
+                : a;
           out[id] = {
             kind: p?.kind,
             price: p?.price ?? null,
             lake: p?.lake === true,
             secret: p?.secret === true,
-            d: m ? Math.round(Math.hypot(a.x - m.x, a.z - m.z) * 10) / 10 : null,
-            seal: Math.round(Math.hypot(a.x, a.z) * 10) / 10,
-            mono: m ? Math.round(Math.hypot(m.x, m.z) * 10) / 10 : null,
+            name: p?.name,
+            x: c?.x,
+            z: c?.z,
           };
         }
         return {
           out,
+          layout: zone.arena.layout,
           gate: zone.arena.gate,
-          trench: D.GLASSWATER_LOOP.trench,
-          trenchPlace: !!D.LOOP.places.north_trench,
+          desk: zone.arena.islands.find((i) => i.kind === "desk"),
+          cases: zone.arena.islands.filter((i) => i.kind === "bookcase" || i.kind === "broken").length,
+          hallCases: H.cases.length,
+          nave: H.nave,
+          reading: H.reading,
+          undercroft: { x0: H.undercroft.x0, z0: H.undercroft.z0, z1: H.undercroft.z1 },
+          stair: D.GLASSWATER_LOOP.stair,
+          stairPlace: !!D.LOOP.places.deep_stair,
+          // the groundwork's monolith places (their ids built, so a rename of ids cannot touch them)
+          oldIds: [
+            ...["hymns", "lamps", "tides", "ledgers"].map((k) => `monolith_${k}`),
+            `the_${"shelves"}`,
+          ].filter((id) => D.LOOP.places[id]),
         };
       });
+      // each place's middle on open water, away from every wall, pier and case (sailed to below, in play)
+      const water = {};
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
       for (const [id, p] of Object.entries(at.out))
-        check(
-          id === "the_shelves" ? p.seal < 22 : p.d > 5 && p.d < 12 && p.seal < p.mono,
-          `${id} is not where it should be: ${JSON.stringify(p)}`,
+        water[id] = await session.eval(
+          ([x, z]) => {
+            const w = window.__gw.world;
+            return {
+              shore: Math.round(w.getFromShore(x, z) * 10) / 10,
+              depth: Math.round(w.getDepth(x, z) * 100) / 100,
+            };
+          },
+          [p.x, p.z],
         );
+      const o = at.out;
+      const where = {
+        nave: Math.abs(o.nave.x) < 8 && o.nave.z < -25,
+        stacks: o.stacks.x < -at.nave - 4,
+        reading_room:
+          o.reading_room.x > at.reading.x0 &&
+          o.reading_room.x < at.reading.x1 &&
+          o.reading_room.z > at.reading.z0 &&
+          o.reading_room.z < at.reading.z1 &&
+          water.reading_room.depth < 0.35,
+        undercroft:
+          o.undercroft.x > at.undercroft.x0 &&
+          o.undercroft.z > at.undercroft.z0 &&
+          o.undercroft.z < at.undercroft.z1,
+        scriveners_desk: Math.hypot(o.scriveners_desk.x - at.desk.x, o.scriveners_desk.z - at.desk.z) < 9,
+      };
       check(
-        at.out.monolith_hymns.lake &&
-          at.out.monolith_lamps.lake &&
-          at.out.monolith_tides.price > 0 &&
-          at.out.the_shelves.price > 0 &&
-          at.out.monolith_ledgers.secret,
-        `who is free, sold and hidden: ${JSON.stringify(at.out)}`,
+        Object.values(where).every(Boolean),
+        `a place is not where it should be: ${JSON.stringify({ where, at, water })}`,
       );
       check(
-        at.gate?.name === "The Vault Seal" &&
-          at.gate.x === 0 &&
-          at.gate.z === 0 &&
-          at.trench?.id === "north_trench" &&
-          at.trench.x === 0 &&
-          at.trench.z === -37 &&
-          !at.trenchPlace,
-        `the Seal and the Trench: ${JSON.stringify(at)}`,
+        Object.values(water).every((w) => w.shore > 2),
+        `a place's water is not open water: ${JSON.stringify(water)}`,
       );
+      check(
+        o.nave.lake &&
+          o.stacks.lake &&
+          o.reading_room.price > 0 &&
+          o.undercroft.price > 0 &&
+          o.scriveners_desk.secret,
+        `who is free, sold and hidden: ${JSON.stringify(o)}`,
+      );
+      check(
+        o.nave.kind === "day" &&
+          o.stacks.kind === "old" &&
+          o.reading_room.kind === "crown" &&
+          o.undercroft.kind === "night",
+        `the places' kinds: ${JSON.stringify(o)}`,
+      );
+      check(
+        at.layout === "outline" &&
+          at.gate === null &&
+          at.cases === at.hallCases &&
+          !!at.desk &&
+          !at.oldIds.length,
+        `the hall's arena: ${JSON.stringify(at)}`,
+      );
+      check(at.stair?.id === "deep_stair" && !at.stairPlace, `the Deep Stair: ${JSON.stringify(at.stair)}`);
+      const stairDepth = await session.eval(
+        ([x, z]) => window.__gw.world.getDepth(x, z),
+        [at.stair.x, at.stair.z],
+      );
+      check(stairDepth > 0.95, `the Deep Stair is ${stairDepth} deep`);
+      await session.goHomeAndTally();
       const before = await shown();
       check(
-        before.owned.includes("monolith_hymns") &&
-          before.owned.includes("monolith_lamps") &&
+        before.owned.includes("nave") &&
+          before.owned.includes("stacks") &&
           !before.owned.includes(LG) &&
           !before.chart.includes(LG) &&
           !before.odds.includes(LG) &&
-          before.maps.some((m) => m.startsWith("place:monolith_tides:")) &&
-          before.maps.some((m) => m.startsWith("place:the_shelves:")) &&
+          before.maps.some((m) => m.startsWith("place:reading_room:")) &&
+          before.maps.some((m) => m.startsWith("place:undercroft:")) &&
           !before.maps.some((m) => m.startsWith(`place:${LG}`)) &&
           !before.journal.group &&
           !before.journal.words,
@@ -16739,7 +16793,7 @@ const SCENARIOS = [
       const hidden = await session.eval((LG) => {
         const g = window.__gw,
           a = g.data.loopPlace(LG).area;
-        g.player.teleport({ x: a.x + 6, z: a.z - 9 }, 0);
+        g.player.teleport({ x: a.x + 5, z: a.z - 9 }, 0);
         return {
           bank: g.world.places().banks.find((b) => b.id === LG),
           water: g.fishing.waterAt({ x: a.x, z: a.z }),
@@ -16760,27 +16814,196 @@ const SCENARIOS = [
         g.player.teleport({ x: a.x, z: a.z }, 0);
       }, LG);
       await session.waitFor(
-        "the Ledgers found and lifted",
+        "the Desk found and lifted",
         120_000,
         (LG) => window.__gw.progression.loop.lifted().includes(LG),
         LG,
       );
       const found = await session.eval(() => window.__lifts.slice());
       check(
-        found.includes(`${LG}:title:The Monolith of Ledgers`),
+        found.includes(`${LG}:title:The Scrivener's Desk`),
         `found with its title: ${JSON.stringify(found)}`,
       );
       await session.goHomeAndTally();
       const after = await shown();
-      // (The Journal's lake page groups a place's own fish under its name; the Ledgers has none until step 2 brings
-      // its Ledger Lingcod, so the page shows no group for it yet.)
       check(
         after.owned.includes(LG) && after.lifted && after.chart.includes(LG) && after.odds.includes(LG),
         `found, it shows: ${JSON.stringify(after)}`,
       );
-      return `places by their monoliths (${Object.entries(at.out)
-        .map(([id, p]) => `${id} ${p.d ?? p.seal} m`)
-        .join(", ")}); the Ledgers hidden, found by sailing in, then on the chart and Odds`;
+      return `places in the hall (${Object.entries(o)
+        .map(([id, p]) => `${id} ${Math.round(p.x)}, ${Math.round(p.z)}`)
+        .join("; ")}); the Desk hidden, found by sailing to it, then on the chart and Odds`;
+    },
+  },
+  {
+    name: "Glasswater's Drowned Library: from its fixture the lake is the hall (its bookcases, chandeliers, windows and desk drawn, its old open lake's banks and sky gone), the camera never leaves the hall wherever the raft goes and whichever way it faces, the six chandeliers light at night and are out by day, glassChandelier dims one and lights it again, the doors' frost can be set, and each quality setting builds the hall and frees it cleanly",
+    fixture: "glasswater-crossed",
+    debug: true,
+    timeoutMs: 900_000,
+    async run(session) {
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      const built = await session.eval(() => {
+        const g = window.__gw,
+          lib = g.world.library?.(),
+          names = [];
+        g.world.group?.traverse?.((o) => o.name && names.push(o.name));
+        g.render.scene.traverse((o) => o.name && names.push(o.name));
+        return {
+          info: lib?.info?.() ?? null,
+          chandeliers: lib?.chandeliers?.() ?? null,
+          hall: g.data.GLASSWATER_HALL.chandeliers.map((c) => c.id),
+          shown: [
+            "libraryStone",
+            "libraryWood",
+            "libraryWindows",
+            "chandelierCrystals",
+            "floatingBooks",
+          ].filter((n) => names.includes(n)),
+          banks: g.render.scene.getObjectByName("banks")?.visible === true,
+          vault: g.render.scene.getObjectByName("vault")?.visible === true,
+          errors: g.errors.slice(),
+        };
+      });
+      check(!!built.info, "no library drawn");
+      check(built.shown.length === 5, `pieces drawn: ${built.shown}`);
+      check(!built.banks && !built.vault, `the open lake's banks or sky are shown: ${JSON.stringify(built)}`);
+      check(
+        built.chandeliers?.length === 6 && built.chandeliers.map((c) => c.id).join() === built.hall.join(),
+        `the chandeliers: ${JSON.stringify(built.chandeliers)}`,
+      );
+      // The camera: the raft at each place, by the walls and in the corners, in the Stacks' aisles, the Undercroft and
+      // its arch, facing four ways; and the landmark camera of the Desk's find.
+      const spots = [
+        [0, -40],
+        [-30.6, -10],
+        [-22.4, 0],
+        [27, -6],
+        [51, 30],
+        [41, 22],
+        [37, 28],
+        [0, 12.6],
+        [0, 40],
+        [-33, -66],
+        [33, 56],
+        [-33, 56],
+        [33, -30],
+        [9, -47],
+      ];
+      const out = [];
+      for (const [x, z] of spots)
+        for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+          await session.eval(([x, z, yaw]) => window.__gw.player.teleport({ x, z }, yaw), [x, z, yaw]);
+          await session.pause(1200);
+          const c = await session.eval(() => {
+            const g = window.__gw,
+              p = g.render.camera.position,
+              lib = g.world.library();
+            return { x: p.x, y: p.y, z: p.z, inside: lib.inside(p.x, p.y, p.z) };
+          });
+          c.inside || out.push({ x, z, yaw, cam: c });
+        }
+      check(!out.length, `the camera left the hall: ${JSON.stringify(out.slice(0, 4))}`);
+      await session.eval(() => {
+        const g = window.__gw;
+        g.player.teleport({ x: 0, z: 2 }, 0);
+        g.render.frameLandmark(g.world.placeAnchor("scriveners_desk"), { dur: 600 });
+      });
+      await session.pause(2500);
+      const land = await session.eval(() => {
+        const g = window.__gw,
+          p = g.render.camera.position;
+        g.render.frameLandmark(null);
+        return { x: p.x, y: p.y, z: p.z, inside: g.world.library().inside(p.x, p.y, p.z) };
+      });
+      check(land.inside, `the Desk's landmark camera left the hall: ${JSON.stringify(land)}`);
+      // The chandeliers: lit after dark, out by day; one dimmed and lit again.
+      const lit = (want) =>
+        session.waitFor(
+          `the chandeliers ${JSON.stringify(want)}`,
+          120_000,
+          (want) => {
+            const c = window.__gw.world.library().chandeliers();
+            return c.every((ch, i) => (want[i] ? ch.k > 0.9 : ch.k < 0.05));
+          },
+          want,
+        );
+      await session.eval(() => window.__gw.debug.setPhase("gloomtide"));
+      await lit([1, 1, 1, 1, 1, 1]);
+      const dim = await session.eval(() => window.__gw.data.glassChandelier(2, false));
+      await lit([1, 1, 0, 1, 1, 1]);
+      const byId = await session.eval(() => window.__gw.data.glassChandelier("chandelier_3", true));
+      await lit([1, 1, 1, 1, 1, 1]);
+      const none = await session.eval(() => [
+        window.__gw.data.glassChandelier(9, false),
+        window.__gw.data.glassChandelier("x"),
+      ]);
+      await session.eval(() => window.__gw.debug.setPhase("calm"));
+      await lit([0, 0, 0, 0, 0, 0]);
+      check(
+        dim === false && byId === true && none[0] === null && none[1] === null,
+        `glassChandelier: ${JSON.stringify({ dim, byId, none })}`,
+      );
+      const frost = await session.eval(() => [
+        window.__gw.data.glassDoorFrost(0.5),
+        window.__gw.data.glassDoorFrost(0),
+      ]);
+      check(frost.every(Boolean), `the doors' frost: ${frost}`);
+      // Each quality setting: the hall built (at that setting's detail) and freed when the lake is left.
+      // (Built, left and built again twice: the second time leaves no more behind than the first.)
+      const q = await session.eval(async () => {
+        const g = window.__gw,
+          frame = () => new Promise((r) => requestAnimationFrame(() => r())),
+          mem = () => ({ ...g.render.renderer.info.memory }),
+          res = {};
+        for (const q of ["low", "medium", "high"]) {
+          g.state.meta.settings.quality = q;
+          g.render.setQuality(q);
+          let info = null,
+            calls = 0,
+            after = [];
+          for (let pass = 0; pass < 2; pass++) {
+            g.world.setZone("glasswater", { instant: !0 });
+            for (let i = 0; i < 6; i++) await frame();
+            const lib = g.world.library();
+            info = lib?.info?.() ?? null;
+            calls = g.render.renderer.info.render.calls;
+            g.world.setZone("mossmere", { instant: !0 });
+            for (let i = 0; i < 6; i++) await frame();
+            after.push(mem());
+          }
+          res[q] = { info, calls, m0: after[0], m1: after[1], gone: !g.world.library() };
+        }
+        g.state.meta.settings.quality = "high";
+        g.render.setQuality("high");
+        g.world.setZone("glasswater", { instant: !0 });
+        for (let i = 0; i < 4; i++) await frame();
+        return { res, errors: g.errors.slice() };
+      });
+      for (const [k, r] of Object.entries(q.res)) {
+        check(r.info?.tier === k, `${k}: built as ${r.info?.tier}`);
+        check(r.gone, `${k}: the library is still there after leaving`);
+        check(
+          r.m1.geometries <= r.m0.geometries && r.m1.textures <= r.m0.textures,
+          `${k}: not freed: ${JSON.stringify({ before: r.m0, after: r.m1 })}`,
+        );
+      }
+      check(
+        q.res.low.info.crystals < q.res.medium.info.crystals &&
+          q.res.medium.info.crystals < q.res.high.info.crystals &&
+          q.res.low.info.floats < q.res.high.info.floats &&
+          q.res.low.info.windowsLaid === 0 &&
+          q.res.high.info.windowsLaid > q.res.medium.info.windowsLaid,
+        `the settings' detail: ${JSON.stringify(Object.fromEntries(Object.entries(q.res).map(([k, r]) => [k, r.info])))}`,
+      );
+      check(
+        !q.errors.length && !built.errors.length,
+        `game errors: ${[...built.errors, ...q.errors].join("; ")}`,
+      );
+      return `camera inside the hall at ${spots.length * 4} spots and the Desk's landmark; chandeliers lit at night, one dimmed and lit again; low, medium and best built and freed (${Object.entries(
+        q.res,
+      )
+        .map(([k, r]) => `${k} ${r.info.crystals} crystals, ${r.info.floats} books afloat`)
+        .join("; ")})`;
     },
   },
   {

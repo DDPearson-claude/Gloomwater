@@ -30462,6 +30462,11 @@ Ic(vg, {
   SPOREWOOD_ARENA: () => LP,
   SPOREWOOD_LOOP: () => _P,
   GLASSWATER_LOOP: () => glassLoop,
+  // Glasswater's Drowned Library: its hall's layout, the chandeliers lit or dimmed, the doors' frost, the desk's lamp
+  GLASSWATER_HALL: () => glassHall,
+  glassChandelier: () => glassChandelier,
+  glassDoorFrost: () => glassDoorFrost,
+  glassDeskLampLit: () => glassDeskLampLit,
   STATS: () => Y5,
   SUPPLIES: () => V2,
   SUPPLY_BY_ID: () => Zte,
@@ -50915,142 +50920,136 @@ var PP = Object.freeze({
       }),
     }),
   }),
-  // Glasswater's look, its base pass (its groundwork; decisions.md, "Glasswater's groundwork"): its own light by the hour,
-  // cold blue-green by day, violet at dusk and deep blue at night with the monolith lamps lit (lakeLookOf reads it); the
-  // locked places' mist in its colours; the frost on its stones (gwMossify, in frost's tones); the six monolith lamps; its
-  // clear water (the water's GW_GLASS branch: `see`, how far into it the eye sees, the floor's colour, the light's web on
-  // it, and the glass shelves seen under it, `shelves`). `lush` is 0: it has no plants of Sporewood's kind, so its water is
-  // not a lush water and its banks grow none (Pg).
+  // Glasswater's look (decisions.md, "Glasswater's Drowned Library, as built"): an indoor lake, the Vault's flooded hall
+  // (`hall`: glassHall, drawn by glassLibrary), lit by the hour from inside: by day a blue-grey air with the windows'
+  // coloured light falling across it, at dusk warm and amber, at night dark blue with the chandeliers' candlelight
+  // (lakeLookOf reads it; the hall's own windows, beams and lamps follow glassSunOf). The locked places' mist in its
+  // colours. Its clear water (the water's GW_GLASS branch: `see`, how far into it the eye sees, the floor's colour, the
+  // light's web on it, `through`, how much of the floor drawn under it shows on medium and best; and on low, where no
+  // floor is drawn, the sunken cases' shapes seen on its floor, `shelves`). `lush` is 0: no plants of Sporewood's kind.
   glasswater: Object.freeze({
     lush: 0,
-    clear: Object.freeze({ see: 0.6, floor: 0x4e7c7e, caustic: 0.3, shelf: 0xa8dcd8, shelfK: 0.55 }),
-    frost: Object.freeze({ deep: 0x8a9eae, lit: 0xdcecf4, dry: 0xb8ccd8, wet: 0x142230 }),
-    lamps: Object.freeze({ color: 0xbfe4ff, day: 0.15, dusk: 0.8, night: 1, range: 16, halo: 4.5 }),
-    // Fallen glass shelves under the water, each { x, z, w (long), d (deep), a (its heading) }: the Shelves' reading room in
-    // the shallows of the Seal's floor, and a few more about the floor and by the monoliths.
+    hall: !0,
+    clear: Object.freeze({
+      see: 0.55,
+      floor: 0x3f6466,
+      caustic: 0.35,
+      shelf: 0x6f6a5c,
+      shelfK: 0.45,
+      through: 0.7,
+    }),
+    // the sunken bookcases and two fallen columns, as the low setting's water draws them on its floor
     shelves: Object.freeze(
       [
-        [-17.5, 2, 5.5, 0.9, 0.3],
-        [-14.5, 6.5, 4.5, 0.8, -0.5],
-        [-19, 6.8, 3.5, 0.8, 1.2],
-        [-13, 1, 3, 0.7, 1.9],
-        [-15.6, 4.2, 2.4, 0.6, 0.9],
-        [6, 16, 3.6, 0.8, 0.6],
-        [-5, -16, 4, 0.8, -0.3],
-        [17, -8, 3.2, 0.7, 1.4],
+        [-3.5, -52, 6, 1.4, -0.3],
+        [4.5, -24, 5, 1.4, 0.4],
+        [-22, 44, 6, 1.4, -1.2],
+        [8, 31, 5, 1.4, -0.6],
+        [-6, 4, 5.5, 1.4, -1.4],
+        [30, 18, 5, 1.4, -1],
+        [-5.5, -22, 8, 1.7, -0.5],
+        [7, 6.5, 6.5, 1.7, 0.9],
       ].map(([x, z, w, d, a]) => Object.freeze({ x, z, w, d, a })),
     ),
     mist: Object.freeze({
-      lit: 0xd2e6ec,
-      litN: 0x6e88c6,
-      shade: 0x8ca2ae,
-      shadeN: 0x1c2a54,
-      low: 1,
-      lowLite: 0.7,
+      lit: 0xb8c4c8,
+      litN: 0x5a6a90,
+      shade: 0x7a8890,
+      shadeN: 0x18223e,
+      low: 0.85,
+      lowLite: 0.6,
     }),
     air: Object.freeze({
       palette: Object.freeze({
-        fog: 0x1e3c46,
-        water: 0x1a4650,
-        waterDeep: 0x04141c,
-        foam: 0xd6eef0,
-        glow: 0x9fe0ee,
-        accent: 0xd2eefa,
-        lamp: 0xbfe4ff,
-        candle: 0xe6c890,
-        ambient: 0x2c4a58,
-        ink: 0x06141a,
-        far: 0x6a8ca2,
-        light: 0xd8eff8,
-        nebula: 0x8ca6e2,
+        fog: 0x243038,
+        water: 0x177a74,
+        waterDeep: 0x052a2e,
+        foam: 0xcfe6e4,
+        glow: 0xffc98a,
+        accent: 0xe8d6b0,
+        lamp: 0xffc480,
+        candle: 0xffb468,
+        ambient: 0x3a4652,
+        ink: 0x0a0e14,
+        far: 0x5c6a74,
+        light: 0xf2e6d2,
+        nebula: 0x40506a,
       }),
       grade: Object.freeze({
-        tint: 0x2a5a66,
-        tintAmount: 0.12,
-        saturation: 1,
-        exposure: 1.06,
+        tint: 0x2c4448,
+        tintAmount: 0.08,
+        saturation: 1.04,
+        exposure: 1.05,
         bloomThreshold: 0.88,
+        // (indoors no warm lift on the darks: the night's deep teal water stays teal)
+        warmAmount: 0,
+        bloomStrength: 0.36,
+        bloomRadius: 0.3,
+        vignette: 0.3,
       }),
       lights: Object.freeze({
-        // Day: a cold clear blue-green, the air thin (the far stones stay sharp), a pale cool key, water you see into.
+        // Day: a cool blue-grey air in the hall, a soft warm light from the windows' side; no sky indoors.
         day: Object.freeze({
-          fog: 0x3c5e64,
-          horizon: 0xa6d2cc,
-          key: 0xe2f4f0,
-          keyI: 2.7,
-          amb: 0x5e8288,
-          ambI: 0.95,
-          water: 0x24525a,
-          deep: 0x081a22,
-          tint: 0x2e5e62,
-          tintAmt: 0.08,
-          exposure: 1.16,
-          sat: 1,
-          stars: 0.04,
-          neb: 0.2,
-          glow: 0.6,
-          elev: 0.62,
-          leaf: 1,
-          sun: 0.55,
-          sunCol: 0xc4ecea,
-          zen: 0.3,
-          warmAmt: 0,
-          crack: 1,
-          crackCol: 0xcaf2ee,
-          shaft: 1.2,
-          fogK: 0.55,
-        }),
-        // Dusk: violet, the key low and lilac, the monolith lamps coming on.
-        dusk: Object.freeze({
-          fog: 0x3a2e6c,
-          horizon: 0x9c7cbc,
-          key: 0xccb6f2,
-          keyI: 1.8,
-          amb: 0x4e4892,
-          ambI: 0.7,
-          water: 0x2a2a68,
-          deep: 0x0a0a22,
-          tint: 0x3e3684,
-          tintAmt: 0.18,
-          exposure: 1,
-          sat: 1.04,
-          stars: 0.6,
-          neb: 0.9,
-          glow: 1,
-          elev: 0.6,
-          leaf: 1,
-          sun: 0.3,
-          sunCol: 0xb07cd2,
-          zen: 0.1,
-          warmAmt: 0.02,
-          crack: 1,
-          crackCol: 0xd6c2f6,
-          shaft: 0.8,
-          fogK: 0.9,
-        }),
-        // Night: deep blue, a cold dim key, the stars out, the six lamps and the lantern carrying the scene.
-        night: Object.freeze({
-          fog: 0x0a1636,
-          horizon: 0x142652,
-          key: 0x88a8f0,
-          keyI: 0.9,
-          amb: 0x1a2c5e,
-          ambI: 0.45,
-          water: 0x0c1c46,
-          deep: 0x02061a,
-          tint: 0x12265c,
-          tintAmt: 0.28,
-          exposure: 0.9,
-          sat: 0.95,
-          stars: 1.6,
-          neb: 1.1,
-          glow: 1.6,
+          fog: 0x26343c,
+          horizon: 0x4a5860,
+          key: 0xf6e8d0,
+          keyI: 0.85,
+          amb: 0x4c5864,
+          ambI: 0.82,
+          water: 0x18837a,
+          deep: 0x052c30,
+          tint: 0x2c4a4e,
+          tintAmt: 0.06,
+          exposure: 1.02,
+          sat: 1.05,
+          stars: 0,
+          neb: 0,
+          glow: 0.9,
           elev: 1,
           leaf: 1,
-          crack: 1.2,
-          crackCol: 0xa8c6ff,
-          shaft: 0.4,
-          fogK: 1,
+          fogK: 0.6,
+        }),
+        // Dusk: warm and amber, the light low from the west through the Stacks' high windows.
+        dusk: Object.freeze({
+          fog: 0x2e2628,
+          horizon: 0x5e4438,
+          key: 0xffb070,
+          keyI: 0.8,
+          amb: 0x584a4c,
+          ambI: 0.78,
+          water: 0x14625e,
+          deep: 0x041e22,
+          tint: 0x4a3434,
+          tintAmt: 0.1,
+          exposure: 1.04,
+          sat: 1.06,
+          stars: 0,
+          neb: 0,
+          glow: 1.1,
+          elev: 1,
+          leaf: 1,
+          fogK: 0.7,
+        }),
+        // Night: dark blue, a faint cold moon through the high windows; the chandeliers carry the hall.
+        night: Object.freeze({
+          fog: 0x0e1520,
+          horizon: 0x1a2232,
+          key: 0x8ea8dc,
+          keyI: 0.3,
+          amb: 0x22304a,
+          ambI: 0.5,
+          water: 0x0e4c4a,
+          deep: 0x021418,
+          tint: 0x14223a,
+          tintAmt: 0.12,
+          exposure: 1,
+          sat: 1,
+          stars: 0,
+          neb: 0,
+          glow: 1.1,
+          elev: 1,
+          leaf: 1,
+          fogK: 0.75,
         }),
       }),
     }),
@@ -52150,56 +52149,243 @@ wo.waters.glasswater = {
   plainBait: "glass_larva",
   // The two places that come with the lake's chart (as the Lullaby and the Gill Harp do in Sporewood).
   places: [
-    { id: "monolith_hymns", kind: "day" },
-    { id: "monolith_lamps", kind: "old" },
+    { id: "nave", kind: "day" },
+    { id: "stacks", kind: "old" },
   ],
 };
-// The lake's layout is the old record's (its `ringTrench`: a shallow floor round the Vault Seal, a deep ring with the
-// six monoliths standing in it, and the shelf pillars near the shore), with one dock for the barge, between the
-// Monolith of Hymns and the Monolith of Lamps. Its five places stand by the old monoliths, each place's water on the
-// side that faces the Seal: the raft cannot sail through a stone.
-// - monolith_hymns, monolith_lamps: free, with the lake's chart (`lake`).
-// - monolith_tides, the_shelves: sold as maps, at the prices of Mossmere's of their kind (the Monolith of Tides as
-//   the Buoy Lights, a night water; the Shelves as a crown water), before the cost factor and Glasswater's scale: 620
-//   and 1,200 on the shelf. The Shelves are a reading room of fallen glass books in the shallows of the Seal's floor.
-// - monolith_ledgers: the Scrivener's home (step 4), secret and never sold, found by sailing into its water, as the
-//   Drowned Greenhouse is (foundBy "sail": its title and the mist lifting).
-// - the North Trench (glassLoop.trench): her place, not a fishing place yet, so not in wo.places.
-// Each place's `out`: the raft's way from the barge, round the stones and pillars.
-var glassDock = [45.4, -26.2],
-  glassLane = [39.3, -22.7];
+// ---- Glasswater's Drowned Library: its hall and places (glasswater-plan.md, "The look" and "Places"; decisions.md,
+// "Glasswater's Drowned Library, as built"). The four concept pictures the designer approved are its target. --------
+// Glasswater is an indoor lake: the Vault's great hall, flooded. North is -z. The hall's inner faces stand at x = -36
+// and 36, z = -70 (the north end: the rose window, over the great door the barge came in by) and z = 60 (the south
+// end). Its nave (x within 18 of the middle) runs between two arcades of piers 13 m apart; the side aisles run between
+// the piers and the outer walls, under the galleries. An arch in the east wall (z 24 to 32) opens on the Undercroft, a
+// lower hall beyond it. The water fills it all. The raft sails within its walls (the arena's outline), and the
+// bookcases standing in the water are islands of that outline, so the raft keeps out of them exactly. The scene
+// (glassLibrary) and the arena (glassHallArena) are both built from this one layout.
+var glassHall = (() => {
+  let box = { x0: -36, x1: 36, z0: -70, z1: 60 },
+    bay = 13,
+    piers = [];
+  for (let k = 1; k <= 9; k++) for (let x of [-18, 18]) piers.push({ x, z: box.z0 + bay * k, r: 1.6 });
+  // Bookcases: x, z (the middle of its foot), w (its length), d (its depth), yaw (0: its length along x, its faces
+  // to the north and the south; a quarter turn: its length along z), h (its height above the water), lean (a tilt
+  // across its length), kind: "island" (the nave's, glass-fronted on both faces), "stack" (the Stacks' towering
+  // rows, both faces), "wall" (against an outer wall, one face), "broken" (the Reading Room's, leaning and half
+  // emptied). `open`: which of its glass doors stand open; `ladder`: a ladder leans on it (its face, +1 or -1).
+  let cases = [],
+    Q = Math.PI / 2,
+    add = (o) => cases.push({ d: 1.4, yaw: 0, h: 7.5, lean: 0, open: 0, ladder: 0, ...o });
+  for (let s of [-1, 1])
+    for (let [i, z] of [-60, -40, -12, 16, 44].entries())
+      add({ x: 13 * s, z, w: 7, kind: "island", open: (i + (s > 0 ? 1 : 0)) % 3 === 0 ? 1 : 0 });
+  // the Stacks (the west aisle): the arcade's bays filled with towering cases, a row down the aisle's middle and a row
+  // against the west wall, so two narrow aisles run the length of it, with ladders leaning on them
+  for (let [i, z] of [-24.5, -11.5, 1.5, 14.5].entries())
+    add({ x: -18, z, w: 9.4, yaw: Q, h: 12.5, kind: "stack", ladder: i % 2 ? -1 : 0 });
+  for (let [i, z] of [-30.5, -17.75, -5, 7.75, 20.5].entries())
+    add({
+      x: -26,
+      z,
+      w: 11,
+      d: 1.6,
+      yaw: Q,
+      h: 12,
+      kind: "stack",
+      ladder: i % 2 ? 1 : -1,
+      open: i === 2 ? 1 : 0,
+    });
+  for (let [i, z] of [-34, -21, -8, 5, 18].entries())
+    add({ x: -35.2, z, w: 12, yaw: Q, h: 10.5, kind: "wall", ladder: i % 2 ? 0 : 1 });
+  // the far end of the Stacks' west aisle: a wall of books across it
+  add({ x: -30.6, z: 33.5, w: 6.4, h: 11, kind: "stack" });
+  // the west wall's lower cases at the hall's two ends, and the east wall's below its windows
+  for (let z of [-58, -46, 44, 54]) add({ x: -34.9, z, w: 9, yaw: Q, h: 5.5, kind: "wall" });
+  for (let z of [-42, -30, -18, -6, 6, 42, 53]) add({ x: 34.9, z, w: 9, yaw: -Q, h: 5.5, kind: "wall" });
+  // the Reading Room's two that still stand, leaning, half their books fallen into the shallows
+  add({ x: 22.5, z: -18, w: 6, h: 4.6, yaw: 0.4, lean: 0.13, kind: "broken", open: 1 });
+  add({ x: 32, z: -1.5, w: 5, h: 3.8, yaw: -0.35, lean: -0.2, kind: "broken" });
+  return Object.freeze({
+    box,
+    bay,
+    // heights: the arcade's arches spring at 12 m and peak at 18, the galleries above them to 24, the clerestory's
+    // windows from 25.5 to 34, the vault springing at 36 and its crown at 46; the side aisles' ceilings at 18
+    heights: { arcade: 12, arch: 18, gallery: 24, clere: [25.5, 34], vault: 36, crown: 46, aisle: 18 },
+    nave: 18,
+    piers,
+    cases,
+    // the six great chandeliers in two rows down the nave: each its id, where it hangs (the foot of its crystal) and
+    // the index glassChandelier takes (north-west, north-east, middle west and east, south-west, south-east)
+    chandeliers: [
+      [-7.5, -34],
+      [7.5, -34],
+      [-7.5, -6],
+      [7.5, -6],
+      [-7.5, 22],
+      [7.5, 22],
+    ].map(([x, z], i) => ({ id: `chandelier_${i + 1}`, i, x, z, y: 11 })),
+    // the Scrivener's Desk: an island of fallen stone in the nave, its desk facing north up the hall, the green lamp on
+    // the desk's east end, the open ledger, and his chair pulled out at the desk's east end: the spot kept for him
+    // (`seat`: where he sits and the way he faces)
+    desk: {
+      x: 0,
+      z: 20,
+      top: 0.7,
+      outline: [
+        [-4.6, 19.2],
+        [-3.7, 16.5],
+        [-1.3, 15.6],
+        [1.8, 15.9],
+        [4.1, 17.2],
+        [4.8, 20.4],
+        [3.2, 22.6],
+        [0.4, 23.2],
+        [-2.5, 22.8],
+        [-4.4, 21.9],
+      ],
+      lamp: { x: 0.88, y: 2.19, z: 20.04 },
+      seat: { x: 1.85, y: 0.7, z: 19.95, yaw: 0.9 },
+    },
+    // the Deep Stair: her water, a stairwell fallen through the floor into the dark under the hall
+    stair: { x: 0, z: 47, r: 4 },
+    // the Reading Room's shallows (the east aisle's middle) and the Undercroft beyond the east wall's arch
+    reading: { x0: 19.5, x1: 35.5, z0: -26, z1: 14 },
+    undercroft: {
+      x0: 38,
+      x1: 64,
+      z0: 14,
+      z1: 46,
+      top: 8.5,
+      arch: { z0: 24, z1: 32, top: 7.5 },
+      cols: [46, 56].flatMap((x) => [20, 30, 40].map((z) => ({ x, z, r: 0.9 }))),
+    },
+    // the water's edge: the hall's inner faces and the Undercroft's, through its arch
+    outline: [
+      [-36, -70],
+      [36, -70],
+      [36, 24],
+      [38, 24],
+      [38, 14],
+      [64, 14],
+      [64, 46],
+      [38, 46],
+      [38, 32],
+      [36, 32],
+      [36, 60],
+      [-36, 60],
+    ],
+  });
+})();
+// A polygon's corners held tight: a point a little way along each side beside every corner, so the outline's smooth
+// curve (it passes through every point) stays within `k` of each corner and keeps the hall's and the bookcases' shapes.
+function glassTight(pts, k = 0.3) {
+  let out = [],
+    n = pts.length;
+  for (let i = 0; i < n; i++) {
+    let [x, z] = pts[i],
+      near = (q) => {
+        let dx = q[0] - x,
+          dz = q[1] - z,
+          d = Math.hypot(dx, dz) || 1,
+          t = Math.min(k, d / 3) / d;
+        return [x + dx * t, z + dz * t];
+      };
+    out.push(near(pts[(i - 1 + n) % n]), [x, z], near(pts[(i + 1) % n]));
+  }
+  return out.map(([x, z]) => [Math.round(x * 1e3) / 1e3, Math.round(z * 1e3) / 1e3]);
+}
+// A bookcase's foot: its four corners (its length along its yaw: local x is (cos, -sin), local z is (sin, cos)).
+function glassCaseFoot(c) {
+  let ca = Math.cos(c.yaw),
+    sa = Math.sin(c.yaw),
+    hw = c.w / 2,
+    hd = c.d / 2;
+  return [
+    [-hw, -hd],
+    [hw, -hd],
+    [hw, hd],
+    [-hw, hd],
+  ].map(([u, v]) => [c.x + u * ca + v * sa, c.z - u * sa + v * ca]);
+}
+// The floor's depth (0 shallow .. 1 deep, as every lake's) at a point of the water: the
+// nave deep, the aisles a little less, the Reading Room's shallows over its fallen books, the Undercroft, a skirt of
+// rubble round the desk's island and the Deep Stair falling away into the dark. The floor's height in metres is
+// glassFloorY (the scene draws it there, seen through the clear water).
+function glassHallDepth(x, z) {
+  let H = glassHall,
+    sm = (a, b, v) => {
+      let t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    },
+    d = 0.76 + 0.03 * Math.sin(x * 0.21 + z * 0.13) + 0.02 * Math.sin(z * 0.37 - x * 0.11);
+  // the side aisles (beyond the piers) a little shallower than the nave, the Stacks' aisles between
+  if (x < 37) d += (0.62 + 0.02 * Math.sin(z * 0.3) - d) * sm(16.5, 20, Math.abs(x));
+  // the Reading Room's shallows, rising gently from the aisle
+  let r = H.reading,
+    inR = sm(0, 4, Math.min(x - r.x0, r.x1 - x, z - r.z0, r.z1 - z));
+  d += (0.2 + 0.04 * Math.sin(x * 0.9) * Math.sin(z * 0.7) - d) * inR;
+  // the Undercroft: a little deeper than the aisles, under its low vault
+  if (x > 36) d = 0.68 + 0.02 * Math.sin(z * 0.4 + x * 0.2);
+  // rubble round the desk's island
+  let dk = H.desk,
+    k = Math.hypot((x - dk.x) / 1.15, z - dk.z);
+  d += (0.34 - d) * (1 - sm(4.4, 7.5, k)) * (d > 0.34 ? 1 : 0);
+  // the Deep Stair
+  let s = H.stair;
+  d += (1 - d) * (1 - sm(s.r * 0.6, s.r + 2.5, Math.hypot(x - s.x, z - s.z)));
+  return Math.max(0.05, Math.min(1, d));
+}
+// The floor's height (metres below the water) for a depth: the nave lies about 6 m down, the Reading Room's shallows
+// about 2 m; the Deep Stair's well goes on down past where the eye can follow.
+function glassFloorY(depth) {
+  return -(0.6 + 7.4 * Math.max(0, Math.min(1, depth)));
+}
+// Its five places (glasswater-plan.md, "Places"), replacing the groundwork's monoliths:
+// - nave (day) and stacks (old): free, with the lake's chart (`lake`): the open water down the nave under the rose
+//   window, and the Stacks' west aisle between its towering bookcases.
+// - reading_room (crown) and undercroft (night): sold as maps, at the prices of Mossmere's of their kind before the
+//   lake's own price table (their shelf ids "place:reading_room" and "place:undercroft"): the Reading Room as a crown
+//   water, the Undercroft, best at night, as the Buoy Lights.
+// - scriveners_desk: the Scrivener's home (the plan's step 4), secret and never sold, found by sailing to his green
+//   lamp, as the Drowned Greenhouse is (foundBy "sail": its title and the mist lifting). His lamp is lit from evening
+//   2 at dusk and after dark (glassDeskLampLit), as Burr's is; the desk keeps a seat for him (glassHall.desk.seat).
+// - the Deep Stair (glassLoop.stair, deep_stair): her water, not a fishing place yet, so it is in GLASSWATER_LOOP only.
+// The barge moors at the north end of the east aisle, its bow to the north wall, Murk on a stone landing against the
+// east wall; the raft's dock is astern of it. Each place's `out`: the raft's way from the barge, round the piers and
+// bookcases.
+var glassDock = [28.5, -47.7],
+  glassLane = [22, -48.5];
 Object.assign(wo.places, {
-  monolith_hymns: {
+  nave: {
     water: "glasswater",
     kind: "day",
     price: 0,
     lake: !0,
     card: null,
-    out: [glassDock, glassLane, [33.5, -10], [29, -3]],
+    out: [glassDock, glassLane, [9, -47], [3.5, -42.5]],
   },
-  monolith_lamps: {
+  stacks: {
     water: "glasswater",
     kind: "old",
     price: 0,
     lake: !0,
     card: null,
-    out: [glassDock, glassLane, [27, -21], [16, -24]],
+    out: [glassDock, glassLane, [8, -50], [-20, -50.5], [-30.5, -41], [-30.6, -31]],
   },
-  monolith_tides: {
-    water: "glasswater",
-    kind: "night",
-    price: wo.places.buoy_lights.price,
-    card: null,
-    out: [glassDock, glassLane, [27, -21], [11, -19], [-2, -20], [-12.5, -23.5]],
-  },
-  the_shelves: {
+  reading_room: {
     water: "glasswater",
     kind: "crown",
     price: wo.waters.mossmere.prices.crown,
     card: null,
-    out: [glassDock, glassLane, [27, -21], [11, -19], [-4, -16], [-13, -8], [-15.5, 2.5]],
+    out: [glassDock, [27.5, -38], [27.2, -10.5]],
   },
-  monolith_ledgers: {
+  undercroft: {
+    water: "glasswater",
+    kind: "night",
+    price: wo.places.buoy_lights.price,
+    card: null,
+    out: [glassDock, [27.5, -38], [27.2, 8], [29, 22], [33, 28], [41, 28.5], [47.5, 26.5]],
+  },
+  scriveners_desk: {
     water: "glasswater",
     kind: "old",
     price: 0,
@@ -52207,89 +52393,159 @@ Object.assign(wo.places, {
     foundBy: "sail",
     reach: 0.5,
     card: null,
-    // The lift camera's view of it as it is found.
-    frame: { at: [14.75, 1.2, 25.5], side: [0.87, 0.5], elev: 16, dist: 15 },
-    out: [glassDock, glassLane, [30, -8], [27, 4], [22, 15], [16, 23]],
+    // his green lamp on the desk: lit from evening 2, at dusk and after dark (glassDeskLampLit)
+    lamp: { fromEvening: 2 },
+    // The lift camera's view of it as it is found: from up the nave, a little to the west.
+    frame: { at: [0, 1.6, 19.5], side: [-0.3, -0.95], elev: 15, dist: 15 },
+    out: [glassDock, glassLane, [9, -47], [3.6, -24], [3.6, 4], [0.6, 9.8]],
   },
 });
 var glassLoop = Object.freeze({
   places: Object.freeze(
     [
       {
-        id: "monolith_hymns",
-        name: "The Monolith of Hymns",
+        id: "nave",
+        name: "The Nave",
         access: "raft",
         stand: null,
-        x: 29,
-        z: 0,
-        water: { kind: "disc", x: 29, z: 0, r: 3.5, depth: [0.6, 0.8] },
-        landmark: { x: 38, y: 9, z: 0 },
-        look: "a tall stone cut with worn hymns",
+        x: 0,
+        z: -40,
+        water: { kind: "disc", x: 0, z: -40, r: 5.5, depth: [0.7, 0.85] },
+        landmark: { x: 0, y: 30, z: -69 },
+        look: "open water down the middle of the hall, under the rose window",
       },
       {
-        id: "monolith_lamps",
-        name: "The Monolith of Lamps",
+        id: "stacks",
+        name: "The Stacks",
         access: "raft",
         stand: null,
-        x: 14.25,
-        z: -24.7,
-        water: { kind: "disc", x: 14.25, z: -24.7, r: 3.5, depth: [0.6, 0.8] },
-        landmark: { x: 19, y: 9, z: -32.9 },
-        look: "a broad stone carved with rows of lamps",
+        x: -30.6,
+        z: -5,
+        water: {
+          kind: "path",
+          pts: [
+            [-30.6, -32],
+            [-30.6, 22],
+          ],
+          w: 4.8,
+          depth: [0.55, 0.7],
+        },
+        landmark: { x: -30.6, y: 9, z: -5 },
+        look: "a narrow aisle between towering bookcases",
       },
       {
-        id: "monolith_tides",
-        name: "The Monolith of Tides",
+        id: "reading_room",
+        name: "The Reading Room",
         access: "raft",
         stand: null,
-        x: -14.25,
-        z: -24.7,
-        water: { kind: "disc", x: -14.25, z: -24.7, r: 3.5, depth: [0.7, 0.9] },
-        landmark: { x: -19, y: 9, z: -32.9 },
-        look: "a stone marked with the old tides",
+        x: 27,
+        z: -6,
+        water: { kind: "disc", x: 27, z: -6, r: 5, depth: [0.15, 0.3] },
+        landmark: { x: 27, y: 1, z: -6 },
+        look: "shallows over fallen books and broken shelves",
       },
       {
-        id: "the_shelves",
-        name: "The Shelves",
+        id: "undercroft",
+        name: "The Undercroft",
         access: "raft",
         stand: null,
-        x: -16,
-        z: 4,
-        water: { kind: "disc", x: -16, z: 4, r: 4, depth: [0.15, 0.3] },
-        landmark: { x: -16, y: 1, z: 4 },
-        look: "fallen glass shelves of books in the shallows",
+        x: 51,
+        z: 30,
+        water: { kind: "disc", x: 51, z: 30, r: 3.6, depth: [0.6, 0.75] },
+        landmark: { x: 51, y: 4, z: 30 },
+        look: "a low flooded hall through an arch",
       },
       {
-        id: "monolith_ledgers",
-        name: "The Monolith of Ledgers",
+        id: "scriveners_desk",
+        name: "The Scrivener's Desk",
         access: "raft",
         stand: null,
         secret: !0,
-        x: 14.75,
-        z: 25.5,
-        water: { kind: "disc", x: 14.75, z: 25.5, r: 3, depth: [0.6, 0.8] },
-        landmark: { x: 19, y: 9, z: 32.9 },
-        look: "a stone covered in columns of small figures",
+        x: 0,
+        z: 12.6,
+        water: { kind: "disc", x: 0, z: 12.6, r: 3.2, depth: [0.32, 0.45] },
+        landmark: { x: 0, y: 1.9, z: 20 },
+        look: "a desk on an island of fallen stone, with a green lamp",
       },
     ].map((e) => Object.freeze(e)),
   ),
-  // The North Trench: her place (the old record's legend pool), not a fishing place yet.
-  trench: Object.freeze({ id: "north_trench", name: "The North Trench", x: 0, z: -37, r: 3.2 }),
+  // The Deep Stair: her water (the plan's "her water": a collapsed stairwell into the dark under the hall), at the
+  // south end of the nave. Not a fishing place yet. (The groundwork's North Trench was here, at 0, -37.)
+  stair: Object.freeze({
+    id: "deep_stair",
+    name: "The Deep Stair",
+    x: glassHall.stair.x,
+    z: glassHall.stair.z,
+    r: 4,
+  }),
 });
-// The loop's Glasswater arena: the old record's layout, as it was, with the barge's one dock in place of the old
-// game's five and its start at the barge's lane; the old game's night watch lamps and giant spots are not the loop's,
-// and its gate, the Vault Seal, is marked as standing inside the lake.
-function glassArenaOf(old) {
-  let a = Ki(old || {});
-  return (
-    (a.docks = [{ x: glassDock[0], z: glassDock[1] }]),
-    // the Vault Seal stands in the lake's middle, not at its shore (the chart draws no sluice for it)
-    a.gate && (a.gate = { ...a.gate, inner: !0 }),
-    (a.spawn = { x: glassLane[0], z: glassLane[1], yaw: 0 }),
-    delete a.giantSpots,
-    delete a.watchLamps,
-    a
-  );
+// The places' old ids (the groundwork's monoliths), as a save from before the library may hold them: each is the
+// library place of its kind (glassPlaceRenames, read when a save loads).
+var glassPlaceRenames = Object.freeze({
+  monolith_hymns: "nave",
+  monolith_lamps: "stacks",
+  monolith_tides: "undercroft",
+  the_shelves: "reading_room",
+  monolith_ledgers: "scriveners_desk",
+});
+function glassRenamePlaces(loop) {
+  if (!loop || typeof loop != "object") return;
+  let rn = (id) => glassPlaceRenames[id] || id,
+    list = (a) => {
+      if (!Array.isArray(a)) return a;
+      let out = [];
+      for (let id of a.map(rn)) out.includes(id) || out.push(id);
+      return out;
+    };
+  loop.maps && Array.isArray(loop.maps.places) && (loop.maps.places = list(loop.maps.places));
+  Array.isArray(loop.lifted) && (loop.lifted = list(loop.lifted));
+  loop.places && Array.isArray(loop.places.revealed) && (loop.places.revealed = list(loop.places.revealed));
+  if (loop.best && typeof loop.best == "object")
+    for (let [from, to] of Object.entries(glassPlaceRenames))
+      from in loop.best && (to in loop.best || (loop.best[to] = loop.best[from]), delete loop.best[from]);
+}
+// The loop's Glasswater arena: the hall (glassHall) as an outline layout, the bookcases and the desk's island as its
+// islands, the piers (the nave's arcades and the Undercroft's columns) as its pillars, no gate (the Deep Stair is its
+// legend's pool), the barge's one dock and its start at the barge's lane. Its floor's depth is its own (hallDepth).
+function glassHallArena() {
+  let H = glassHall;
+  return {
+    layout: "outline",
+    seed: 4421,
+    cell: 0.5,
+    noise: 0,
+    baseDepth: 0.72,
+    shelf: 2,
+    hallDepth: "glasswater",
+    outline: glassTight(H.outline, 0.3),
+    islands: [
+      ...H.cases.map((c) => ({
+        name: null,
+        kind: c.kind === "broken" ? "broken" : "bookcase",
+        x: c.x,
+        z: c.z,
+        r: Math.round((c.w / 2) * 100) / 100,
+        h: 0.3,
+        shelf: 0.6,
+        outline: glassTight(glassCaseFoot(c), 0.12),
+      })),
+      {
+        name: "The Scrivener's Desk",
+        kind: "desk",
+        x: H.desk.x,
+        z: H.desk.z,
+        r: 4.6,
+        h: H.desk.top,
+        shelf: 1.6,
+        outline: glassTight(H.desk.outline, 0.35),
+      },
+    ],
+    pillars: [...H.piers, ...H.undercroft.cols].map((p) => ({ x: p.x, z: p.z, r: p.r, kind: "pier" })),
+    gate: null,
+    legendPool: { x: H.stair.x, z: H.stair.z, r: H.stair.r, name: "The Deep Stair" },
+    spawn: { x: glassLane[0], z: glassLane[1], yaw: Math.PI / 2 },
+    docks: [{ x: glassDock[0], z: glassDock[1], yaw: 0, pad: 1 }],
+  };
 }
 // The old record's glass fish leave the lake's lists (glasswater-plan.md: they are retired): its old list fish,
 // legend, warden and named fish. The Rainglass Darter (Mossmere's guest) and the Glassgill Perch (Sporewood's) stay
@@ -52380,20 +52636,21 @@ wo.start.glasswater = { lures: ["glass_chip"], bait: { glass_larva: 10 }, fit: "
 // Each line step raises the size it lands, as Mossmere's do: Glass-Gut lands up to a trophy, the Frostsilk an elder.
 wo.gearCap.lineAt.glasswater = { trophy: 3, elder: 7 };
 wo.gearCap.item.glass_chip = "keeper";
-// The barge moors in the south-east, between the Monolith of Hymns and the Monolith of Lamps, facing the Seal:
-// Mossmere's mooring turned to this side of the lake and set out by the lake's size.
+// The barge moors at the north end of the library's east aisle, its bow to the north wall, by Murk's stone landing
+// against the east wall (Mossmere's mooring turned to this side of the hall); the raft's dock is astern of it, and
+// the camera at home looks up the aisle at it.
 wo.mooring.glasswater = {
   dock: 0,
-  hull: { x: 52.7, z: -18.9, yaw: 3.927 },
-  murk: { x: 50.5, z: -13.4, yaw: 0.181 },
+  hull: { x: 28.5, z: -58, yaw: 0 },
+  murk: { x: 33.3, z: -58.6, yaw: 1.75 },
   lane: [glassLane],
   cam: {
-    pos: [32.9, 5.5, -25.6],
-    look: [49, 1.3, -20.2],
+    pos: [21.5, 5.5, -39.5],
+    look: [29, 1.3, -55.5],
     fov: 38,
     portrait: {
-      pos: [29.7, 8.5, -32.4],
-      look: [47.7, 1.3, -21.4],
+      pos: [19.8, 8.5, -35.6],
+      look: [28.6, 1.3, -54.5],
       fov: 62,
       across: 0.75,
       tight: 0.86,
@@ -52402,7 +52659,7 @@ wo.mooring.glasswater = {
     blend: [0.85, 1.7],
   },
 };
-wo.tutorial.outPath.glasswater = [glassDock, glassLane, [33, -16]];
+wo.tutorial.outPath.glasswater = [glassDock, glassLane, [3, -47]];
 // The tow there: down the Glass Run from Sporewood (its chart's piece, drawn from Sporewood's end), through a lock.
 wo.tow.legs.glasswater = {
   from: "sporewood",
@@ -52453,13 +52710,15 @@ Ca.shelfAt.glasswater = {
   keel: "Rides low. Bigger fish.",
   lantern: "Prism light. Bigger fish at night.",
 };
+// The library's places, each its line under its name on the chart and on the Journal's lake page (the Desk's once it is
+// found), and the lake's own line on the chart.
 Object.assign(Ca.maps, {
-  monolith_hymns: "Old hymns are cut into the stone, too worn to read.",
-  monolith_lamps: "Rows of lamps are carved up the stone, one above the other.",
-  monolith_tides: "Marks for the old tides run down the stone into the deep.",
-  the_shelves: "Glass books lie on fallen shelves in the shallows.",
-  monolith_ledgers: "Columns of small figures cover the stone from top to bottom.",
-  glasswater: "Glasswater is cold and clear, with new fish to find.",
+  nave: "Open water runs down the middle of the hall, under the rose window.",
+  stacks: "A narrow aisle runs between bookcases as tall as the walls.",
+  reading_room: "Shallow water lies over fallen books and broken shelves.",
+  undercroft: "Through the arch lies a low hall, flooded and dark.",
+  scriveners_desk: "A desk stands on an island of fallen stone, with a green lamp on it.",
+  glasswater: "Glasswater is a drowned library. Its water is cold and clear.",
 });
 // Murk at Glasswater: as the raft first sets out there, at its first tally, as it sets out on its second and third
 // evenings, after a big one is lost, and at the first of each of its two glass fish sold (wo.guestSold). Each is said
@@ -52478,40 +52737,37 @@ wo.guestSold.glasswater = { rainglass_darter: "darter", glassgill_perch: "perch"
 wo.setOutLines = { glasswater: ["setout", "second", "third"] };
 // Glasswater's bites (bs[water], as Sporewood's): its bait and lure columns (glassHookItems), the areas of its
 // layout, and the rows of the two glass fish it keeps. Step 2 adds its fish's rows, raw weights, factors and signs.
-// - geometry: the Vault Seal is its outflow (the gate), the North Trench's rim its drop-off rim; no reed beds or
-//   lily pads in cold clear water; the monoliths' feet are stones; the wind lane crosses the Seal's floor by day.
+// - geometry (the library's, glassHall): the great door under the rose window is its inflow, the Deep Stair its outflow
+//   and its rim the drop-off; no reed beds or lily pads in cold clear water; the desk's island and the Reading Room's
+//   leaning cases are its stones; the lane (no wind indoors: the still open water) runs down the nave.
 // - shares: the share of the lake's water in each area, by the hour, measured on its layout (glassAreaShares, by the
 //   game's own area test over a 1 m grid of its water).
 bs.glasswater = {
   hookItems: glassHookItems,
   geometry: {
-    inflow: { x: 0, z: -66, r: 0 },
-    outflow: { x: 0, z: 0, r0: 5, r1: 9 },
-    rim: { x: 0, z: -37, r0: 3.2, r1: 9 },
+    inflow: { x: 0, z: -68, r: 0 },
+    outflow: { x: glassHall.stair.x, z: glassHall.stair.z, r0: 4, r1: 8 },
+    rim: { x: glassHall.stair.x, z: glassHall.stair.z, r0: 4, r1: 9 },
     lip: { depth: [0.35, 0.45], shore: 14, island: 6 },
     beds: [],
     reedArcs: [],
     reedOff: [0.5, 6],
     reedIslands: [],
-    stoneIslands: ["monolith"],
+    stoneIslands: ["desk", "broken"],
     stones: { pillar: 4, dock: 4, hull: 4, island: 3.5 },
     reedReach: { k: 1.35, plus: 1.5 },
     margin: 0.35,
     deep: 0.75,
-    lane: { w: 4, len: 40, within: 18, cx: 0, cz: 0, phases: ["day", "dusk"] },
+    lane: { w: 4, len: 40, within: 10, cx: 0, cz: -14, phases: ["day", "dusk"] },
   },
   shares: null,
   factors: { day: {}, dusk: {}, night: {} },
   laneAvoid: [
-    [0, 0, 11],
-    [38, 0, 10],
-    [-38, 0, 10],
-    [19, 32.9, 10],
-    [-19, 32.9, 10],
-    [19, -32.9, 11],
-    [-19, -32.9, 11],
+    [glassHall.desk.x, glassHall.desk.z, 9],
+    [glassHall.stair.x, glassHall.stair.z, 8],
+    [28.5, -58, 9],
   ],
-  laneFallback: { x: 0, z: 16 },
+  laneFallback: { x: 0, z: -16 },
   raw: {},
   night: {},
   tilts: {},
@@ -52980,62 +53236,6 @@ registerLakeFight("razorpane_piranha", "rush", 0.96, 1.02, 0.5, 0.04, 1.05, 1.4)
 // The local kinds, Mossmere's and Sporewood's, fight as their base fish do (wo.localKinds).
 for (const [id, kind] of Object.entries(wo.localKinds.kinds))
   lakeFightProfiles.set(id, lakeFightProfiles.get(kind.of));
-// TEMPORARY: library places for the fish builder's tests; the library builder's entries replace these
-// The Drowned Library's five fishing places (glasswater-plan.md "Places"), each copied in shape from the old monolith
-// whose spot it takes for now: the Nave and the Stacks free with the lake's chart (as the Monoliths of Hymns and of
-// Lamps), the Reading Room and the Undercroft sold as maps (as the Shelves, a crown water, and the Monolith of Tides,
-// a night water), the Scrivener's Desk hidden and found by sailing into it (as the Monolith of Ledgers). The monolith
-// places leave the lake. Only ids, kinds, prices, spots and names: the fish's homes are in "Glasswater's fish".
-{
-  let from = {
-      nave: "monolith_hymns",
-      stacks: "monolith_lamps",
-      reading_room: "the_shelves",
-      undercroft: "monolith_tides",
-      scriveners_desk: "monolith_ledgers",
-    },
-    names = {
-      nave: "The Nave",
-      stacks: "The Stacks",
-      reading_room: "The Reading Room",
-      undercroft: "The Undercroft",
-      scriveners_desk: "The Scrivener's Desk",
-    },
-    looks = {
-      nave: "open water under the rose window",
-      stacks: "narrow aisles between tall bookcases",
-      reading_room: "shallows over fallen books and broken shelves",
-      undercroft: "a lower flooded hall under the main one",
-      scriveners_desk: "an island of fallen stone with a desk and a green lamp",
-    },
-    old = Object.fromEntries(Object.entries(from).map(([id, was]) => [was, id]));
-  for (let [id, was] of Object.entries(from)) (wo.places[id] = { ...wo.places[was] }), delete wo.places[was];
-  wo.waters.glasswater.places = [
-    { id: "nave", kind: "day" },
-    { id: "stacks", kind: "old" },
-  ];
-  glassLoop = Object.freeze({
-    ...glassLoop,
-    places: Object.freeze(
-      glassLoop.places.map((p) =>
-        Object.freeze({
-          ...p,
-          id: old[p.id] ?? p.id,
-          name: names[old[p.id]] ?? p.name,
-          look: looks[old[p.id]] ?? p.look,
-        }),
-      ),
-    ),
-  });
-  Object.assign(Ca.maps, {
-    nave: "Open water runs down the middle of the hall, under the rose window.",
-    stacks: "Tall bookcases stand in the water, with narrow aisles between them.",
-    reading_room: "Fallen books and broken shelves lie under the shallows.",
-    undercroft: "An arch leads down into a lower hall, dark and flooded.",
-    scriveners_desk: "A desk stands on a heap of fallen stone, with a green lamp on it.",
-  });
-}
-// ---- end of TEMPORARY library places --------------------------------------------------------------------------------
 // ==== Glasswater's fish (glasswater-plan.md "Fish": the ten in the Drowned Library) ==================================
 // Every fish is drawn from the River Monsters research (docs/river-monsters-fish.md) and named in the game's style: the
 // lake's list of eight and its two giants, homed across the library's five places (decisions.md, "Glasswater's ten
@@ -54262,12 +54462,12 @@ if (Su) {
     let i = Wr.find((c) => c.id === "sporewood");
     i && (i.arena.places = pg("sporewood").map(Q5).filter(Boolean));
   }
-  // Glasswater (its groundwork): the old record's layout round the Vault Seal, with the barge's one dock and its spot
-  // to start from, its own light by the hour (PP.glasswater) and its five places.
+  // Glasswater: the Drowned Library's hall (glassHallArena), with the barge's one dock and its spot to start from, its
+  // own light by the hour (PP.glasswater) and its five places.
   if (Er) {
     let i = Wr.find((c) => c.id === "glasswater"),
       air = PP.glasswater?.air;
-    i && (i.arena = glassArenaOf(i.arena));
+    i && (i.arena = glassHallArena());
     i && air && ((i.palette = { ...i.palette, ...air.palette }), (i.grade = { ...i.grade, ...air.grade }));
     i && (i.arena.places = pg("glasswater").map(Q5).filter(Boolean));
   }
@@ -63346,6 +63546,8 @@ function x1(e) {
         .filter(Iu)
         .map((m) => ({ x: m.x, z: m.z, r: Number(m.r) || 20, depth: Number(m.depth) || 0.8 }))),
       (l.baseDepth = Number.isFinite(t.baseDepth) ? t.baseDepth : 0.4),
+      // (Glasswater's Drowned Library) a hall's floor follows its own rule (glassHallDepth)
+      (l.depthAt = t.hallDepth === "glasswater" ? glassHallDepth : null),
       (l.depthScale = null),
       Bne(l, Array.isArray(t.depthShare) ? t.depthShare : null);
   else {
@@ -63579,6 +63781,7 @@ function Fne(e, t, n) {
   let o = e.outline,
     a = vi(o, t, n);
   if (a <= 0) return 0;
+  if (e.depthAt) return e.depthAt(t, n);
   let s = e.baseDepth + 0.05 * yk(e, t, n);
   for (let l = 0; l < e.bowls.length; l++) {
     let i = e.bowls[l],
@@ -75531,6 +75734,8 @@ uniform float uBloomClamp;`,
       Me.lerp(oe.set(Number(Ht.pos[0]) || 0, Number(Ht.pos[1]) || 0, Number(Ht.pos[2]) || 0), Qt),
       Ae.lerp(oe.set(Number(Ht.look[0]) || 0, Number(Ht.look[1]) || 0, Number(Ht.look[2]) || 0), Qt),
       Number.isFinite(Ht.fov) && (dn = ja(pi, Ht.fov, Qt))),
+      // (Glasswater's Drowned Library) indoors the camera never passes the hall's walls or vaults
+      e.world?.indoorClamp?.(Me, Ae),
       u.position.copy(Me),
       u.up.set(0, 1, 0),
       u.lookAt(Ae),
@@ -77989,6 +78194,7 @@ uniform vec3 uGlassShelf;
 uniform vec4 uShelfA[8];
 uniform vec2 uShelfB[8];
 #endif
+// <gwLibW> (the Drowned Library's light on its water: glassLibGLSL, put here when its water is first drawn)
 uniform vec2 uMood;           // the night 0..1 and the dawn's warmth 0..1 (world's mood)
 #ifdef GW_REFL
 uniform sampler2D uReflTex;   // the scene mirrored about the water plane (water.renderReflection)
@@ -78668,6 +78874,9 @@ void main() {
     floorC += uGlassShelf * shelfE * uGlass.z * (0.7 - 0.3 * uMood.x);
     clearK = max(clearK, shelfM * uGlass.z * 0.85);
 #endif
+#if defined(GW_SEE) && defined(GW_REFL)
+    clearK *= 0.25;   // (the Drowned Library: its real floor is drawn under the water and seen through it)
+#endif
     base = mix(base, floorC, clearK);
   }
 #endif
@@ -78833,6 +79042,16 @@ void main() {
   // (at night the mirror is held back a little and the body carries the lake's floor colour: the near water stays the
   // tone it was, light enough under a dark canopy and never a bright sheet under a bright vault)
   vec3 rimg = rcol * (0.86 - 0.2 * uMood.x);
+#ifdef GW_LIBW
+  // (the Drowned Library) the dim hall mirrored takes the water's teal and is held down; its lamps, windows and
+  // chandeliers keep their own colour; the water's own colour is a deep, rich teal
+  {
+    float rlum = dot(rimg, vec3(0.2126, 0.7152, 0.0722));
+    rimg = mix(rimg * vec3(0.3, 0.62, 0.64), rimg, smoothstep(0.32, 0.95, rlum));
+    reflK *= 0.78;
+    body = mix(vec3(dot(body, vec3(0.2126, 0.7152, 0.0722))), body, 1.35) * 0.9;
+  }
+#endif
   // ... and what the mirror leaves dark at night \u2014 the far shore's own shadow, a cliff under no star \u2014 takes the lake's
   // floor colour back: the water under a mirrored cliff is never darker than the open water beside it (the night floors,
   // world.js: clearer, not darker). A floor like the stone's (toon.js gwFloor): it fills only what was left dark.
@@ -79057,10 +79276,19 @@ void main() {
   // lantern laid a beige wash round the raft and over the foot of the frame; at dusk and at night its warm pool is as it was)
   pool *= 0.55 * (1.0 - 0.65 * uLushDay);
 #endif
+#ifdef GW_LIBW
+  pool *= 0.5;   // (a soft warm glow round the raft's lantern, not a sheet)
+  // (the Drowned Library) the chandeliers' candlelight and the desk's green lamp pool on the water; the windows'
+  // coloured light lies on it where it falls
+  vec3 libWin = gwLibWin(P, vec3(0.0, 1.0, 0.0)) * 0.34 + gwLibLamps(P, vec3(0.0, 1.0, 0.0)) * 0.06;
+#endif
   // ---- warm light owns the water it touches: inside a light pool the lake's cold cast drains
   // to grey before the pool is added, so the lantern reads amber on slate/indigo water
   // (amber + blue would otherwise mix to rose)
   float poolK = clamp(dot(pool, vec3(0.2126, 0.7152, 0.0722)) * 20.0, 0.0, 0.92);
+#ifdef GW_LIBW
+  poolK *= 0.1;   // (the Drowned Library: its teal water keeps its colour under the lantern's and chandeliers' pools)
+#endif
 #ifdef GW_LUSH
   // (LAKE 2, the art pass: a lush water's own green-teal is no cold cast: amber over it turns olive-gold, never rose, so the pool keeps
   // the water's colour and only a little of it drains; drained in full, the lantern's reach read as one tan-gold sheet on the water)
@@ -79104,6 +79332,9 @@ void main() {
   col += pool * 0.7;
 #endif
   col += streak;
+#ifdef GW_LIBW
+  col += libWin;
+#endif
   col *= 1.0 - 0.5 * hullK;   // (water pass) the water darkens under and against the hull: the raft sits in it
 
   // ---- glints: sparse twinkling motes of living light on the surface
@@ -79189,7 +79420,19 @@ void main() {
     col = mix(col, mix(col * 0.4, uDeep * 0.5, 0.35), cutK * 0.85);
   }
 #endif
+#ifdef GW_LIBW
+  // (the Drowned Library) at night its water keeps a deep teal: the warm lights' spill is held back on it
+  col = mix(col, col * vec3(0.55, 1.0, 1.04), 0.6 * uMood.x);
+#endif
+#if defined(GW_SEE) && defined(GW_REFL)
+  // (the Drowned Library, medium and best: clear water) the floor and what lies on it are drawn under the water and seen
+  // through it where it does not mirror; the water's own colour stands in for that share (premultiplied: the water is
+  // drawn over them with its alpha the share it keeps)
+  float seeK = uGlass.w * (1.0 - reflK) * (1.0 - clamp(fa, 0.0, 1.0)) * (1.0 - 0.55 * smoothstep(35.0, 110.0, camD));
+  gl_FragColor = vec4(max(col - body * seeK, 0.0), 1.0 - seeK);
+#else
   gl_FragColor = vec4(max(col, 0.0), 1.0);
+#endif
 #ifndef GW_REFL
   #include <fog_fragment>
 #endif
@@ -80126,6 +80369,29 @@ function $ae(e) {
         }
       }
       O("GW_GLASS", !!Gt.glass);
+      // (the Drowned Library) its light on its water (the library's shared uniforms), and on medium and best its clear
+      // water drawn over the floor under it (GW_SEE, with GW_REFL; on low the shader keeps its alpha at 1)
+      {
+        let hall = !!Gt.glass && !!lakeLookOf(e.data, ue())?.hall;
+        if (hall) {
+          Object.assign(g, glassLibU());
+          !p.fragmentShader.includes("// <gwLibW>") ||
+            (p.fragmentShader = p.fragmentShader.replace(
+              /\/\/ <gwLibW>[^\n]*/,
+              `#ifdef GW_LIBW\n${glassLibGLSL(GW_LIB_MAX_W, GW_LIB_L)}\n#endif`,
+            ));
+          g.uGlass.value.w = Number(Gt.glass.through) || 0.8;
+        }
+        O("GW_LIBW", hall), O("GW_SEE", hall);
+        let see = hall;
+        p.transparent !== see &&
+          ((p.transparent = see),
+          (p.blending = see ? Qm : Bc),
+          (p.blendSrc = see ? rg : jx),
+          (p.blendDst = kh),
+          (p.blendEquation = uu),
+          (p.needsUpdate = !0));
+      }
     }
     if (Gt.row === 0) {
       let Fe = typeof bt.getNotch == "function" ? bt.getNotch() : null;
@@ -82578,99 +82844,2373 @@ function gwGreenhouseLamp(gh, { group, halos, anchor, keep, rimC, low = !1, art 
     },
   };
 }
-// ---- Glasswater's monolith lamps and glass books (its groundwork, its look's base pass) -----------------------------
-// How lit the monolith lamps are: faint by day, coming on through the dusk and full after dark (PP.glasswater.lamps),
-// and full at home, where the barge waits in the evening's last light. The plan's Dimming (step 3) puts them out one by
-// one at night; it will read its own rule here.
-function glassLampsK(game, night = 1) {
-  let look = lakeLookOf(game?.data, "glasswater")?.lamps || {},
-    phase = game?.state?.run?.phase,
-    n = Math.max(0, Math.min(1, night));
-  return phase === "calm" || phase === "dawn"
-    ? (look.day ?? 0.15)
-    : phase === "dusk"
-      ? (look.dusk ?? 0.8) + ((look.night ?? 1) - (look.dusk ?? 0.8)) * n
-      : (look.night ?? 1);
+// ---- Glasswater's Drowned Library, its scene (decisions.md, "Glasswater's Drowned Library, as built") ---------------
+// The hall drawn from its layout (glassHall): stone walls and compound piers, the arcades, the galleries with their
+// balustrades, the clerestory, the rib-vaulted ceiling, the rose window at the north end over the great door and the
+// tall stained-glass windows along both sides; the bookcases standing in the water (glass-fronted, full of books of
+// many colours, some leaning, some with doors open, ladders on the Stacks); the six great chandeliers; the
+// Scrivener's Desk on its island of fallen stone; the Undercroft through the east arch; the floor seen through the
+// clear water, with fallen columns, sunken bookcases and books on it, the Reading Room's shallows over heaps of fallen
+// books and the Deep Stair falling away into the dark; floating books that bob and part round the raft; the light's
+// beams from the windows and the dust in them.
+// Its light (GW_LIB, shared by its lit surfaces and its water): each window lets the light outside through it, so a
+// surface is lit in the window's colours where the line toward the light passes through a window (the windows
+// facing the light, a few at a time, the nearest to the raft first); the six chandeliers' candlelight and the desk's
+// green lamp light what is near them. By day the light comes from the north-east through the rose window and the east
+// windows and moves slowly with the hour; at dusk it is low and amber from the west; at night the moon is high and
+// faint, and the chandeliers carry the hall.
+// The settings: best draws it all; medium keeps the layout and the light with less (fewer windows' light at a time,
+// fewer books, balusters and crystals, a coarser vault); low keeps the layout, the windows' colours (their glass and a
+// beam from each), and the chandeliers' light (on the surfaces, three at a time), with no light from the windows on
+// the surfaces, no floor under the water (the water's own picture of its floor stands in) and no floating dust.
+const GW_LIB_MAX_W = 8,
+  GW_LIB_L = 9;
+function glassLibGLSL(nw, nl) {
+  return `
+#define GLW_N ${nw}
+#define GLL_N ${nl}
+uniform vec4 uLibWinA[${GW_LIB_MAX_W}];   // window: centre xyz, half width
+uniform vec4 uLibWinB[${GW_LIB_MAX_W}];   // its facing into the hall xyz, half height
+uniform vec4 uLibWinC[${GW_LIB_MAX_W}];   // the light through it (rgb), its kind (0 the rose, 1 and up a lancet)
+uniform vec3 uLibSun;                     // toward the light outside
+uniform vec4 uLibLampA[${GW_LIB_L}];       // a lamp: where, its reach (0: out)
+uniform vec3 uLibLampC[${GW_LIB_L}];       // its colour times its strength
+uniform vec4 uLibWater;                   // below the water: how fast it darkens (per metre), how much
+uniform vec3 uLibWaterC;                  // the water's colour seen deep
+float gwLibH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+vec3 gwGlassHue(vec2 uv, float kind) {
+  float h;
+  if (kind < 0.5) {
+    float r = length(uv), a = atan(uv.y, uv.x);
+    float seg = floor((a / 6.28318 + 0.5) * 16.0 + 0.5);
+    h = r < 0.2 ? 0.93 : gwLibH(vec2(mod(seg, 16.0), floor(r * 3.6)));
+  } else {
+    h = gwLibH(floor(vec2(uv.x * 1.6 + 1.6, uv.y * 3.2 + 3.2)) + kind * 7.0);
+  }
+  return h < 0.22 ? vec3(1.0, 0.26, 0.3) : h < 0.42 ? vec3(0.24, 0.44, 1.0) : h < 0.6 ? vec3(1.0, 0.8, 0.34)
+    : h < 0.72 ? vec3(0.66, 0.36, 1.0) : h < 0.86 ? vec3(0.28, 0.9, 0.76) : vec3(1.0, 0.95, 0.86);
 }
-// A lamp on each monolith's top: a cold glass globe in an iron cup (one material for all, dark when out), its halo,
-// seen from across the lake, and its light (an anchor of the arena's pooled lights; none on low). At the Shelves, the
-// tops of glass books stand out of the shallows in a row, see-through, their rims catching the light (none on low).
-function glassMonolithLamps(tops, { group, halos, anchor, keep, look, rimC, low = !1 }) {
-  let rule = look?.lamps || {},
-    tint = new Vt(rule.color ?? 0xbfe4ff),
-    globeMat = keep.mat(Jl(rule.color ?? 0xbfe4ff, 1.9)),
-    litC = globeMat.color.clone(),
-    darkC = new Vt(0x26303c),
-    ironMat = keep.mat(new ua({ color: 0x2c3036, fog: !0 })),
-    globeGeo = keep.geo(new Ao(0.42, 10, 8)),
-    cupGeo = keep.geo(new Xn(0.52, 0.3, 0.34, 8)),
-    lamps = [];
-  for (let at of tops || []) {
-    if (!at || !Number.isFinite(at.y)) continue;
-    let cup = new An(cupGeo, ironMat),
-      globe = new An(globeGeo, globeMat);
-    cup.position.set(at.x, at.y + 0.14, at.z), globe.position.set(at.x, at.y + 0.6, at.z);
-    (cup.name = "monolithLampCup"), (globe.name = "monolithLamp"), group.add(cup, globe);
-    lamps.push({
-      halo: halos ? halos.add(at.x, at.y + 0.6, at.z, [0, 0, 0], rule.halo ?? 4.5, 2.6) : -1,
-      light: low ? null : anchor(at.x, at.y + 0.3, at.z, rule.color ?? 0xbfe4ff, 0, rule.range ?? 16),
-    });
+float gwWinShape(vec2 uv, float kind) {
+  if (kind < 0.5) return 1.0 - smoothstep(0.75, 1.0, length(uv));
+  float w = uv.y < 0.45 ? 1.0 : sqrt(clamp(1.0 - (uv.y - 0.45) / 0.55, 0.0, 1.0));
+  return (1.0 - smoothstep(w - 0.3, w, abs(uv.x))) * smoothstep(-1.0, -0.8, uv.y);
+}
+vec3 gwLibWin(vec3 P, vec3 N) {
+  vec3 acc = vec3(0.0);
+#if GLW_N > 0
+  for (int i = 0; i < GLW_N; i++) {
+    vec4 A = uLibWinA[i], B = uLibWinB[i], C = uLibWinC[i];
+    float lnw = dot(uLibSun, B.xyz);
+    if (lnw > -0.05 || dot(C.rgb, vec3(1.0)) < 1e-4) continue;
+    float t = dot(A.xyz - P, B.xyz) / lnw;
+    if (t <= 0.0) continue;
+    vec3 X = P + uLibSun * t - A.xyz;
+    vec3 U = normalize(vec3(B.z, 0.0, -B.x) + vec3(1e-5));
+    vec2 uv = vec2(dot(X, U) / A.w, X.y / B.w);
+    float m = gwWinShape(uv, C.w);
+    if (m > 0.0) acc += C.rgb * mix(vec3(0.85, 0.8, 0.72), gwGlassHue(uv, C.w), 0.7) * m * max(dot(N, uLibSun), 0.0);
   }
-  if (!low) {
-    let books = [],
-      bookMat = keep.mat(
-        sa({
-          color: 0xd8f2f4,
-          transparent: !0,
-          opacity: 0.42,
-          rim: 0.9,
-          rimColor: rimC,
-          gloss: 0.9,
-          shine: 90,
-        }),
+#endif
+  return acc;
+}
+vec3 gwLibLamps(vec3 P, vec3 N) {
+  vec3 acc = vec3(0.0);
+  for (int i = 0; i < GLL_N; i++) {
+    vec4 a = uLibLampA[i];
+    if (a.w <= 0.0) continue;
+    vec3 d = a.xyz - P;
+    float r = length(d);
+    float att = (1.0 / (1.0 + r * r / (a.w * a.w))) * (1.0 - smoothstep(a.w * 1.4, a.w * 2.4, r));
+    acc += uLibLampC[i] * att * (0.35 + 0.65 * max(dot(N, d / max(r, 1e-3)), 0.0));
+  }
+  return acc;
+}
+vec3 gwLibUnder(vec3 c, vec3 P) {
+  // the water takes the red first, then the green and blue, and lays its own teal over what lies deep
+  float d = max(-P.y - 0.05, 0.0) * uLibWater.x / 0.3;
+  vec3 T = exp(-d * vec3(0.42, 0.11, 0.095));
+  return c * mix(vec3(1.0), T, uLibWater.y) + uLibWaterC * (1.0 - exp(-d * 0.35)) * uLibWater.y;
+}
+`;
+}
+// The library's shared uniforms (one set: its surfaces and its water read the same), made once.
+var glassLibShared = null;
+function glassLibU() {
+  return (
+    glassLibShared ||
+    (glassLibShared = {
+      uLibWinA: { value: Array.from({ length: GW_LIB_MAX_W }, () => new Ko(0, -99, 0, 1)) },
+      uLibWinB: { value: Array.from({ length: GW_LIB_MAX_W }, () => new Ko(0, 0, 1, 1)) },
+      uLibWinC: { value: Array.from({ length: GW_LIB_MAX_W }, () => new Ko(0, 0, 0, 1)) },
+      uLibSun: { value: new He(0.4, 0.7, -0.6).normalize() },
+      uLibLampA: { value: Array.from({ length: GW_LIB_L }, () => new Ko(0, -99, 0, 0)) },
+      uLibLampC: { value: Array.from({ length: GW_LIB_L }, () => new He(0, 0, 0)) },
+      uLibWater: { value: new Ko(0.3, 0.9, 1, 0) },
+      uLibWaterC: { value: new He(0.02, 0.12, 0.13) },
+    })
+  );
+}
+// A lit surface of the library takes its light (the windows', the lamps') and, below the water, the water's colour.
+function glassLibLit(mat, nw, nl, self = 0) {
+  let prev = mat.onBeforeCompile,
+    U = glassLibU(),
+    key = mat.customProgramCacheKey?.bind(mat);
+  mat.onBeforeCompile = (sh, r) => {
+    prev?.call(mat, sh, r);
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 gwLibW;")
+      .replace(
+        "#include <project_vertex>",
+        `#include <project_vertex>
+{ vec4 gwLp = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+  gwLp = instanceMatrix * gwLp;
+#endif
+  gwLibW = (modelMatrix * gwLp).xyz; }`,
       );
-    bookMat.depthWrite = !1;
-    let rnd = Dr(5113);
-    for (let shelf of (look?.shelves || []).slice(0, 5)) {
-      let n = 3 + ((rnd() * 4) | 0),
-        ca = Math.cos(shelf.a),
-        sn = Math.sin(shelf.a);
-      for (let k = 0; k < n; k++) {
-        let along = (k / Math.max(1, n - 1) - 0.5) * shelf.w * 0.8,
-          h = 0.18 + rnd() * 0.3,
-          box = new Eo(0.09 + rnd() * 0.05, h * 2, 0.36 + rnd() * 0.16);
-        box.applyMatrix4(
-          co(
-            shelf.x + ca * along,
-            h - 0.12 - rnd() * 0.1,
-            shelf.z + sn * along,
-            0,
-            -shelf.a,
-            (rnd() - 0.5) * 0.5,
-          ),
-        );
-        books.push(box);
-      }
-    }
-    if (books.length) {
-      let glass = new An(keep.geo(mo(books)), bookMat);
-      (glass.name = "glassBooks"), (glass.renderOrder = 2), group.add(glass);
-    }
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", `#include <common>\nvarying vec3 gwLibW;${glassLibGLSL(nw, nl)}`)
+      .replace(
+        /(#include <opaque_fragment>)(?![\s\S]*#include <opaque_fragment>)/,
+        `{ vec3 gwN = inverseTransformDirection(normal, viewMatrix);
+  outgoingLight += diffuseColor.rgb * (gwLibWin(gwLibW, gwN) + gwLibLamps(gwLibW, gwN));
+  // under the water, the teal light that comes down through it, most on what faces up
+  if (gwLibW.y < -0.1) outgoingLight += diffuseColor.rgb * uLibWaterC * 3.2 * (0.35 + 0.65 * max(gwN.y, 0.0));${
+    self > 0 ? `\n  outgoingLight += diffuseColor.rgb * ${self.toFixed(3)} * uLibWater.z;` : ""
   }
-  let shown = -1;
-  return {
-    count: lamps.length,
-    update(k) {
-      if (Math.abs(k - shown) < 0.02) return;
-      shown = k;
-      globeMat.color.copy(darkC).lerp(litC, Math.min(1, k * 1.15));
-      for (let lamp of lamps) {
-        lamp.light && (lamp.light.intensity = 1.4 * k);
-        lamp.halo >= 0 && halos.setColor(lamp.halo, tint.r * k, tint.g * k, tint.b * k);
+  outgoingLight = gwLibUnder(outgoingLight, gwLibW); }
+$1`,
+      );
+  };
+  mat.customProgramCacheKey = () => `${key ? key() : ""}|gwLib${nw}.${nl}.${self}`;
+  return mat;
+}
+// A builder of one merged mesh: boxes, quads and other geometry in local frames, with a colour each (and uv if asked).
+function glassBatch(uv = !1) {
+  let P = [],
+    N = [],
+    C = [],
+    T = uv ? [] : null,
+    M = new Lo(),
+    stack = [],
+    a = new He(),
+    b = new He(),
+    c = new He(),
+    d = new He(),
+    n = new He(),
+    e = new He(),
+    m = new Lo();
+  let put = (v, col, t) => {
+    P.push(v.x, v.y, v.z), N.push(n.x, n.y, n.z), C.push(col[0], col[1], col[2]);
+    T && T.push(t ? t[0] : 0, t ? t[1] : 0);
+  };
+  let face = (p0, p1, p2, p3, col, t) => {
+    // p*: local points (arrays); in the current frame
+    a.fromArray(p0).applyMatrix4(M), b.fromArray(p1).applyMatrix4(M), c.fromArray(p2).applyMatrix4(M);
+    d.fromArray(p3).applyMatrix4(M);
+    n.subVectors(c, b).cross(e.subVectors(a, b)).normalize();
+    put(a, col, t?.[0]), put(b, col, t?.[1]), put(c, col, t?.[2]);
+    put(a, col, t?.[0]), put(c, col, t?.[2]), put(d, col, t?.[3]);
+  };
+  let api = {
+    push(mat) {
+      stack.push(M.clone()), M.multiply(mat);
+      return api;
+    },
+    pop() {
+      M.copy(stack.pop());
+      return api;
+    },
+    // a box, its middle at x, y, z in the frame, turned by rx, ry, rz (YXZ); `skip`: faces left out (by letter)
+    box(x, y, z, w, h, dd, col, rx = 0, ry = 0, rz = 0, skip = "") {
+      api.push(co(x, y, z, rx, ry, rz));
+      let X = w / 2,
+        Y = h / 2,
+        Z = dd / 2;
+      skip.includes("t") || face([-X, Y, Z], [X, Y, Z], [X, Y, -Z], [-X, Y, -Z], col);
+      skip.includes("b") || face([-X, -Y, -Z], [X, -Y, -Z], [X, -Y, Z], [-X, -Y, Z], col);
+      skip.includes("f") || face([-X, -Y, Z], [X, -Y, Z], [X, Y, Z], [-X, Y, Z], col);
+      skip.includes("k") || face([X, -Y, -Z], [-X, -Y, -Z], [-X, Y, -Z], [X, Y, -Z], col);
+      skip.includes("r") || face([X, -Y, Z], [X, -Y, -Z], [X, Y, -Z], [X, Y, Z], col);
+      skip.includes("l") || face([-X, -Y, -Z], [-X, -Y, Z], [-X, Y, Z], [-X, Y, -Z], col);
+      return api.pop();
+    },
+    // a quad from four points (counter-clockwise seen from its front), with optional uv per corner
+    quad(p0, p1, p2, p3, col, t) {
+      face(p0, p1, p2, p3, col, t);
+      return api;
+    },
+    // a geometry (its position and normal), in the frame and then `mat`, coloured by `col` or col(x, y, z, nx, ny, nz)
+    geo(g, mat, col) {
+      let s = g.index ? g.toNonIndexed() : g;
+      s.attributes.normal || s.computeVertexNormals();
+      m.copy(M);
+      mat && m.multiply(mat);
+      let p = s.attributes.position,
+        q = s.attributes.normal,
+        tuv = T && s.attributes.uv;
+      for (let i = 0; i < p.count; i++) {
+        a.set(p.getX(i), p.getY(i), p.getZ(i)).applyMatrix4(m);
+        n.set(q.getX(i), q.getY(i), q.getZ(i)).transformDirection(m);
+        put(
+          a,
+          typeof col == "function" ? col(a.x, a.y, a.z, n.x, n.y, n.z) : col,
+          tuv ? [tuv.getX(i), tuv.getY(i)] : null,
+        );
       }
-      halos?.touchColors();
+      s !== g && s.dispose();
+      return api;
+    },
+    get count() {
+      return P.length / 3;
+    },
+    build() {
+      if (!P.length) return null;
+      let g = new lo();
+      g.setAttribute("position", new Kn(new Float32Array(P), 3)),
+        g.setAttribute("normal", new Kn(new Float32Array(N), 3)),
+        g.setAttribute("color", new Kn(new Float32Array(C), 3)),
+        T && g.setAttribute("uv", new Kn(new Float32Array(T), 2)),
+        g.computeBoundingSphere();
+      return g;
     },
   };
+  return api;
+}
+// A pointed arch's height over its span: 1 at the apex, 0 at the springing (a little more pointed than a circle).
+function glassArch(u) {
+  let v = Math.min(1, Math.abs(u));
+  return 0.42 * Math.sqrt(Math.max(0, 1 - v * v)) + 0.58 * Math.sqrt(Math.max(0, 1 - v));
+}
+// The vault's height at a point under it: the union of a long barrel down the nave (or aisle, or the Undercroft's bay)
+// and a cross barrel over each bay, so its groins run on the diagonals.
+function glassVaultY(x, z, x0, x1, zc, half, spring, crown) {
+  let ax = (x1 - x0) / 2,
+    u = (x - (x0 + x1) / 2) / ax,
+    v = (z - zc) / half;
+  return spring + (crown - spring) * Math.max(glassArch(u), glassArch(v));
+}
+// The hour's light outside (the library's own sun): its direction (toward it), its colour and strength, and the
+// beams' strength. By day from the north-east, moving round with the hour; at dusk low and amber from the west; at
+// night the moon, high and faint. `k`: { day, dusk, night } weights; `p`: how far into the phase.
+function glassSunOf(phase, p) {
+  let dir = new He(),
+    at = (az, el) =>
+      dir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).normalize();
+  if (phase === "dusk")
+    return { dir: at(3.5 + 0.25 * p, 0.64 - 0.18 * p), col: [1.0, 0.64, 0.32], k: 1.2 - 0.3 * p };
+  if (phase === "gloomtide" || phase === "night")
+    return { dir: at(0.55, 1.05), col: [0.42, 0.58, 1.0], k: 0.32 };
+  // day (and the set-out's first moments): the light swings slowly from the north-east toward the north
+  return { dir: at(0.95 - 0.6 * p, 0.68 + 0.08 * Math.sin(p * Math.PI)), col: [1.0, 0.93, 0.8], k: 1.6 };
+}
+// The desk's green lamp: lit on its lake's water from its evening (2), at dusk and after dark (as Burr's lamp).
+function glassDeskLampLit(game) {
+  let place = wo.places?.scriveners_desk,
+    run = game?.state?.run;
+  return (
+    !!place?.lamp &&
+    game?.flow === "playing" &&
+    run?.zone === place.water &&
+    huntLakeEvening(run, huntTimeOf(place.water)) >= (place.lamp.fromEvening ?? 2) &&
+    (run.phase === "dusk" || run.phase === "gloomtide")
+  );
+}
+// The six chandeliers, lit or dimmed (glassChandelier): each burns at dusk and after dark while it is lit. They are
+// all lit now; the Dimming (glasswater-plan.md, beat 3) will put them out one by one.
+var glassChandelierOn = [!0, !0, !0, !0, !0, !0];
+// Light (lit true) or dim (lit false) chandelier `i` (its index 0 to 5, or its id, "chandelier_1" to "chandelier_6",
+// glassHall.chandeliers). Returns whether it is now lit, or null for no such chandelier. The scene eases it out or in.
+function glassChandelier(i, lit) {
+  let k =
+    typeof i == "string"
+      ? glassHall.chandeliers.findIndex((c) => c.id === i)
+      : Number.isInteger(i) && i >= 0 && i < glassHall.chandeliers.length
+        ? i
+        : -1;
+  if (k < 0) return null;
+  lit !== void 0 && (glassChandelierOn[k] = !!lit);
+  return glassChandelierOn[k];
+}
+// The library now drawn (its update, its chandeliers and its doors' frost), or null.
+var glassLibNow = null;
+// The bookcases' glass doors can take a frost (the hunt's clue, later): `k` from 0 (clear) to 1, through `map` (a
+// texture whose red is the frost; none: an even frost) on every door. Returns false when no library is drawn.
+function glassDoorFrost(k = 0, map = null) {
+  return glassLibNow ? (glassLibNow.frost(k, map), !0) : !1;
+}
+// The spines' picture: rows of books of many colours, leaning, gapped and stacked, painted once.
+function glassSpinesTex(keep) {
+  let C = [
+    "#b23a2e",
+    "#8a2c44",
+    "#3d7a4a",
+    "#5e8c5a",
+    "#2f5c96",
+    "#3a8a8c",
+    "#c99a3a",
+    "#d8b062",
+    "#7a4a2a",
+    "#6a3f6e",
+    "#e2d0a0",
+    "#a86a34",
+    "#4a5a7a",
+    "#d0602e",
+    "#7a9a44",
+    "#e0b850",
+    "#3a6a3a",
+    "#b8483a",
+  ];
+  return keep.tex(
+    hk(
+      1024,
+      512,
+      (x, W, Hh) => {
+        let rnd = Dr(7741),
+          row = Hh / 8;
+        x.fillStyle = "#2a1e14";
+        x.fillRect(0, 0, W, Hh);
+        for (let r = 0; r < 8; r++) {
+          let y0 = r * row,
+            u = 0;
+          while (u < W) {
+            if (rnd() < 0.05) {
+              u += 8 + rnd() * 26;
+              continue;
+            }
+            let w = 7 + rnd() * 12,
+              h = row * (0.62 + rnd() * 0.33),
+              c = C[(rnd() * C.length) | 0],
+              lean = rnd() < 0.07 ? (rnd() < 0.5 ? -1 : 1) * (0.12 + rnd() * 0.25) : 0;
+            if (rnd() < 0.04) {
+              // a few lying flat, one on another
+              for (let k = 0; k < 3; k++) {
+                let lh = 5 + rnd() * 4;
+                x.fillStyle = C[(rnd() * C.length) | 0];
+                x.fillRect(u, y0 + row - 2 - (k + 1) * lh, 34 + rnd() * 8, lh - 1);
+              }
+              u += 44;
+              continue;
+            }
+            x.save();
+            x.translate(u + w / 2, y0 + row - 2);
+            x.rotate(lean);
+            x.fillStyle = c;
+            x.fillRect(-w / 2, -h, w, h);
+            // its shading: darker edges, a lit band, bands at the head and foot, a title block
+            x.fillStyle = "rgba(0,0,0,0.28)";
+            x.fillRect(-w / 2, -h, 1.5, h), x.fillRect(w / 2 - 1.5, -h, 1.5, h);
+            x.fillStyle = "rgba(255,240,210,0.14)";
+            x.fillRect(-w / 2 + 2, -h, Math.max(1, w * 0.25), h);
+            x.fillStyle = rnd() < 0.5 ? "rgba(214,178,96,0.55)" : "rgba(0,0,0,0.25)";
+            x.fillRect(-w / 2, -h + 4, w, 2), x.fillRect(-w / 2, -8, w, 2);
+            rnd() < 0.6 &&
+              ((x.fillStyle = "rgba(230,206,150,0.35)"), x.fillRect(-w / 2 + 2, -h * 0.7, w - 4, h * 0.18));
+            x.restore();
+            u += w + (rnd() < 0.15 ? 1 + rnd() * 3 : 0.5);
+          }
+          // the shelf's shadow at the head of the row
+          let g = x.createLinearGradient(0, y0, 0, y0 + row * 0.35);
+          g.addColorStop(0, "rgba(0,0,0,0.55)"), g.addColorStop(1, "rgba(0,0,0,0)");
+          x.fillStyle = g;
+          x.fillRect(0, y0, W, row * 0.35);
+        }
+      },
+      { repeat: !0 },
+    ),
+  );
+}
+function glassLibrary({ game, group, halos, anchor, keep, tier = "high", rimC = 0x9aa8b8, keyDir = null }) {
+  let H = glassHall,
+    low = tier === "low",
+    best = tier === "high",
+    rnd = Dr(90127),
+    nw = low ? 0 : best ? 8 : 4,
+    nl = low ? 3 : GW_LIB_L,
+    U = glassLibU(),
+    lib = new fo(),
+    keepGeo = (g) => (g && keep.geo(g), g),
+    hb = H.heights,
+    deepY = -9.2,
+    floorY = (x, z) => glassFloorY(glassHallDepth(x, z)),
+    cellW = best ? 0.75 : low ? 1.5 : 1;
+  lib.name = "glassLibrary";
+  // colours (linear, as the scene's vertex colours are)
+  let X = (h) => Xo(h),
+    vary = (c, k = 0.12) => {
+      let f = 1 + (rnd() - 0.5) * k;
+      return [c[0] * f, c[1] * f, c[2] * f];
+    },
+    S = {
+      a: X(0x625e5c),
+      b: X(0x4c4a52),
+      dark: X(0x24232a),
+      wet: X(0x27302f),
+      vault: X(0x5b5a63),
+      rib: X(0x7a6f64),
+      floor: X(0x4d5552),
+      floor2: X(0x3e4644),
+      gold: X(0xb08a4c),
+    },
+    WD = { a: X(0x5c3e28), b: X(0x46301e), lite: X(0x7e5634), rung: X(0x8a6640) },
+    BOOKS = [
+      0xb23a2e, 0x8a2c44, 0x3d7a4a, 0x5e8c5a, 0x2f5c96, 0x3a8a8c, 0xc99a3a, 0xd8b062, 0x7a4a2a, 0x6a3f6e,
+      0xe2d0a0, 0xa86a34, 0x4a5a7a, 0xd0602e, 0x7a9a44, 0xe0b850, 0x3a6a3a, 0xb8483a,
+    ].map(X),
+    bookC = () => vary(BOOKS[(rnd() * BOOKS.length) | 0], 0.22),
+    stoneAt = (x, y, z) => {
+      let n = Gs(x * 0.35, y * 0.35, z * 0.35),
+        c = Jn(S.a, S.b, n),
+        course = Math.floor(y / 0.9 + 0.5 * Math.floor(x / 2.7 + z / 2.7));
+      c = ko(c, 0.9 + 0.12 * Gs(course * 1.7, x * 0.21, z * 0.21));
+      if (y < 0.6) c = Jn(c, S.wet, Math.min(1, (0.6 - y) / 1.4) * 0.75);
+      return c;
+    };
+  // batches: stone (walls, piers, vaults, floor, ruins), wood (cases, ladders, desk, chair), books (3D), spines (the
+  // picture of rows of books), glass (the doors, with uv for frost), metal (chandeliers, brass), wax (candles)
+  let st = glassBatch(),
+    wd = glassBatch(),
+    bk = glassBatch(),
+    sp = glassBatch(!0),
+    gl = glassBatch(!0),
+    mt = glassBatch(),
+    wx = glassBatch(),
+    cuts = [];
+  // ---- the shell ------------------------------------------------------------------------------------------------------
+  // A wall: a plane facing `n` (horizontal), from `o` along u (n turned a quarter: (n.z, 0, -n.x)) and up; filled
+  // in cells (merged along each course), leaving out every cell that touches an opening (`hole`) or lies above `top`.
+  let wall = (o, n, u0, u1, v0, v1, hole = null, top = null, b = st) => {
+    let ux = n[2],
+      uz = -n[0],
+      P = (u, v) => [o[0] + ux * u, v, o[2] + uz * u],
+      cu = cellW,
+      cv = Math.max(cellW, 0.9);
+    for (let v = v0; v < v1 - 1e-6; v += cv) {
+      let vt = Math.min(v1, v + cv),
+        run = null,
+        col = null,
+        flush = (ue) => {
+          if (run === null) return;
+          let a = P(run, v),
+            c = P(ue, vt);
+          b.quad([a[0], v, a[2]], [c[0], v, c[2]], [c[0], vt, c[2]], [a[0], vt, a[2]], col);
+          run = null;
+        };
+      for (let u = u0; u < u1 - 1e-6; u += cu) {
+        let ue = Math.min(u1, u + cu),
+          gone = top && v > top(u, ue),
+          hit = !gone && hole && [u, ue].some((uu) => [v, vt].some((vv) => hole(P(uu, vv), uu, vv)));
+        if (!hit && hole) {
+          let m = P((u + ue) / 2, (v + vt) / 2);
+          hit = hole(m, (u + ue) / 2, (v + vt) / 2);
+        }
+        if (gone || hit) flush(u);
+        else run === null && ((run = u), (col = stoneAt(...P(u, v))));
+      }
+      flush(u1);
+    }
+  };
+  // The frame round an opening in a wall (the same plane): its jambs and its pointed arch (or a ring for the rose),
+  // `bw` wide on the face and standing `out` proud of it, its reveal running `deep` back into the wall.
+  let frame = (o, n, uc, hw, vBot, vSpring, rise, bw, out, deep, col, steps = best ? 16 : 10) => {
+    let ux = n[2],
+      uz = -n[0],
+      P = (u, v, d) => [o[0] + ux * u + n[0] * d, v, o[2] + uz * u + n[2] * d],
+      pts = [];
+    // the opening's edge, from the left foot up round the arch to the right foot
+    pts.push([-hw, vBot]);
+    for (let i = 0; i <= steps; i++) {
+      let s = -1 + (2 * i) / steps;
+      pts.push([hw * s, vSpring + rise * glassArch(s)]);
+    }
+    pts.push([hw, vBot]);
+    let outer = pts.map(([u, v], i) => {
+      let s = u / hw;
+      return i === 0 || i === pts.length - 1
+        ? [u + Math.sign(u) * bw, v]
+        : [(hw + bw) * s, vSpring + (rise + bw * 0.9) * glassArch(s)];
+    });
+    for (let i = 0; i + 1 < pts.length; i++) {
+      let [u0, v0] = pts[i],
+        [u1, v1] = pts[i + 1],
+        [U0, V0] = outer[i],
+        [U1, V1] = outer[i + 1];
+      // the face of the moulding
+      st.quad(P(uc + u0, v0, out), P(uc + u1, v1, out), P(uc + U1, V1, out), P(uc + U0, V0, out), col);
+      // the reveal (the inner edge, back into the wall)
+      st.quad(
+        P(uc + u0, v0, out),
+        P(uc + u0, v0, -deep),
+        P(uc + u1, v1, -deep),
+        P(uc + u1, v1, out),
+        ko(col, 0.8),
+      );
+      // the moulding's outer edge
+      st.quad(P(uc + U1, V1, out), P(uc + U1, V1, 0), P(uc + U0, V0, 0), P(uc + U0, V0, out), ko(col, 0.9));
+    }
+  };
+  let ringFrame = (c, n, r, bw, out, deep, col, seg = best ? 48 : 28) => {
+    let ux = n[2],
+      uz = -n[0],
+      P = (u, v, d) => [c[0] + ux * u + n[0] * d, c[1] + v, c[2] + uz * u + n[2] * d];
+    for (let i = 0; i < seg; i++) {
+      let a0 = (i / seg) * Math.PI * 2,
+        a1 = ((i + 1) / seg) * Math.PI * 2,
+        p = (a, rr, d) => P(Math.cos(a) * rr, Math.sin(a) * rr, d);
+      st.quad(p(a0, r, out), p(a0, r + bw, out), p(a1, r + bw, out), p(a1, r, out), col);
+      st.quad(p(a1, r, out), p(a1, r, -deep), p(a0, r, -deep), p(a0, r, out), ko(col, 0.78));
+    }
+  };
+  // windows: each its centre, facing into the hall, half width and height (to the arch's tip), kind (0 the rose,
+  // 1 and up a lancet), and how much light it lets through
+  let wins = [],
+    win = (c, n, hw, hh, kind, gain = 1) =>
+      wins.push({ c: new He(...c), n: new He(...n), hw, hh, kind, gain });
+  let B = H.box,
+    bays = [];
+  for (let k = 0; k < 10; k++)
+    bays.push({ z0: B.z0 + H.bay * k, z1: B.z0 + H.bay * (k + 1), zc: B.z0 + H.bay * (k + 0.5) });
+  let arcadeHole = (zc) => (p, u, v) => {
+    let s = (p[2] - zc) / 4.9;
+    return Math.abs(s) < 1 && v < hb.arcade + 6 * glassArch(s);
+  };
+  // the nave's two walls (above the arcades): arches, the galleries' openings and the clerestory's windows
+  for (let side of [-1, 1]) {
+    let xN = side * (H.nave - 0.6),
+      xA = side * (H.nave + 0.6),
+      nN = [-side, 0, 0],
+      nA = [side, 0, 0],
+      holeN = (p, u, v) =>
+        bays.some((bb) => {
+          let s = (p[2] - bb.zc) / 4.9,
+            g1 = (p[2] - bb.zc - 2.2 * 1) / 1.7,
+            g2 = (p[2] - bb.zc + 2.2) / 1.7,
+            wv = (p[2] - bb.zc) / 2.5;
+          return (
+            (Math.abs(s) < 1 && v < hb.arcade + 6 * glassArch(s)) ||
+            ((Math.abs(g1) < 1 || Math.abs(g2) < 1) &&
+              v > hb.arch + 0.7 &&
+              v < 21.6 + 1.6 * glassArch(Math.abs(g1) < 1 ? g1 : g2)) ||
+            (Math.abs(wv) < 1 && v > hb.clere[0] && v < 31.2 + 2.8 * glassArch(wv))
+          );
+        });
+    wall([xN, 0, side > 0 ? B.z0 : B.z1], nN, 0, B.z1 - B.z0, hb.arcade, hb.vault + 0.6, holeN);
+    // its aisle face between the arcade and the aisle's vault, and the dark beyond the galleries' openings
+    wall([xA, 0, side > 0 ? B.z1 : B.z0], nA, 0, B.z1 - B.z0, hb.arcade, hb.aisle, (p, u, v) =>
+      bays.some((bb) => arcadeHole(bb.zc)(p, u, v)),
+    );
+    for (let bb of bays) {
+      st.box(side * (H.nave + 2.2), 21.2, bb.zc, 0.3, 6.2, H.bay, S.dark);
+      // the arcade's arch (both faces) and its soffit
+      frame(
+        [xN, 0, bb.zc],
+        nN,
+        0,
+        4.9,
+        hb.arcade - 0.01,
+        hb.arcade,
+        6,
+        0.7,
+        0.18,
+        1.2,
+        stoneAt(xN, 14, bb.zc),
+      );
+      frame(
+        [xA, 0, bb.zc],
+        nA,
+        0,
+        4.9,
+        hb.arcade - 0.01,
+        hb.arcade,
+        6,
+        0.6,
+        0.12,
+        0.02,
+        stoneAt(xA, 14, bb.zc),
+      );
+      // the gallery: its ledge, a balustrade (balusters on best, a solid parapet on low) and two openings
+      st.box(side * (H.nave - 1.0), hb.arch - 0.1, bb.zc, 1.2, 0.36, H.bay, stoneAt(0, hb.arch, bb.zc));
+      if (low) st.box(side * (H.nave - 1.45), hb.arch + 0.6, bb.zc, 0.22, 1.0, H.bay - 3.2, S.b);
+      else {
+        let gap = best ? 0.42 : 0.62;
+        st.box(side * (H.nave - 1.45), hb.arch + 1.12, bb.zc, 0.3, 0.16, H.bay - 3.2, S.a);
+        for (let z = bb.zc - 4.8; z <= bb.zc + 4.8; z += gap)
+          st.box(side * (H.nave - 1.45), hb.arch + 0.55, z, 0.14, 0.95, 0.14, vary(S.a, 0.1), 0, 0, 0, "tb");
+      }
+      for (let g of [-2.2, 2.2])
+        frame([xN, 0, bb.zc + g], nN, 0, 1.7, hb.arch + 0.7, 21.6, 1.6, 0.32, 0.1, 1.2, S.a, 8);
+      // the clerestory window and its frame
+      frame([xN, 0, bb.zc], nN, 0, 2.5, hb.clere[0], 31.2, 2.8, 0.5, 0.15, 0.6, stoneAt(xN, 30, bb.zc));
+      win(
+        [side * H.nave, 29.6, bb.zc],
+        nN,
+        2.5,
+        4.4,
+        1 + ((bays.indexOf(bb) * 3 + (side > 0 ? 1 : 0)) % 5) * 0.21,
+        0.9,
+      );
+      // string courses along the wall at the arcade's top and the clerestory's foot
+      st.box(side * (H.nave - 0.75), hb.gallery, bb.zc, 0.5, 0.3, H.bay, S.a);
+      st.box(side * (H.nave - 0.75), hb.vault, bb.zc, 0.6, 0.4, H.bay, S.rib);
+    }
+  }
+  // the outer walls with their tall windows (none where the Undercroft's arch is)
+  let archZ = H.undercroft.arch;
+  for (let side of [-1, 1]) {
+    let x = side * B.x1,
+      n = [-side, 0, 0],
+      hole = (p, u, v) =>
+        bays.some((bb) => {
+          let s = (p[2] - bb.zc) / 1.7;
+          return (
+            Math.abs(s) < 1 &&
+            v > 9 &&
+            v < 15 + 2.2 * glassArch(s) &&
+            !(side > 0 && bb.zc > archZ.z0 && bb.zc < archZ.z1 + 6)
+          );
+        }) ||
+        (side > 0 &&
+          p[2] > archZ.z0 &&
+          p[2] < archZ.z1 &&
+          v < 4.5 + 3 * glassArch((p[2] - (archZ.z0 + archZ.z1) / 2) / 4));
+    wall([x, 0, side > 0 ? B.z0 : B.z1], n, 0, B.z1 - B.z0, deepY, hb.aisle + 0.4, hole);
+    for (let bb of bays) {
+      if (side > 0 && bb.zc > archZ.z0 && bb.zc < archZ.z1 + 6) continue;
+      frame([x, 0, bb.zc], n, 0, 1.7, 9, 15, 2.2, 0.45, 0.14, 0.9, stoneAt(x, 12, bb.zc));
+      win(
+        [side * (B.x1 + 0.45), 13.1, bb.zc],
+        n,
+        1.7,
+        4.1,
+        1 + ((bays.indexOf(bb) * 7 + (side > 0 ? 3 : 0)) % 6) * 0.17,
+        0.8,
+      );
+      // the wall's shafts between the bays, up to the aisle's vault
+      st.box(side * (B.x1 - 0.35), (deepY + 13) / 2, bb.z0, 0.7, 13 - deepY, 0.9, stoneAt(x, 4, bb.z0));
+    }
+  }
+  // the Undercroft's arch through the east wall: its frame on both faces, its passage
+  {
+    let zc = (archZ.z0 + archZ.z1) / 2;
+    frame([B.x1, 0, zc], [-1, 0, 0], 0, 4, -0.5, 4.5, 3, 0.7, 0.2, 2, S.a);
+    frame([H.undercroft.x0, 0, zc], [1, 0, 0], 0, 4, -0.5, 4.5, 3, 0.6, 0.15, 0.02, S.a);
+    for (let s of [-1, 1]) wall([B.x1, 0, zc + s * 4], [0, 0, -s], s > 0 ? -2 : 0, s > 0 ? 0 : 2, deepY, 4.5);
+    let steps = best ? 14 : 8;
+    for (let i = 0; i < steps; i++) {
+      let s0 = -1 + (2 * i) / steps,
+        s1 = -1 + (2 * (i + 1)) / steps,
+        y0 = 4.5 + 3 * glassArch(s0),
+        y1 = 4.5 + 3 * glassArch(s1);
+      st.quad(
+        [B.x1, y0, zc + 4 * s0],
+        [B.x1 + 2, y0, zc + 4 * s0],
+        [B.x1 + 2, y1, zc + 4 * s1],
+        [B.x1, y1, zc + 4 * s1],
+        S.b,
+      );
+    }
+  }
+  // the north end: the rose window over the great door, lancets at the aisles' ends
+  {
+    let z = B.z0,
+      n = [0, 0, 1],
+      rose = { y: 29, r: 7.5 },
+      top = (u0, u1) => {
+        let x = B.x0 + (u0 + u1) / 2,
+          ax = Math.abs(x);
+        return ax < H.nave
+          ? hb.vault + (hb.crown - hb.vault) * glassArch(x / H.nave)
+          : 13 + 5 * glassArch((ax - 27) / 9);
+      },
+      hole = (p, u, v) =>
+        Math.hypot(p[0], v - rose.y) < rose.r + 0.1 ||
+        (Math.abs(p[0]) < 4.5 && v < 9 + 5 * glassArch(p[0] / 4.5)) ||
+        (Math.abs(Math.abs(p[0]) - 27) < 1.7 &&
+          v > 6 &&
+          v < 13.6 + 2.4 * glassArch((Math.abs(p[0]) - 27) / 1.7));
+    wall([B.x0, 0, z], n, 0, B.x1 - B.x0, deepY, hb.crown + 1, hole, top);
+    ringFrame([0, rose.y, z], n, rose.r, 1.6, 0.35, 0.6, S.a);
+    ringFrame([0, rose.y, z], n, rose.r + 1.6, 0.5, 0.6, 0.02, S.rib);
+    frame([0, 0, z], n, 0, 4.5, -1, 9, 5, 1.1, 0.4, 3.2, S.a);
+    frame([0, 0, z], n, 0, 5.6, -1, 9, 6, 0.6, 0.7, 0.02, S.rib);
+    for (let s of [-1, 1]) {
+      frame([s * 27, 0, z], n, 0, 1.7, 6, 13.6, 2.4, 0.45, 0.14, 0.6, S.a);
+      win([s * 27, 11, z - 0.4], n, 1.7, 5, 1.4 + 0.3 * s, 0.7);
+    }
+    win([0, rose.y, z - 0.45], n, rose.r, rose.r, 0, 1);
+    // the great door's dark passage, out toward the Glass Run
+    st.box(0, 5, z - 6, 9.4, 15, 0.4, ko(S.dark, 0.6));
+    for (let s of [-1, 1]) st.box(s * 4.7, 5, z - 3, 0.4, 15, 6, ko(S.dark, 0.8));
+    st.box(0, 12.6, z - 3, 9.4, 0.4, 6, ko(S.dark, 0.7));
+    // the rose's tracery: spokes and two rings (not on low: the glass draws its leading)
+    if (!low) {
+      for (let i = 0; i < 16; i++) {
+        let a = (i / 16) * Math.PI * 2;
+        st.box(Math.cos(a) * 4.55, rose.y + Math.sin(a) * 4.55, z - 0.2, 6.0, 0.16, 0.22, S.a, 0, 0, a);
+      }
+      for (let rr of [1.4, 3.6, 5.6]) {
+        let seg = best ? 32 : 20;
+        for (let i = 0; i < seg; i++) {
+          let a = ((i + 0.5) / seg) * Math.PI * 2;
+          st.box(
+            Math.cos(a) * rr,
+            rose.y + Math.sin(a) * rr,
+            z - 0.2,
+            ((Math.PI * 2 * rr) / seg) * 1.05,
+            0.18,
+            0.22,
+            S.a,
+            0,
+            0,
+            a + Math.PI / 2,
+          );
+        }
+      }
+    }
+  }
+  // the south end: three tall lancets over a small door, and the aisles' ends
+  {
+    let z = B.z1,
+      n = [0, 0, -1],
+      L3 = [
+        [-4.6, 21, 33, 1.5],
+        [0, 20, 36, 1.8],
+        [4.6, 21, 33, 1.5],
+      ],
+      top = (u0, u1) => {
+        let x = B.x1 - (u0 + u1) / 2,
+          ax = Math.abs(x);
+        return ax < H.nave
+          ? hb.vault + (hb.crown - hb.vault) * glassArch(x / H.nave)
+          : 13 + 5 * glassArch((ax - 27) / 9);
+      },
+      hole = (p, u, v) =>
+        L3.some(
+          ([x, v0, vs, hw]) => Math.abs(p[0] - x) < hw && v > v0 && v < vs + 2.4 * glassArch((p[0] - x) / hw),
+        ) ||
+        (Math.abs(p[0]) < 3 && v < 6 + 3 * glassArch(p[0] / 3)) ||
+        (Math.abs(Math.abs(p[0]) - 27) < 1.7 &&
+          v > 6 &&
+          v < 13.6 + 2.4 * glassArch((Math.abs(p[0]) - 27) / 1.7));
+    wall([B.x1, 0, z], n, 0, B.x1 - B.x0, deepY, hb.crown + 1, hole, top);
+    for (let [x, v0, vs, hw] of L3) {
+      frame([-x, 0, z], n, 0, hw, v0, vs, 2.4, 0.45, 0.14, 0.6, S.a);
+      win([x, (v0 + vs + 2.4) / 2, z + 0.4], n, hw, (vs + 2.4 - v0) / 2, 1.1 + x * 0.05, 0.9);
+    }
+    frame([0, 0, z], n, 0, 3, -1, 6, 3, 0.8, 0.3, 2, S.a);
+    st.box(0, 3.5, z + 3.5, 6.4, 10, 0.4, ko(S.dark, 0.6));
+    for (let s of [-1, 1]) st.box(s * 3.2, 3.5, z + 1.8, 0.4, 10, 3.6, ko(S.dark, 0.8));
+    st.box(0, 8.6, z + 1.8, 6.4, 0.4, 3.6, ko(S.dark, 0.7));
+    for (let s of [-1, 1]) {
+      frame([-s * 27, 0, z], n, 0, 1.7, 6, 13.6, 2.4, 0.45, 0.14, 0.6, S.a);
+      win([s * 27, 11, z + 0.4], n, 1.7, 5, 1.6 + 0.2 * s, 0.7);
+    }
+  }
+  // the piers: a core with four shafts, a capital at the arcade's springing, and the nave's shaft up to the vault
+  let shaft = new Xn(0.42, 0.46, 1, best ? 10 : 7),
+    shaftT = new Xn(0.32, 0.32, 1, best ? 8 : 6);
+  for (let p of H.piers) {
+    let side = Math.sign(p.x),
+      c = stoneAt(p.x, 5, p.z);
+    st.box(p.x, (deepY + hb.arcade) / 2, p.z, 2.3, hb.arcade - deepY, 2.3, c, 0, 0, 0, "tb");
+    for (let [dx, dz] of [
+      [1.2, 0],
+      [-1.2, 0],
+      [0, 1.2],
+      [0, -1.2],
+    ])
+      st.geo(
+        shaft,
+        co(p.x + dx, (deepY + hb.arcade) / 2, p.z + dz, 0, 0, 0, [1, hb.arcade - deepY, 1]),
+        (x, y, z) => stoneAt(x, y, z),
+      );
+    st.box(p.x, hb.arcade - 0.35, p.z, 3.4, 0.7, 3.4, S.rib);
+    st.box(p.x, hb.arcade - 0.85, p.z, 2.9, 0.4, 2.9, S.a);
+    st.box(p.x, 0.45, p.z, 3.1, 0.5, 3.1, S.wet);
+    // the vaulting shaft on the nave's face, from the arcade's capital to the vault's springing
+    st.geo(
+      shaftT,
+      co(p.x - side * 1.35, (hb.arcade + hb.vault) / 2, p.z, 0, 0, 0, [1, hb.vault - hb.arcade, 1]),
+      c,
+    );
+    st.box(p.x - side * 1.35, hb.vault - 0.25, p.z, 1.1, 0.5, 1.1, S.rib);
+  }
+  // the vaults: the nave's (spring 36, crown 46), the aisles' (13 to 18), the Undercroft's (4.4 to 8.5), each a
+  // groined vault over every bay with its ribs: across at each pier, on the diagonals and along the crown
+  let vault = (x0, x1, z0, z1, half, spring, crown, nx, nz, ribW) => {
+    let nb = Math.round((z1 - z0) / (half * 2));
+    for (let k = 0; k < nb; k++) {
+      let zc = z0 + half * (2 * k + 1),
+        y = (x, z) => glassVaultY(x, z, x0, x1, zc, half, spring, crown),
+        Pt = (i, j) => {
+          let x = x0 + ((x1 - x0) * i) / nx,
+            z = zc - half + (2 * half * j) / nz;
+          return [x, y(x, z), z];
+        };
+      for (let i = 0; i < nx; i++)
+        for (let j = 0; j < nz; j++) {
+          let a = Pt(i, j),
+            b = Pt(i + 1, j),
+            c = Pt(i + 1, j + 1),
+            d = Pt(i, j + 1),
+            col = ko(S.vault, 0.82 + 0.18 * Gs(a[0] * 0.4, a[1] * 0.2, a[2] * 0.4));
+          st.quad(a, b, c, d, col);
+        }
+      if (!ribW) continue;
+      let seg = best ? 14 : 8,
+        rib = (f) => {
+          for (let i = 0; i < seg; i++) {
+            let p0 = f(i / seg),
+              p1 = f((i + 1) / seg),
+              dx = p1[0] - p0[0],
+              dy = p1[1] - p0[1],
+              dz = p1[2] - p0[2],
+              len = Math.hypot(dx, dy, dz);
+            st.box(
+              (p0[0] + p1[0]) / 2,
+              (p0[1] + p1[1]) / 2 - ribW * 0.4,
+              (p0[2] + p1[2]) / 2,
+              ribW,
+              ribW * 0.8,
+              len + 0.05,
+              S.rib,
+              Math.atan2(-dy, Math.hypot(dx, dz)),
+              Math.atan2(dx, dz),
+              0,
+              "",
+            );
+          }
+        };
+      let xm = (x0 + x1) / 2,
+        ax = (x1 - x0) / 2;
+      rib((t) => {
+        let x = x0 + (x1 - x0) * t;
+        return [x, y(x, zc - half + 0.01), zc - half];
+      });
+      for (let sg of [-1, 1])
+        rib((t) => {
+          let x = x0 + (x1 - x0) * t,
+            z = zc + sg * half * ((x - xm) / ax);
+          return [x, y(x, z), z];
+        });
+      st.box(xm, crown - ribW * 0.6, zc, ribW * 1.6, ribW * 1.2, ribW * 1.6, S.gold);
+      k === nb - 1 &&
+        rib((t) => {
+          let x = x0 + (x1 - x0) * t;
+          return [x, y(x, zc + half - 0.01), zc + half];
+        });
+    }
+  };
+  let vq = best ? 1 : low ? 0.4 : 0.66;
+  vault(
+    -H.nave,
+    H.nave,
+    B.z0,
+    B.z1,
+    H.bay / 2,
+    hb.vault,
+    hb.crown,
+    Math.round(36 * vq),
+    Math.round(16 * vq),
+    0.6,
+  );
+  for (let s of [-1, 1])
+    vault(
+      s > 0 ? H.nave : B.x0,
+      s > 0 ? B.x1 : -H.nave,
+      B.z0,
+      B.z1,
+      H.bay / 2,
+      13,
+      hb.aisle,
+      Math.round(18 * vq),
+      Math.round(12 * vq),
+      low ? 0 : 0.4,
+    );
+  // the Undercroft: its walls, its six squat columns and its low vault; an iron sconce with a candle on each of its two
+  // middle columns, lit at dusk and after dark (it is best at night)
+  let uLamps = [];
+  {
+    let u = H.undercroft,
+      ucol = (x, y, z) => ko(stoneAt(x, y, z), 0.8);
+    wall(
+      [u.x0, 0, u.z1],
+      [1, 0, 0],
+      0,
+      u.z1 - u.z0,
+      deepY,
+      u.top + 0.5,
+      (p, uu, v) =>
+        p[2] > archZ.z0 && p[2] < archZ.z1 && v < 4.5 + 3 * glassArch((p[2] - (archZ.z0 + archZ.z1) / 2) / 4),
+    );
+    wall([u.x1, 0, u.z0], [-1, 0, 0], 0, u.z1 - u.z0, deepY, u.top + 0.5);
+    wall([u.x0, 0, u.z0], [0, 0, 1], 0, u.x1 - u.x0, deepY, u.top + 0.5);
+    wall([u.x1, 0, u.z1], [0, 0, -1], 0, u.x1 - u.x0, deepY, u.top + 0.5);
+    for (let [x, z, f] of [
+      [46, 30, -1],
+      [56, 30, 1],
+    ]) {
+      let lx = x + f * 1.12;
+      mt.box(x + f * 0.98, 3.05, z, 0.3, 0.08, 0.08, X(0x2a2620));
+      mt.box(lx, 3.1, z, 0.2, 0.05, 0.2, X(0x2a2620));
+      wx.geo(new Xn(0.06, 0.07, 0.36, 6), co(lx, 3.31, z), X(0xeee2c8));
+      uLamps.push({
+        x: lx,
+        y: 3.6,
+        z,
+        k: 0,
+        halo: halos ? halos.add(lx, 3.58, z, [0, 0, 0], 1.1, rnd() * 9) : -1,
+      });
+    }
+    for (let c of u.cols) {
+      st.geo(
+        new Xn(c.r, c.r * 1.1, 1, best ? 12 : 8),
+        co(c.x, (deepY + 4.2) / 2, c.z, 0, 0, 0, [1, 4.2 - deepY, 1]),
+        ucol,
+      );
+      st.box(c.x, 4.25, c.z, c.r * 2.8, 0.5, c.r * 2.8, S.rib);
+    }
+    let xs = [u.x0, 46, 56, u.x1],
+      zs = [u.z0, 20, 30, 40, u.z1];
+    for (let i = 0; i < 3; i++)
+      for (let j = 0; j < 4; j++) {
+        let z0 = zs[j],
+          z1 = zs[j + 1];
+        vault(
+          xs[i],
+          xs[i + 1],
+          z0,
+          z1,
+          (z1 - z0) / 2,
+          4.4,
+          u.top,
+          Math.round(10 * vq) + 2,
+          Math.round(8 * vq) + 2,
+          low ? 0 : 0.3,
+        );
+      }
+  }
+  // the floor under the water (medium and best: on low the water draws its own picture of the floor), flagstones,
+  // with the Deep Stair's well falling into the dark
+  if (!low) {
+    let c = best ? 1.2 : 2,
+      inWater = (x, z) =>
+        (x > B.x0 && x < B.x1 && z > B.z0 && z < B.z1) ||
+        (x >= B.x1 && x <= H.undercroft.x0 && z > archZ.z0 && z < archZ.z1) ||
+        (x > H.undercroft.x0 && x < H.undercroft.x1 && z > H.undercroft.z0 && z < H.undercroft.z1),
+      s = H.stair;
+    for (let x = B.x0; x < H.undercroft.x1; x += c)
+      for (let z = B.z0; z < B.z1; z += c) {
+        let xm = x + c / 2,
+          zm = z + c / 2;
+        if (!inWater(xm, zm) || Math.hypot(xm - s.x, zm - s.z) < s.r + 0.2) continue;
+        let p = (px, pz) => [px, floorY(px, pz), pz],
+          tile = (Math.floor(xm / c) + Math.floor(zm / c)) & 1,
+          col = ko(tile ? S.floor : S.floor2, 0.85 + 0.25 * Gs(xm * 0.7, 0, zm * 0.7));
+        st.quad(p(x, z + c), p(x + c, z + c), p(x + c, z), p(x, z), col);
+      }
+    // the stairwell: its wall going down, and the broken stair turning down it
+    let seg = best ? 28 : 18;
+    for (let i = 0; i < seg; i++) {
+      let a0 = (i / seg) * Math.PI * 2,
+        a1 = ((i + 1) / seg) * Math.PI * 2,
+        y0 = floorY(s.x + Math.cos(a0) * (s.r + 0.3), s.z + Math.sin(a0) * (s.r + 0.3)),
+        P = (a, y) => [s.x + Math.cos(a) * s.r, y, s.z + Math.sin(a) * s.r];
+      st.quad(P(a0, -34), P(a1, -34), P(a1, y0), P(a0, y0), ko(S.dark, 0.8));
+    }
+    for (let i = 0; i < (best ? 26 : 14); i++) {
+      let a = i * 0.42,
+        y = -9 - i * 0.62;
+      if (rnd() < 0.18) continue;
+      st.box(
+        s.x + Math.cos(a) * (s.r - 1.1),
+        y,
+        s.z + Math.sin(a) * (s.r - 1.1),
+        2.2,
+        0.35,
+        1.0,
+        ko(S.b, 0.7),
+        0,
+        -a,
+        rnd() * 0.15,
+      );
+    }
+  }
+  // ---- the bookcases -------------------------------------------------------------------------------------------------
+  // Each from its foot: frame, shelves, books (3D near the water on best and medium, the spines' picture elsewhere),
+  // glass doors (some open), its ladder; leaning cases tilt about their length. Below the water they run down
+  // toward the floor (on low just under the surface).
+  let book3D = best ? [-1.4, 3.4] : low ? null : [0.1, 2.3],
+    doorBox = [],
+    caseOf = (c, M, sunk = !1) => {
+      let w = c.w,
+        dd = c.d,
+        h = c.h,
+        two = c.kind === "island" || c.kind === "stack",
+        yB = sunk ? -h * 0 : low ? -0.7 : Math.max(floorY(c.x, c.z), best ? -6.5 : -3.2),
+        y0 = sunk ? 0 : yB;
+      if (sunk) yB = 0;
+      wd.push(M), bk.push(M), sp.push(M), gl.push(M);
+      let wc = vary(c.kind === "broken" ? WD.lite : WD.a, 0.1),
+        n = Math.max(1, Math.round(w / 2.3)),
+        sw = (w - 0.16) / n,
+        shH = c.kind === "wall" && h < 6 ? 0.46 : 0.52,
+        faces = two ? [1, -1] : [1],
+        inner = two ? 0 : -dd / 2 + 0.06;
+      wd.box(0, (h + yB) / 2, inner, w - 0.1, h - yB, 0.06, ko(wc, 0.62), 0, 0, 0, "tb");
+      for (let s of [-1, 1]) wd.box(s * (w / 2 - 0.08), (h + yB) / 2, 0, 0.16, h - yB, dd + 0.06, wc);
+      wd.box(0, h + 0.16, 0, w + 0.32, 0.32, dd + 0.32, wc);
+      wd.box(0, h + 0.38, 0, w + 0.46, 0.12, dd + 0.46, ko(wc, 1.1));
+      for (let i = 1; i < n; i++)
+        wd.box(-w / 2 + 0.08 + sw * i, (h + yB) / 2, 0, 0.08, h - yB, dd, wc, 0, 0, 0, "tb");
+      // shelves and what is on them
+      let rows = Math.floor((h - 0.4 - y0) / shH),
+        yr0 = h - 0.32 - rows * shH;
+      for (let r = 0; r < rows; r++) {
+        let y = yr0 + r * shH;
+        wd.box(0, y, 0, w - 0.16, 0.05, dd - 0.04, ko(wc, 0.92), 0, 0, 0, "b");
+        let lost = c.kind === "broken" ? 0.45 : sunk ? 0.3 : 0.04;
+        for (let f of faces)
+          for (let i = 0; i < n; i++) {
+            let x0 = -w / 2 + 0.1 + sw * i,
+              x1 = x0 + sw - 0.1,
+              zf = f * (dd / 2 - 0.06);
+            if (rnd() < lost) continue;
+            if (book3D && y > book3D[0] && y < book3D[1] && !sunk) {
+              let x = x0;
+              while (x < x1 - 0.05) {
+                let bw = 0.05 + rnd() * 0.08,
+                  bh = shH * (0.55 + rnd() * 0.33),
+                  bd = Math.min(dd / (two ? 2 : 1) - 0.12, 0.24 + rnd() * 0.08);
+                if (rnd() < 0.06) {
+                  x += 0.12 + rnd() * 0.25;
+                  continue;
+                }
+                if (x + bw > x1) break;
+                let lean = rnd() < 0.06 ? (rnd() - 0.5) * 0.5 : 0;
+                bk.box(
+                  x + bw / 2,
+                  y + 0.025 + bh / 2,
+                  zf - f * (bd / 2 + 0.02),
+                  bw,
+                  bh,
+                  bd,
+                  bookC(),
+                  0,
+                  0,
+                  lean,
+                  f > 0 ? "kb" : "fb",
+                );
+                x += bw + (lean ? 0.05 : 0.004);
+              }
+            } else {
+              let v = ((rnd() * 8) | 0) / 8,
+                u = rnd(),
+                du = (x1 - x0) / 10.24,
+                y1 = y + shH - 0.04,
+                zs = zf - f * 0.14,
+                tint = vary([1, 1, 1], 0.2);
+              f > 0
+                ? sp.quad([x0, y + 0.03, zs], [x1, y + 0.03, zs], [x1, y1, zs], [x0, y1, zs], tint, [
+                    [u, v],
+                    [u + du, v],
+                    [u + du, v + 0.125],
+                    [u, v + 0.125],
+                  ])
+                : sp.quad([x1, y + 0.03, zs], [x0, y + 0.03, zs], [x0, y1, zs], [x1, y1, zs], tint, [
+                    [u, v],
+                    [u + du, v],
+                    [u + du, v + 0.125],
+                    [u, v + 0.125],
+                  ]);
+            }
+          }
+      }
+      // glass doors: tiers of about 3.2 m, one door to a section; on a broken case most are gone
+      if (!sunk) {
+        let tiers = Math.max(1, Math.round((h - Math.max(y0, -0.6) - 0.4) / 3.2)),
+          tH = (h - 0.3 - Math.max(y0, -0.6)) / tiers,
+          dy0 = Math.max(y0, -0.6);
+        for (let f of faces)
+          for (let i = 0; i < n; i++)
+            for (let t = 0; t < tiers; t++) {
+              if (c.kind === "broken" && rnd() < 0.6) continue;
+              let x0 = -w / 2 + 0.08 + sw * i,
+                ya = dy0 + t * tH + 0.04,
+                yb = ya + tH - 0.08,
+                zf = f * (dd / 2 + 0.03),
+                open = c.open && (i + t) % 3 === (c.x > 0 ? 1 : 0),
+                hinge = x0,
+                swing = open ? -f * (1.55 + rnd() * 0.35) : 0;
+              gl.push(co(hinge, 0, zf, 0, swing, 0));
+              wd.push(co(hinge, 0, zf, 0, swing, 0));
+              // the door's frame (not on low) and its pane
+              if (!low) {
+                wd.box(0.03, (ya + yb) / 2, 0, 0.06, yb - ya, 0.05, wc);
+                wd.box(sw - 0.03, (ya + yb) / 2, 0, 0.06, yb - ya, 0.05, wc);
+                wd.box(sw / 2, ya + 0.03, 0, sw, 0.06, 0.05, wc);
+                wd.box(sw / 2, yb - 0.03, 0, sw, 0.06, 0.05, wc);
+                tH > 2.5 && wd.box(sw / 2, (ya + yb) / 2, 0, sw, 0.04, 0.04, wc);
+              }
+              f > 0
+                ? gl.quad(
+                    [0.05, ya, 0],
+                    [sw - 0.05, ya, 0],
+                    [sw - 0.05, yb, 0],
+                    [0.05, yb, 0],
+                    [1, 1, 1],
+                    [
+                      [0, 0],
+                      [1, 0],
+                      [1, 1],
+                      [0, 1],
+                    ],
+                  )
+                : gl.quad(
+                    [sw - 0.05, ya, 0],
+                    [0.05, ya, 0],
+                    [0.05, yb, 0],
+                    [sw - 0.05, yb, 0],
+                    [1, 1, 1],
+                    [
+                      [0, 0],
+                      [1, 0],
+                      [1, 1],
+                      [0, 1],
+                    ],
+                  );
+              gl.pop(), wd.pop();
+              doorBox.push(c);
+            }
+      }
+      // a ladder leaning on it
+      if (c.ladder && !sunk) {
+        let f = c.ladder,
+          top = h * (0.72 + rnd() * 0.12),
+          foot = f * (dd / 2 + Math.min(2.6, top * 0.17)),
+          xL = (rnd() - 0.5) * w * 0.5,
+          len = Math.hypot(top + 0.4, foot - f * (dd / 2 + 0.1)),
+          tilt = Math.atan2(foot - f * (dd / 2 + 0.1), top + 0.4);
+        wd.push(co(xL, -0.4, foot, -tilt, 0, 0));
+        for (let s of [-0.32, 0.32]) wd.box(s, len / 2, 0, 0.12, len, 0.09, WD.rung);
+        for (let y = 0.35; y < len - 0.2; y += 0.36)
+          wd.box(0, y, 0, 0.64, 0.07, 0.07, WD.rung, 0, 0, 0, "lr");
+        wd.pop();
+      }
+      wd.pop(), bk.pop(), sp.pop(), gl.pop();
+      // for the see-through cut: points along its length
+      if (!sunk)
+        for (let s = -w / 2; s <= w / 2 + 0.01; s += 1.5) {
+          let p = new He(s, 0, 0).applyMatrix4(M);
+          cuts.push({ x: p.x, z: p.z, r: 0.8 });
+        }
+    };
+  for (let c of H.cases) caseOf(c, co(c.x, 0, c.z, 0, c.yaw, 0).multiply(co(0, 0, 0, c.lean, 0, 0)));
+  // ---- the ruins under the water (medium and best) and the books afloat and in heaps ---------------------------------
+  if (!low) {
+    // fallen columns on the floor, some in two pieces
+    for (let [x, z, a, len, br] of [
+      [-5.5, -22, 0.5, 8, 0],
+      [7, 6.5, -0.9, 6.5, 1],
+      [-9.5, 33, 1.25, 7.5, 0],
+      [26, -45, 0.2, 6, 1],
+      [-27, -55, 1.4, 7, 0],
+      [5.5, -55, 2.2, 5.5, 0],
+      [27, 44, 0.8, 6.5, 1],
+      [50, 22, 0.3, 4.5, 0],
+    ]) {
+      let y = floorY(x, z) + 0.85,
+        pieces = br ? 2 : 1;
+      for (let k = 0; k < pieces; k++) {
+        let off = (k - (pieces - 1) / 2) * (len / pieces + 0.5),
+          px = x + Math.sin(a) * off,
+          pz = z + Math.cos(a) * off;
+        st.geo(
+          new Xn(0.85, 0.85, len / pieces - 0.2, best ? 12 : 8),
+          co(px, y, pz, Math.PI / 2, a, k * 0.2),
+          (xx, yy, zz) => ko(stoneAt(xx, yy, zz), 0.9),
+        );
+      }
+    }
+    // sunken bookcases, toppled on the floor or standing under the water, their glass gone
+    for (let [x, z, yaw, w, h, tilt] of [
+      [-3.5, -52, 0.3, 6, 5, 1.45],
+      [4.5, -24, -0.4, 5, 5, 1.2],
+      [-22, 44, 1.2, 6, 5, 1.5],
+      [8, 31, 0.6, 5, 4.5, 1.35],
+      [-6, 4, 1.4, 5.5, 4, 0],
+      [52, 37, 0.1, 5, 4, 1.4],
+      [30, 18, 1.0, 5, 4.5, 1.3],
+    ]) {
+      let y = floorY(x, z);
+      caseOf(
+        { x, z, w, d: 1.2, h, yaw, lean: 0, kind: "stack", open: 0, ladder: 0 },
+        co(x, tilt ? y + 0.6 : y, z, 0, yaw, 0).multiply(co(0, 0, 0, tilt, 0, 0)),
+        !0,
+      );
+    }
+    // books lying on the floor
+    let fb = best ? 320 : 140;
+    for (let i = 0; i < fb; i++) {
+      let x = B.x0 + 2 + rnd() * (B.x1 - B.x0 - 4),
+        z = B.z0 + 2 + rnd() * (B.z1 - B.z0 - 4),
+        y = floorY(x, z);
+      if (Math.hypot(x - H.stair.x, z - H.stair.z) < H.stair.r + 0.5) continue;
+      bk.box(
+        x,
+        y + 0.04,
+        z,
+        0.3,
+        0.07,
+        0.22,
+        bookC(),
+        (rnd() - 0.5) * 0.3,
+        rnd() * 6.3,
+        (rnd() - 0.5) * 0.3,
+        "b",
+      );
+    }
+  }
+  // the Reading Room's heaps of fallen books and broken shelves in its shallows (a few heaps break the water) and
+  // piles of books standing out of the water by the nave's cases
+  {
+    let r = H.reading,
+      heaps = low ? 8 : best ? 22 : 14;
+    for (let i = 0; i < heaps; i++) {
+      let x = r.x0 + 2 + rnd() * (r.x1 - r.x0 - 4),
+        z = r.z0 + 2 + rnd() * (r.z1 - r.z0 - 4),
+        y0 = floorY(x, z),
+        top = -0.35 + rnd() * (i % 4 === 0 ? 0.75 : 0.25),
+        n = low ? 10 : best ? 46 : 26;
+      if (H.cases.some((c) => c.kind === "broken" && Math.hypot(c.x - x, c.z - z) < 3.4)) continue;
+      for (let k = 0; k < n; k++) {
+        let t = k / n,
+          rad = 1.6 * (1 - t) + 0.2,
+          a = rnd() * 6.3,
+          y = y0 + (top - y0) * Math.sqrt(t);
+        bk.box(
+          x + Math.cos(a) * rad * rnd(),
+          y,
+          z + Math.sin(a) * rad * rnd(),
+          0.32,
+          0.08,
+          0.24,
+          bookC(),
+          (rnd() - 0.5) * 0.8,
+          a,
+          (rnd() - 0.5) * 0.8,
+          "b",
+        );
+      }
+      !low && wd.box(x + 1.2, y0 + 0.4, z - 0.8, 2.6, 0.06, 0.4, WD.b, (rnd() - 0.5) * 0.6, rnd() * 3, 0.5);
+    }
+    for (let c of H.cases) {
+      if (c.kind !== "island" || rnd() < 0.35) continue;
+      let f = rnd() < 0.5 ? 1 : -1,
+        s = (rnd() - 0.5) * c.w * 0.8,
+        x = c.x + s,
+        z = c.z + f * (c.d / 2 + 0.75),
+        n = 4 + ((rnd() * 7) | 0);
+      // on a sunk table under it
+      wd.box(x, -0.55, z, 0.9, 0.9, 0.7, WD.b);
+      for (let k = 0; k < n; k++)
+        bk.box(
+          x + (rnd() - 0.5) * 0.06,
+          -0.06 + k * 0.075,
+          z + (rnd() - 0.5) * 0.06,
+          0.34,
+          0.07,
+          0.25,
+          bookC(),
+          0,
+          rnd() * 0.6 - 0.3,
+          0,
+        );
+    }
+  }
+  // ---- the Scrivener's Desk: the island of fallen stone, the desk, its green lamp, the ledger, the chair, papers and
+  // book piles; a seat kept for him (glassHall.desk.seat) ------------------------------------------------------------
+  let deskInfo = null;
+  {
+    let D = H.desk,
+      top = D.top,
+      o = D.outline,
+      n = o.length,
+      cx = D.x,
+      cz = D.z,
+      hAt = (x, z) => top - 0.12 + 0.14 * Gs(x * 0.9, 1.3, z * 0.9);
+    // its top (a fan with a ring of points) and its sides down under the water
+    for (let i = 0; i < n; i++) {
+      let [ax, az] = o[i],
+        [bx, bz] = o[(i + 1) % n],
+        mid = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t],
+        c0 = [cx, cz],
+        a = [ax, az],
+        b = [bx, bz],
+        ra = mid(c0, a, 0.6),
+        rb = mid(c0, b, 0.6),
+        P = (p) => [p[0], hAt(p[0], p[1]), p[1]],
+        col = (p) => Jn(stoneAt(p[0], 0.8, p[1]), X(0x5b6a4c), 0.25 * Gs(p[0], 0, p[1]));
+      st.quad(P(c0), P(rb), P(ra), P(c0), col(c0));
+      st.quad(P(ra), P(rb), P(b), P(a), col(a));
+      let out = (p) => [cx + (p[0] - cx) * 1.25, -2.8, cz + (p[1] - cz) * 1.25];
+      st.quad(P(a), P(b), out(b), out(a), ko(stoneAt(ax, 0, az), 0.85));
+    }
+    // fallen blocks round its edge, a column's drum
+    for (let i = 0; i < (low ? 4 : 9); i++) {
+      let [ax, az] = o[(i * 3) % n],
+        s = 0.3 + rnd() * 0.45;
+      st.box(
+        ax + (ax - cx) * 0.06,
+        top - 0.2 + rnd() * 0.3,
+        az + (az - cz) * 0.06,
+        s * 1.6,
+        s,
+        s * 1.1,
+        vary(S.a, 0.15),
+        rnd() * 0.5,
+        rnd() * 3,
+        rnd() * 0.4,
+      );
+    }
+    st.geo(
+      new Xn(0.65, 0.65, 1.1, best ? 12 : 8),
+      co(cx - 3.2, top + 0.35, cz + 1.4, Math.PI / 2, 0.6, 0),
+      (x, y, z) => stoneAt(x, y, z),
+    );
+    // the desk, long along x, its drawers facing north (the hall), at its middle
+    let dx = cx + 0.1,
+      dz = cz + 0.3,
+      dt = top + 0.78,
+      W = WD.a,
+      DS = 1.3,
+      dm = co(dx, top, dz, 0, 0, 0, DS).multiply(co(-dx, -top, -dz)),
+      dtS = top + 0.78 * DS;
+    wd.push(dm), bk.push(dm), mt.push(dm);
+    wd.box(dx, dt, dz, 1.9, 0.07, 0.9, ko(W, 1.15));
+    for (let s of [-1, 1]) {
+      wd.box(dx + s * 0.62, top + 0.38, dz, 0.58, 0.76, 0.84, W);
+      for (let k = 0; k < 3; k++) {
+        wd.box(dx + s * 0.62, top + 0.16 + k * 0.23, dz - 0.43, 0.5, 0.19, 0.04, ko(W, 1.2));
+        mt.box(dx + s * 0.62, top + 0.17 + k * 0.23, dz - 0.46, 0.08, 0.03, 0.03, S.gold);
+      }
+    }
+    wd.box(dx, top + 0.5, dz + 0.4, 0.66, 0.5, 0.04, ko(W, 0.85));
+    wd.pop(), bk.pop(), mt.pop();
+    // the chair, pulled out at the desk's east end, turned toward the hall: the seat kept for him
+    let ch = D.seat;
+    wd.push(co(ch.x, top, ch.z, 0, ch.yaw, 0, 1.15));
+    wd.box(0, 0.46, 0, 0.48, 0.05, 0.46, ko(W, 1.1));
+    for (let [sx, sz] of [
+      [-0.2, -0.2],
+      [0.2, -0.2],
+      [-0.2, 0.2],
+      [0.2, 0.2],
+    ])
+      wd.box(sx, 0.23, sz, 0.04, 0.46, 0.04, W);
+    for (let sx of [-0.2, 0.2]) wd.box(sx, 0.75, 0.21, 0.045, 0.6, 0.045, W);
+    for (let k = 0; k < 4; k++) wd.box(-0.12 + k * 0.08, 0.74, 0.21, 0.03, 0.5, 0.02, ko(W, 1.1));
+    wd.box(0, 1.04, 0.21, 0.48, 0.07, 0.05, ko(W, 1.15));
+    wd.pop();
+    // the open ledger, an inkpot and a quill; papers on the desk and the stones; book piles
+    let page = X(0xe9dfc4);
+    wd.push(dm), bk.push(dm), mt.push(dm);
+    bk.box(dx - 0.18, dt + 0.05, dz - 0.05, 0.36, 0.025, 0.46, page, 0, 0.05, 0.06);
+    bk.box(dx + 0.18, dt + 0.05, dz - 0.05, 0.36, 0.025, 0.46, ko(page, 0.95), 0, 0.05, -0.06);
+    bk.box(dx, dt + 0.03, dz - 0.05, 0.76, 0.03, 0.5, X(0x5a2a20));
+    mt.box(dx + 0.55, dt + 0.07, dz + 0.15, 0.08, 0.1, 0.08, X(0x1a1c22));
+    bk.box(dx + 0.56, dt + 0.18, dz + 0.12, 0.012, 0.3, 0.012, X(0xe8e4d8), 0.35, 0, 0.2);
+    // the green lamp's brass foot and stem, at the desk's east end
+    let Lx = dx + 0.6,
+      Lz = dz - 0.2;
+    mt.geo(new Xn(0.09, 0.11, 0.04, 10), co(Lx, dt + 0.06, Lz), S.gold);
+    mt.box(Lx, dt + 0.2, Lz, 0.025, 0.28, 0.025, S.gold);
+    wd.pop(), bk.pop(), mt.pop();
+    for (let i = 0; i < (low ? 4 : 11); i++) {
+      let px = cx + (rnd() - 0.5) * 6,
+        pz = cz + (rnd() - 0.5) * 5;
+      if (Math.hypot((px - cx) / 4.3, (pz - cz) / 3.6) > 0.95) continue;
+      bk.box(
+        px,
+        hAt(px, pz) + 0.1,
+        pz,
+        0.3,
+        0.008,
+        0.21,
+        vary(page, 0.08),
+        (rnd() - 0.5) * 0.15,
+        rnd() * 6.3,
+        (rnd() - 0.5) * 0.1,
+        "b",
+      );
+    }
+    for (let [px, pz, nn] of [
+      [dx - 1.6, dz - 0.3, 7],
+      [dx - 0.95, dz + 0.1, 3],
+      [cx - 2.6, cz - 1.6, 8],
+      [cx + 2.8, cz + 1.4, 5],
+      [cx - 1.6, cz + 2.4, 4],
+    ]) {
+      let base = Math.abs(px - dx) < 1.2 && Math.abs(pz - dz) < 0.6 ? dtS + 0.05 : hAt(px, pz) + 0.05;
+      for (let k = 0; k < nn; k++)
+        bk.box(
+          px + (rnd() - 0.5) * 0.05,
+          base + k * 0.08,
+          pz + (rnd() - 0.5) * 0.05,
+          0.32,
+          0.075,
+          0.24,
+          bookC(),
+          0,
+          (rnd() - 0.5) * 0.7,
+          0,
+        );
+    }
+    // the green lamp's green glass shade (lit or dark), its glow and its light (D.lamp: where the desk puts it)
+    let L = D.lamp;
+    let shadeMat = keep.mat(new ua({ color: 0x1c3a24, fog: !0, toneMapped: !1, side: ca })),
+      shade = new An(keepGeo(new Xn(0.12 * DS, 0.12 * DS, 0.42 * DS, 12, 1, !0, 0, Math.PI)), shadeMat);
+    shade.position.set(L.x, L.y, L.z), (shade.rotation.z = Math.PI / 2), (shade.rotation.x = Math.PI / 2);
+    shade.name = "deskLampShade";
+    lib.add(shade);
+    deskInfo = {
+      mat: shadeMat,
+      lit: new Vt(0x5cff8c).multiplyScalar(1.6),
+      dark: new Vt(0x1c3a24),
+      halo: halos ? halos.add(L.x, L.y - 0.04, L.z, [0, 0, 0], 3.2, 2.6) : -1,
+      light: anchor(L.x, L.y - 0.15, L.z, 0x6cff9a, 0, 6),
+      at: new He(L.x, L.y - 0.08, L.z),
+      k: 0,
+    };
+  }
+  // ---- the six chandeliers: an iron and brass frame on a chain from the vault, candles on its ring (their flames are
+  // glows), strings of crystal hanging from it; lit at dusk and after dark while glassChandelier says so ----------------
+  let crystalGeo = keepGeo(
+      Ar(
+        [
+          [1e-4, -0.13],
+          [0.055, 0],
+          [1e-4, 0.085],
+        ],
+        5,
+      ),
+    ),
+    chs = [],
+    crystals = [],
+    warm = new Vt(1, 0.62, 0.3);
+  for (let c of H.chandeliers) {
+    let { x, z, y: yb } = c,
+      vy = glassVaultY(
+        x,
+        z,
+        -H.nave,
+        H.nave,
+        Math.round((z - B.z0 - H.bay / 2) / H.bay) * H.bay + B.z0 + H.bay / 2,
+        H.bay / 2,
+        hb.vault,
+        hb.crown,
+      ),
+      ring = (r, y, seg, th = 0.08) => {
+        for (let i = 0; i < seg; i++) {
+          let a = ((i + 0.5) / seg) * Math.PI * 2;
+          mt.box(
+            x + Math.cos(a) * r,
+            y,
+            z + Math.sin(a) * r,
+            th,
+            th,
+            ((Math.PI * 2 * r) / seg) * 1.08,
+            S.gold,
+            0,
+            -a,
+            0,
+          );
+        }
+      },
+      ch = { c, k: 0, shown: -1, from: crystals.length, n: 0, halo: -1, flames: [], light: null };
+    mt.box(x, yb + 2.4, z, 0.13, 4.6, 0.13, X(0x2a2620));
+    mt.box(x, (yb + 4.7 + vy) / 2, z, 0.05, vy - yb - 4.7, 0.05, X(0x1e1c1a));
+    ring(1.9, yb + 1.6, best ? 24 : 14, 0.1);
+    ring(0.75, yb + 4.1, best ? 12 : 8);
+    ring(1.05, yb + 0.55, best ? 14 : 9, 0.06);
+    let nc = best ? 12 : low ? 8 : 10;
+    for (let i = 0; i < nc; i++) {
+      let a = (i / nc) * Math.PI * 2,
+        cx = x + Math.cos(a) * 1.9,
+        cz = z + Math.sin(a) * 1.9;
+      mt.box(
+        x + Math.cos(a) * 0.95,
+        yb + 1.85,
+        z + Math.sin(a) * 0.95,
+        0.05,
+        0.05,
+        1.9,
+        X(0x2a2620),
+        0.15,
+        -a + Math.PI / 2,
+        0,
+      );
+      mt.box(cx, yb + 1.66, cz, 0.16, 0.05, 0.16, S.gold);
+      wx.geo(new Xn(0.045, 0.05, 0.34, 6), co(cx, yb + 1.85, cz), X(0xeee2c8));
+      ch.flames.push([cx, yb + 2.08, cz]);
+    }
+    if (best)
+      for (let i = 0; i < 6; i++) {
+        let a = ((i + 0.5) / 6) * Math.PI * 2,
+          cx = x + Math.cos(a) * 0.75,
+          cz = z + Math.sin(a) * 0.75;
+        wx.geo(new Xn(0.04, 0.045, 0.28, 6), co(cx, yb + 4.27, cz), X(0xeee2c8));
+        ch.flames.push([cx, yb + 4.47, cz]);
+      }
+    // the crystal: strings from the ring down to the drop below, and (best) a basket of strings above the ring
+    let strings = best ? 22 : low ? 8 : 12,
+      per = best ? 9 : low ? 4 : 6;
+    for (let j = 0; j < strings; j++) {
+      let a = (j / strings) * Math.PI * 2;
+      for (let k = 0; k < per; k++) {
+        let t = (k + 0.5) / per,
+          r = 1.85 * Math.pow(1 - t, 1.15) + 0.16 + 0.42 * Math.sin(Math.PI * t) * (1 - t),
+          y = yb + 1.48 - 2.1 * t;
+        crystals.push([x + Math.cos(a) * r, y, z + Math.sin(a) * r, 0.9 + 0.35 * (1 - t)]);
+      }
+    }
+    if (best)
+      for (let j = 0; j < 16; j++) {
+        let a = ((j + 0.5) / 16) * Math.PI * 2;
+        for (let k = 0; k < 6; k++) {
+          let t = (k + 0.5) / 6,
+            r = 0.75 + (1.85 - 0.75) * t + 0.22 * Math.sin(Math.PI * t),
+            y = yb + 4.0 - (4.0 - 1.75) * t - 0.25 * Math.sin(Math.PI * t);
+          crystals.push([x + Math.cos(a) * r, y, z + Math.sin(a) * r, 0.75]);
+        }
+      }
+    crystals.push([x, yb - 0.75, z, 2.4]);
+    ch.n = crystals.length - ch.from;
+    ch.halo = halos ? halos.add(x, yb + 1.1, z, [0, 0, 0], 5, 1.3) : -1;
+    ch.flameHalos = halos
+      ? ch.flames.map(([fx, fy, fz]) => halos.add(fx, fy, fz, [0, 0, 0], 0.55, rnd() * 9))
+      : [];
+    ch.light = anchor(x, yb + 1.0, z, 0xffb060, 0, 9);
+    chs.push(ch);
+  }
+  let crystalMat = keep.mat(new ua({ color: 0xffffff, fog: !0, toneMapped: !1 })),
+    crystalMesh = new Xi(crystalGeo, crystalMat, crystals.length),
+    cm4 = new Lo(),
+    cq = new ea(),
+    ce = new Ai(),
+    cSc = new He(),
+    cp = new He(),
+    cDark = new Vt(0.05, 0.06, 0.08),
+    cLit = new Vt(1.3, 0.92, 0.55),
+    cTmp = new Vt();
+  crystals.forEach(([x, y, z, s], i) => {
+    ce.set(0, rnd() * 6.3, 0), cq.setFromEuler(ce), cSc.setScalar(s);
+    crystalMesh.setMatrixAt(i, cm4.compose(cp.set(x, y, z), cq, cSc));
+    crystalMesh.setColorAt(i, cDark);
+  });
+  (crystalMesh.name = "chandelierCrystals"),
+    (crystalMesh.frustumCulled = !1),
+    Ws(crystalMesh, { cast: !1 }),
+    lib.add(crystalMesh);
+  // ---- the books afloat: closed and open, in drifts by the cases, in the Reading Room, the Stacks and round the desk;
+  // they bob on the water and part round the raft -----------------------------------------------------------------------
+  let openGeo = (() => {
+      let a = new Eo(0.3, 0.025, 0.42),
+        b = new Eo(0.3, 0.025, 0.42);
+      a.applyMatrix4(co(-0.145, 0.025, 0, 0, 0, -0.22)), b.applyMatrix4(co(0.145, 0.025, 0, 0, 0, 0.22));
+      let g = mo([a, b]);
+      a.dispose(), b.dispose();
+      return keepGeo(g);
+    })(),
+    closedGeo = keepGeo(new Eo(0.46, 0.09, 0.34)),
+    nFloat = best ? 1100 : low ? 180 : 520,
+    floats = [],
+    footD = (c, x, z) => {
+      let ca = Math.cos(c.yaw),
+        sa = Math.sin(c.yaw),
+        dx = x - c.x,
+        dz = z - c.z,
+        u = dx * ca - dz * sa,
+        v = dx * sa + dz * ca;
+      return Math.hypot(Math.max(0, Math.abs(u) - c.w / 2), Math.max(0, Math.abs(v) - c.d / 2));
+    },
+    floatOk = (x, z) =>
+      ((x > B.x0 + 1.2 && x < B.x1 - 1.2 && z > B.z0 + 1.2 && z < B.z1 - 1.2) ||
+        (x > H.undercroft.x0 + 1 &&
+          x < H.undercroft.x1 - 1 &&
+          z > H.undercroft.z0 + 1 &&
+          z < H.undercroft.z1 - 1)) &&
+      !H.cases.some((c) => footD(c, x, z) < 0.7) &&
+      Math.hypot((x - H.desk.x) / 1.1, z - H.desk.z) > 5.2 &&
+      !H.piers.some((p) => Math.hypot(p.x - x, p.z - z) < 2.1) &&
+      !H.undercroft.cols.some((p) => Math.hypot(p.x - x, p.z - z) < 1.4) &&
+      !(x > 24 && x < 36 && z > -66 && z < -45),
+    drift = (cx, cz, r, n) => {
+      for (let i = 0, tries = 0; i < n && tries < n * 12; tries++) {
+        let a = rnd() * 6.3,
+          d = Math.sqrt(rnd()) * r,
+          x = cx + Math.cos(a) * d,
+          z = cz + Math.sin(a) * d;
+        if (!floatOk(x, z)) continue;
+        let pile = rnd() < 0.42 ? 2 + ((rnd() * (best ? 6 : 4)) | 0) : 1,
+          yaw = rnd() * 6.3,
+          ph = rnd() * 6.3,
+          spin = (rnd() - 0.5) * 0.08;
+        for (let k = 0; k < pile; k++)
+          floats.push({
+            hx: x + (rnd() - 0.5) * 0.12 * k,
+            hz: z + (rnd() - 0.5) * 0.12 * k,
+            yaw: yaw + (rnd() - 0.5) * 0.7 * k,
+            open: pile === 1 && rnd() < 0.3,
+            spin,
+            ph,
+            s: 0.85 + rnd() * 0.35,
+            lift: k * 0.085,
+            ox: 0,
+            oz: 0,
+          });
+        i += pile;
+      }
+    };
+  // drifts: in front of both faces of every case in the nave, along both sides of the nave's open water, in the
+  // Reading Room, down the Stacks' aisles, round the desk and under the rose window
+  for (let c of H.cases)
+    if (c.kind === "island")
+      for (let f of [-1, 1]) drift(c.x - Math.sign(c.x) * 2, c.z + f * 2.6, 2.8, Math.round(nFloat * 0.018));
+  for (let z = -62; z <= 54; z += 7)
+    for (let x of [-4.6, 4.6]) drift(x + (rnd() - 0.5) * 2, z, 2.2, Math.round(nFloat * 0.009));
+  drift((H.reading.x0 + H.reading.x1) / 2, (H.reading.z0 + H.reading.z1) / 2, 12, Math.round(nFloat * 0.12));
+  drift(-30.6, -5, 22, Math.round(nFloat * 0.08));
+  drift(-22.5, -5, 20, Math.round(nFloat * 0.04));
+  drift(H.desk.x, H.desk.z - 1, 9, Math.round(nFloat * 0.05));
+  drift(0, -40, 12, Math.round(nFloat * 0.05));
+  drift(51, 30, 9, Math.round(nFloat * 0.03));
+  while (floats.length < nFloat) {
+    let n0 = floats.length;
+    drift(B.x0 + rnd() * (B.x1 - B.x0), B.z0 + rnd() * (B.z1 - B.z0), 4, 3);
+    if (floats.length === n0 && rnd() < 0.02) break;
+  }
+  let floatMat = keep.mat(
+      glassLibLit(
+        el(
+          { color: 0xffffff, rim: 0.2, rimColor: rimC, steps: 3, gloss: 0.08, floor: 0.8 },
+          { fogScale: 0.85 },
+        ),
+        nw,
+        nl,
+        0.3,
+      ),
+    ),
+    fClosed = floats.filter((f) => !f.open),
+    fOpen = floats.filter((f) => f.open),
+    floatMeshes = [
+      [new Xi(closedGeo, floatMat, Math.max(1, fClosed.length)), fClosed],
+      [new Xi(openGeo, floatMat, Math.max(1, fOpen.length)), fOpen],
+    ];
+  for (let [m, list] of floatMeshes) {
+    list.forEach((f, i) =>
+      m.setColorAt(i, cTmp.setRGB(...(f.open ? Jn(bookC(), X(0xe6dcc0), 0.55) : bookC()))),
+    );
+    (m.count = list.length), (m.name = "floatingBooks"), (m.frustumCulled = !1);
+    m.instanceMatrix.setUsage(fa);
+    Ws(m, { cast: !1 }), lib.add(m);
+  }
+  // ---- the windows' glass: the rose and the lancets, each its colours and its leading, glowing with the light
+  // outside (brightest where the light falls on it) --------------------------------------------------------------------
+  let winGeo = (() => {
+    let P = [],
+      UV = [],
+      K = [],
+      F = [],
+      G = [];
+    for (let w of wins) {
+      let U = new He(w.n.z, 0, -w.n.x),
+        pt = (u, v) => [w.c.x + U.x * u * w.hw, w.c.y + v * w.hh, w.c.z + U.z * u * w.hw],
+        edge = [];
+      if (w.kind < 0.5)
+        for (let i = 0; i <= 48; i++) edge.push([Math.cos((i / 48) * 6.2832), Math.sin((i / 48) * 6.2832)]);
+      else {
+        edge.push([-1, -1], [1, -1]);
+        for (let i = 0; i <= 10; i++) {
+          let s = 1 - (2 * i) / 10;
+          edge.push([s, 0.45 + 0.55 * glassArch(s)]);
+        }
+        edge.push([-1, -1]);
+      }
+      let cen = w.kind < 0.5 ? [0, 0] : [0, -0.1];
+      for (let i = 0; i + 1 < edge.length; i++)
+        for (let q of [cen, edge[i], edge[i + 1]]) {
+          P.push(...pt(q[0], q[1])),
+            UV.push(q[0], q[1]),
+            K.push(w.kind),
+            F.push(w.n.x, w.n.y, w.n.z),
+            G.push(w.gain);
+        }
+    }
+    let g = new lo();
+    g.setAttribute("position", new Kn(new Float32Array(P), 3)),
+      g.setAttribute("aUv", new Kn(new Float32Array(UV), 2)),
+      g.setAttribute("aKind", new Kn(new Float32Array(K), 1)),
+      g.setAttribute("aFace", new Kn(new Float32Array(F), 3)),
+      g.setAttribute("aGain", new Kn(new Float32Array(G), 1)),
+      g.computeBoundingSphere();
+    return keepGeo(g);
+  })();
+  let winU = {
+      uLibSun: U.uLibSun,
+      uWinK: { value: new Ko(1, 1, 0, 0) },
+      uWinSun: { value: new Vt(1, 1, 1) },
+      uFogC: { value: new Vt(0, 0, 0) },
+      uFogD: { value: 0 },
+    },
+    winMat = keep.mat(
+      new Wo({
+        uniforms: winU,
+        vertexShader: `attribute vec2 aUv; attribute float aKind; attribute vec3 aFace; attribute float aGain;
+uniform vec3 uLibSun;
+varying vec2 vUv; varying float vKind; varying float vLit; varying float vGain; varying float vD;
+void main() {
+  vUv = aUv; vKind = aKind; vGain = aGain;
+  vLit = smoothstep(0.02, 0.35, -dot(aFace, uLibSun));
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vD = -mv.z;
+  gl_Position = projectionMatrix * mv;
+}`,
+        fragmentShader: `${glassLibGLSL(0, 0)}
+uniform vec4 uWinK; uniform vec3 uWinSun; uniform vec3 uFogC; uniform float uFogD;
+varying vec2 vUv; varying float vKind; varying float vLit; varying float vGain; varying float vD;
+void main() {
+  vec3 hue = gwGlassHue(vUv, vKind);
+  float lead = 0.0;
+  if (vKind < 0.5) {
+    float r = length(vUv), a = atan(vUv.y, vUv.x) / 6.28318 + 0.5;
+    float f = fract(a * 16.0), sp = min(f, 1.0 - f) * 6.28318 * r / 16.0;
+    float rg = abs(fract(r * 3.6 + 0.5) - 0.5) / 3.6;
+    float foil = abs(length(vec2((f - 0.5) * 6.28318 * r / 16.0, fract(r * 3.6) / 3.6 - 0.14)) - 0.1);
+    lead = max(max(1.0 - smoothstep(0.012, 0.022, sp), 1.0 - smoothstep(0.008, 0.016, rg)), (1.0 - smoothstep(0.006, 0.013, foil)) * step(0.25, r));
+    lead = max(lead, smoothstep(0.93, 0.97, r));
+    if (r < 0.2) lead = max(lead, 1.0 - smoothstep(0.006, 0.014, abs(r - 0.12)));
+  } else {
+    vec2 c = vec2(vUv.x * 1.6 + 1.6, vUv.y * 3.2 + 3.2);
+    vec2 fc = fract(c);
+    float d = min(min(fc.x, 1.0 - fc.x) / 1.6, min(fc.y, 1.0 - fc.y) / 3.2);
+    vec2 q = fract(vec2(vUv.x * 3.0 + vUv.y * 2.4, vUv.x * 3.0 - vUv.y * 2.4));
+    float dq = min(min(q.x, 1.0 - q.x), min(q.y, 1.0 - q.y));
+    lead = max(1.0 - smoothstep(0.012, 0.024, d), (1.0 - smoothstep(0.015, 0.03, dq)) * 0.6);
+    lead = max(lead, smoothstep(0.9, 0.98, abs(vUv.x)));
+  }
+  float pane = 0.78 + 0.22 * fract(sin(dot(floor(vUv * 7.0), vec2(41.3, 17.9))) * 9131.7);
+  float k = (uWinK.x + uWinK.y * vLit) * vGain;
+  vec3 col = hue * pane * uWinSun * k;
+  col = mix(col, vec3(0.015, 0.013, 0.02), lead);
+  float fogF = 1.0 - exp(-uFogD * uFogD * vD * vD);
+  col = mix(col, uFogC, fogF * 0.55);
+  gl_FragColor = vec4(col, 1.0);
+}`,
+      }),
+    );
+  winMat.toneMapped = !1;
+  let winMesh = new An(winGeo, winMat);
+  (winMesh.name = "libraryWindows"), Ws(winMesh, { cast: !1 }), lib.add(winMesh);
+  // ---- the light's beams from the windows: cards that turn about the beam's line to face the eye, from each window down
+  // to the water along the light, in the window's colours (by day), amber (at dusk), faint and cold (at night) ----------
+  let beamGeo = (() => {
+    let P = [],
+      A = [],
+      Fc = [],
+      Sz = [],
+      Kd = [],
+      Cr = [],
+      Sb = [],
+      subs = best ? 3 : low ? 1 : 2;
+    for (let w of wins)
+      for (let s = 0; s < subs; s++) {
+        let off = subs === 1 ? 0 : (s / (subs - 1) - 0.5) * 0.5,
+          wf = subs === 1 ? 0.9 : 0.55 + 0.25 * rnd(),
+          seed = rnd() * 10;
+        for (let [cs, ct] of [
+          [-1, 0],
+          [1, 0],
+          [1, 1],
+          [-1, 0],
+          [1, 1],
+          [-1, 1],
+        ]) {
+          P.push(w.c.x, w.c.y, w.c.z),
+            A.push(w.c.x, w.c.y, w.c.z),
+            Fc.push(w.n.x, w.n.y, w.n.z),
+            Sz.push(w.hw, w.hh);
+          Kd.push(w.kind), Cr.push(cs, ct), Sb.push(off, wf, seed);
+        }
+      }
+    let g = new lo();
+    g.setAttribute("position", new Kn(new Float32Array(P), 3)),
+      g.setAttribute("aBase", new Kn(new Float32Array(A), 3)),
+      g.setAttribute("aFace", new Kn(new Float32Array(Fc), 3)),
+      g.setAttribute("aSize", new Kn(new Float32Array(Sz), 2)),
+      g.setAttribute("aKind", new Kn(new Float32Array(Kd), 1)),
+      g.setAttribute("aCorner", new Kn(new Float32Array(Cr), 2)),
+      g.setAttribute("aSub", new Kn(new Float32Array(Sb), 3)),
+      g.computeBoundingSphere();
+    return keepGeo(g);
+  })();
+  let beamU = {
+      uLibSun: U.uLibSun,
+      uBeam: { value: new Ko(0, 0.9, 0, 0) },
+      uBeamCol: { value: new Vt(1, 1, 1) },
+    },
+    beamMat = keep.mat(
+      new Wo({
+        uniforms: beamU,
+        vertexShader: `attribute vec3 aBase; attribute vec3 aFace; attribute vec2 aSize; attribute float aKind; attribute vec2 aCorner; attribute vec3 aSub;
+uniform vec3 uLibSun; uniform vec4 uBeam;
+varying float vS; varying float vT; varying float vK; varying float vKind; varying float vSeed; varying float vLen;
+void main() {
+  vec3 D = -uLibSun;
+  float len = (aBase.y + 0.6) / max(-D.y, 0.18);
+  vec3 mid = aBase + D * len * 0.5;
+  vec3 side = normalize(cross(D, normalize(cameraPosition - mid)) + vec3(1e-5));
+  float w = aSize.x * aSub.y * (1.0 + 0.18 * aCorner.y);
+  vec3 P = aBase + D * (aCorner.y * len) + side * (aCorner.x * w + aSub.x * aSize.x);
+  // into the hall only: the window must face the light
+  float facing = smoothstep(0.06, 0.32, -dot(aFace, uLibSun));
+  float nearEye = smoothstep(4.0, 18.0, distance(cameraPosition, P));
+  vK = facing * nearEye * uBeam.x;
+  vS = aCorner.x; vT = aCorner.y; vKind = aKind + aSub.z * 0.0; vSeed = aSub.z; vLen = len;
+  gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.0);
+}`,
+        fragmentShader: `${glassLibGLSL(0, 0)}
+uniform vec4 uBeam; uniform vec3 uBeamCol;
+varying float vS; varying float vT; varying float vK; varying float vKind; varying float vSeed; varying float vLen;
+void main() {
+  if (vK < 0.002) discard;
+  float edge = 1.0 - smoothstep(0.35, 1.0, abs(vS));
+  float along = pow(1.0 - vT, 0.85) * smoothstep(0.0, 0.05, vT);
+  vec3 hue = gwGlassHue(vec2(vS * 0.85, 0.25 * sin(vSeed * 3.0)), vKind);
+  float t = uBeam.z;
+  float dust = 0.72 + 0.28 * sin(vT * vLen * 0.9 + t * 0.6 + vSeed * 7.0) * sin(vS * 7.0 - t * 0.25 + vSeed);
+  float a = edge * along * vK * dust;
+  gl_FragColor = vec4(uBeamCol * mix(vec3(1.0), hue * 1.2, uBeam.y) * a, 1.0);
+}`,
+        transparent: !0,
+        depthWrite: !1,
+        blending: Qa,
+        side: ca,
+      }),
+    );
+  beamMat.toneMapped = !1;
+  let beamMesh = new An(beamGeo, beamMat);
+  (beamMesh.name = "libraryBeams"),
+    (beamMesh.frustumCulled = !1),
+    (beamMesh.renderOrder = 30),
+    lib.add(beamMesh);
+  // ---- the dust in the light (medium and best): motes all through the hall's air that shine where a beam passes ------
+  let motes = null;
+  if (!low) {
+    let n = best ? 2600 : 900,
+      P = new Float32Array(n * 3),
+      Ph = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      let x = B.x0 + 1 + rnd() * (B.x1 - B.x0 - 2),
+        z = B.z0 + 1 + rnd() * (B.z1 - B.z0 - 2),
+        y = 0.6 + Math.pow(rnd(), 1.4) * (Math.abs(x) < H.nave ? 30 : 13);
+      (P[i * 3] = x), (P[i * 3 + 1] = y), (P[i * 3 + 2] = z), (Ph[i] = rnd() * 100);
+    }
+    let g = new lo();
+    g.setAttribute("position", new Kn(P, 3)), g.setAttribute("aPh", new Kn(Ph, 1)), keepGeo(g);
+    let mU = { ...U, uT: { value: 0 }, uViewH: { value: 720 }, uMoteC: { value: new Vt(1, 1, 1) } },
+      mm = keep.mat(
+        new Wo({
+          uniforms: mU,
+          vertexShader: `attribute float aPh;
+uniform float uT; uniform float uViewH;
+varying vec3 vC;
+${glassLibGLSL(nw, 0)}
+vec3 gwLibBeam(vec3 P) {
+  vec3 acc = vec3(0.0);
+  for (int i = 0; i < GLW_N; i++) {
+    vec4 A = uLibWinA[i], B = uLibWinB[i], C = uLibWinC[i];
+    float lnw = dot(uLibSun, B.xyz);
+    if (lnw > -0.05 || dot(C.rgb, vec3(1.0)) < 1e-4) continue;
+    float t = dot(A.xyz - P, B.xyz) / lnw;
+    if (t <= 0.0) continue;
+    vec3 X = P + uLibSun * t - A.xyz;
+    vec3 U = normalize(vec3(B.z, 0.0, -B.x) + vec3(1e-5));
+    vec2 uv = vec2(dot(X, U) / A.w, X.y / B.w);
+    acc += C.rgb * gwGlassHue(uv, C.w) * gwWinShape(uv, C.w);
+  }
+  return acc;
+}
+void main() {
+  vec3 p = position + vec3(sin(uT * 0.11 + aPh) * 0.9, sin(uT * 0.07 + aPh * 1.7) * 0.6, cos(uT * 0.09 + aPh * 0.7) * 0.9);
+  vC = gwLibBeam(p) * 0.55 * (0.5 + 0.5 * sin(uT * 1.7 + aPh * 3.0));
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * mv;
+  float sz = 0.07 * projectionMatrix[1][1] * uViewH * 0.5 / max(-mv.z, 0.1);
+  gl_PointSize = dot(vC, vec3(1.0)) < 0.004 ? 0.0 : clamp(sz, 1.0, 6.0);
+}`,
+          fragmentShader: `varying vec3 vC;
+void main() {
+  float d = length(gl_PointCoord - 0.5);
+  float a = 1.0 - smoothstep(0.15, 0.5, d);
+  if (a < 0.02) discard;
+  gl_FragColor = vec4(vC * a, 1.0);
+}`,
+          transparent: !0,
+          depthWrite: !1,
+          blending: Qa,
+        }),
+      );
+    mm.toneMapped = !1;
+    motes = new cs(g, mm);
+    (motes.name = "libraryDust"), (motes.frustumCulled = !1), (motes.renderOrder = 31), lib.add(motes);
+    motes.userData.u = mU;
+  }
+  // ---- the materials, the meshes ------------------------------------------------------------------------------------
+  let spineTex = glassSpinesTex(keep),
+    mk = (o, self = 0) =>
+      keep.mat(
+        glassLibLit(
+          el(
+            {
+              color: 0xffffff,
+              vertexColors: !0,
+              rim: 0.14,
+              rimColor: rimC,
+              rimPower: 0.62,
+              steps: 3,
+              gloss: 0.05,
+              shine: 40,
+              floor: 0.8,
+              ...o,
+            },
+            { fogScale: 0.85, fogMax: 0.95 },
+          ),
+          nw,
+          nl,
+          self,
+        ),
+      ),
+    stoneMat = mk({ detail: "stone", detailAmount: 0.45, flatShading: !0 }),
+    woodMat = mk({ detail: "wood", detailAmount: 0.5, grain: [0, 1, 0], gloss: 0.14, shine: 64 }),
+    bookMat = mk({ gloss: 0.08 }, 0.24),
+    spineMat = mk({ map: spineTex, gloss: 0.04 }, 0.32),
+    metalMat = mk({ gloss: 0.6, shine: 90, rim: 0.3 }),
+    waxMat = mk({ gloss: 0.1, rim: 0.3 }),
+    white = keep.tex(new hl(new Uint8Array([255, 255, 255, 255]), 1, 1)),
+    frostU = { uFrost: { value: 0 }, uFrostMap: { value: white } },
+    glassMat = keep.mat(
+      sa({
+        color: 0xc4e4e6,
+        transparent: !0,
+        opacity: low ? 0.08 : 0.1,
+        rim: 0.85,
+        rimColor: rimC,
+        gloss: 0.95,
+        shine: 120,
+        side: ca,
+      }),
+    );
+  white.needsUpdate = !0;
+  glassMat.depthWrite = !1;
+  {
+    // the doors' frost (glassDoorFrost): a whiter, less clear glass where the frost map's red is, by uFrost
+    let prev = glassMat.onBeforeCompile,
+      key = glassMat.customProgramCacheKey?.bind(glassMat);
+    glassMat.onBeforeCompile = (sh, r) => {
+      prev?.call(glassMat, sh, r);
+      Object.assign(sh.uniforms, frostU);
+      sh.vertexShader = sh.vertexShader
+        .replace("#include <common>", "#include <common>\nattribute vec2 aFrostUv; varying vec2 vFrostUv;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFrostUv = aFrostUv;");
+      sh.fragmentShader = sh.fragmentShader
+        .replace(
+          "#include <common>",
+          "#include <common>\nuniform float uFrost; uniform sampler2D uFrostMap; varying vec2 vFrostUv;",
+        )
+        .replace(
+          "#include <map_fragment>",
+          `#include <map_fragment>
+{ float gwFr = uFrost * texture2D(uFrostMap, vFrostUv).r;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.95, 1.0), gwFr);
+  diffuseColor.a = mix(diffuseColor.a, 0.8, gwFr); }`,
+        );
+    };
+    glassMat.customProgramCacheKey = () => `${key ? key() : ""}|gwFrost`;
+  }
+  let meshOf = (batch, mat, name, cutIt = !1) => {
+    let g = batch.build();
+    if (!g) return null;
+    keepGeo(g);
+    let m = new An(g, mat);
+    (m.name = name), Ws(m, { cast: !1, receive: !0 }), lib.add(m);
+    cutIt && meshesCut.push(m);
+    return m;
+  };
+  let meshesCut = [];
+  meshOf(st, stoneMat, "libraryStone");
+  meshOf(wd, woodMat, "libraryWood", !0);
+  meshOf(bk, bookMat, "libraryBooks", !0);
+  meshOf(sp, spineMat, "librarySpines", !0);
+  meshOf(mt, metalMat, "libraryMetal");
+  meshOf(wx, waxMat, "libraryCandles");
+  let glassGeo = gl.build();
+  if (glassGeo) {
+    glassGeo.setAttribute("aFrostUv", glassGeo.getAttribute("uv")),
+      glassGeo.deleteAttribute("uv"),
+      keepGeo(glassGeo);
+    let gm = new An(glassGeo, glassMat);
+    (gm.name = "libraryGlass"), (gm.renderOrder = 2), Ws(gm, { cast: !1 }), lib.add(gm);
+  }
+  group.add(lib);
+  // ---- the hour's light, each frame -----------------------------------------------------------------------------------
+  // `look` by the hour: the windows' glow (all of them, and more where the light falls on them) and its colour, the
+  // beams' strength and how much of the windows' colours they carry, the window light laid on surfaces, the water's
+  // colour seen deep
+  let HOURS = {
+      day: {
+        glow: [0.6, 0.55],
+        tint: [1, 0.96, 0.9],
+        beam: 0.1,
+        hue: 1,
+        lay: 1.25,
+        water: [0.012, 0.13, 0.12],
+        self: 1,
+      },
+      dusk: {
+        glow: [0.3, 0.85],
+        tint: [1, 0.72, 0.46],
+        beam: 0.16,
+        hue: 0.3,
+        lay: 1.3,
+        water: [0.012, 0.07, 0.07],
+        self: 0.85,
+      },
+      night: {
+        glow: [0.035, 0.1],
+        tint: [0.55, 0.66, 1],
+        beam: 0.05,
+        hue: 0.4,
+        lay: 0.7,
+        water: [0.004, 0.045, 0.05],
+        self: 0.3,
+      },
+    },
+    cur = {
+      glow: [1, 1],
+      tint: [1, 1, 1],
+      beam: 0.2,
+      hue: 0.9,
+      lay: 0.6,
+      water: [0.012, 0.13, 0.12],
+      self: 1,
+    },
+    sunDir = U.uLibSun.value.clone(),
+    sunCol = new Vt(1, 0.95, 0.85),
+    sunK = 1,
+    first = !0,
+    pickT = 0,
+    picked = [],
+    tmpC = new Vt(),
+    vb = new Rn(),
+    fm = new Lo(),
+    fq = new ea(),
+    fe = new Ai(),
+    fs = new He(),
+    fp = new He(),
+    hourOf = () => {
+      let run = game?.state?.run,
+        phase = run?.phase || "calm",
+        len = Number(game?.data?.BALANCE?.phases?.[phase]) || 60;
+      return { phase, p: Math.max(0, Math.min(1, (Number(run?.phaseTime) || 0) / len)) };
+    },
+    pickWindows = (rx, rz) => {
+      let cand = [];
+      for (let w of wins) {
+        let f = -w.n.dot(sunDir);
+        if (f < 0.06) continue;
+        let t = w.c.y / Math.max(0.15, sunDir.y),
+          lx = w.c.x - sunDir.x * t,
+          lz = w.c.z - sunDir.z * t,
+          d = Math.max(0, Math.hypot(lx - rx, lz - rz) - Math.max(w.hw, w.hh));
+        cand.push({ w, f, s: (f * w.hw * w.hh * w.gain) / (1 + (d * d) / 500) });
+      }
+      cand.sort((a, b) => b.s - a.s);
+      picked = cand.slice(0, nw);
+    };
+  function update(dt, time, raft, mood) {
+    dt = Math.min(0.1, Math.max(0, Number(dt) || 0));
+    let { phase, p } = hourOf(),
+      sun = glassSunOf(phase, p),
+      night = phase === "gloomtide" || phase === "night",
+      dusk = phase === "dusk",
+      want = night ? HOURS.night : dusk ? HOURS.dusk : HOURS.day,
+      e = first ? 1 : 1 - Math.exp(-dt * 1.1),
+      rx = raft && Number.isFinite(raft.x) ? raft.x : 0,
+      rz = raft && Number.isFinite(raft.z) ? raft.z : -40;
+    first = !1;
+    sunDir.lerp(sun.dir, e).normalize(),
+      sunCol.lerp(tmpC.setRGB(...sun.col), e),
+      (sunK += (sun.k - sunK) * e);
+    for (let k of ["glow", "tint", "water"]) cur[k] = cur[k].map((v, i) => v + (want[k][i] - v) * e);
+    for (let k of ["beam", "hue", "lay", "self"]) cur[k] += (want[k] - cur[k]) * e;
+    U.uLibSun.value.copy(sunDir), keyDir && keyDir.copy(sunDir);
+    // the windows' light on surfaces: the windows facing the light whose light falls nearest the raft
+    if (nw > 0) {
+      ((pickT -= dt) <= 0 || e === 1) && ((pickT = 0.3), pickWindows(rx, rz));
+      for (let i = 0; i < GW_LIB_MAX_W; i++) {
+        let q = picked[i],
+          w = q?.w;
+        if (!w || i >= nw) {
+          U.uLibWinC.value[i].set(0, 0, 0, 1);
+          continue;
+        }
+        let k = sunK * cur.lay * w.gain * Math.min(1, (q.f - 0.06) / 0.25);
+        U.uLibWinA.value[i].set(w.c.x, w.c.y, w.c.z, w.hw);
+        U.uLibWinB.value[i].set(w.n.x, w.n.y, w.n.z, w.hh);
+        U.uLibWinC.value[i].set(sunCol.r * k, sunCol.g * k, sunCol.b * k, w.kind);
+      }
+    }
+    // the chandeliers: each eases to its want (lit at dusk and after dark, while glassChandelier says so); a little
+    // flicker in their candles
+    let hourK = night ? 1 : dusk ? Math.min(1, p / 0.3) : 0,
+      lamps = [];
+    for (let ch of chs) {
+      let want = hourK * (glassChandelierOn[ch.c.i] ? 1 : 0);
+      ch.k += (want - ch.k) * (1 - Math.exp(-dt * (want > ch.k ? 0.9 : 0.55)));
+      ch.k < 1e-3 && (ch.k = 0);
+      let fl = 1 + 0.05 * Math.sin(time * 7.3 + ch.c.i * 1.7) + 0.03 * Math.sin(time * 13.1 + ch.c.i);
+      lamps.push({
+        x: ch.c.x,
+        y: ch.c.y + 1.3,
+        z: ch.c.z,
+        r: 9.5,
+        c: [warm.r * 2.6 * ch.k * fl, warm.g * 2.6 * ch.k * fl, warm.b * 2.6 * ch.k * fl],
+        k: ch.k,
+      });
+      ch.light && (ch.light.intensity = 1.4 * ch.k);
+      if (Math.abs(ch.k - ch.shown) > 0.015 || (ch.k === 0 && ch.shown !== 0)) {
+        ch.shown = ch.k;
+        for (let i = 0; i < ch.n; i++) crystalMesh.setColorAt(ch.from + i, cTmp.copy(cDark).lerp(cLit, ch.k));
+        crystalMesh.instanceColor && (crystalMesh.instanceColor.needsUpdate = !0);
+      }
+      if (halos) {
+        ch.halo >= 0 && halos.setColor(ch.halo, 0.55 * ch.k, 0.36 * ch.k, 0.18 * ch.k);
+        ch.flameHalos.forEach((h, i) => {
+          let f = ch.k * (0.85 + 0.15 * Math.sin(time * 9 + i * 2.1));
+          h >= 0 && halos.setColor(h, 1.2 * f, 0.78 * f, 0.36 * f);
+        });
+      }
+    }
+    // the desk's green lamp
+    if (deskInfo) {
+      let want = glassDeskLampLit(game) ? 1 : 0;
+      deskInfo.k += (want - deskInfo.k) * (1 - Math.exp(-dt * 1.5));
+      let k = deskInfo.k;
+      deskInfo.mat.color.copy(deskInfo.dark).lerp(deskInfo.lit, k);
+      deskInfo.light && (deskInfo.light.intensity = 1.3 * k);
+      halos && deskInfo.halo >= 0 && halos.setColor(deskInfo.halo, 0.12 * k, 0.6 * k, 0.24 * k);
+      lamps.push({
+        x: deskInfo.at.x,
+        y: deskInfo.at.y,
+        z: deskInfo.at.z,
+        r: 3.4,
+        c: [0.3 * 2.2 * k, 1.0 * 2.2 * k, 0.5 * 2.2 * k],
+        k,
+      });
+    }
+    // the Undercroft's two candles
+    for (let ul of uLamps) {
+      ul.k += (hourK - ul.k) * (1 - Math.exp(-dt * 0.9));
+      let f = ul.k * (0.9 + 0.1 * Math.sin(time * 8.1 + ul.x));
+      halos && ul.halo >= 0 && halos.setColor(ul.halo, 1.1 * f, 0.7 * f, 0.32 * f);
+      lamps.push({
+        x: ul.x,
+        y: ul.y,
+        z: ul.z,
+        r: 4.5,
+        c: [warm.r * 1.9 * f, warm.g * 1.9 * f, warm.b * 1.9 * f],
+        k: ul.k,
+      });
+    }
+    halos?.touchColors();
+    // low: the three lamps nearest the raft that burn; else the six chandeliers, the desk's and the Undercroft's two
+    let use =
+      nl < lamps.length
+        ? lamps
+            .filter((l) => l.k > 0)
+            .sort((a, b) => Math.hypot(a.x - rx, a.z - rz) - Math.hypot(b.x - rx, b.z - rz))
+        : lamps;
+    for (let i = 0; i < GW_LIB_L; i++) {
+      let l = use[i];
+      l && l.k > 0 && i < nl
+        ? (U.uLibLampA.value[i].set(l.x, l.y, l.z, l.r), U.uLibLampC.value[i].set(...l.c))
+        : (U.uLibLampA.value[i].w = 0);
+    }
+    // the windows' glass, the beams, the dust, the water
+    winU.uWinK.value.set(cur.glow[0], cur.glow[1], 0, 0);
+    winU.uWinSun.value.setRGB(cur.tint[0], cur.tint[1], cur.tint[2]);
+    let fog = game?.render?.scene?.fog;
+    fog && (winU.uFogC.value.copy(fog.color), (winU.uFogD.value = Number(fog.density) || 0));
+    beamU.uBeam.value.set(cur.beam * Math.max(0.3, sunK), cur.hue, time, 0);
+    beamU.uBeamCol.value.copy(sunCol);
+    if (motes) {
+      motes.userData.u.uT.value = time;
+      let r = game?.render?.renderer;
+      r?.getDrawingBufferSize && (r.getDrawingBufferSize(vb), (motes.userData.u.uViewH.value = vb.y || 720));
+    }
+    U.uLibWaterC.value.set(cur.water[0], cur.water[1], cur.water[2]);
+    U.uLibWater.value.z = cur.self;
+    // the books afloat: drifting a little, riding the water, parting round the raft
+    let wh =
+      game?.water && !game.water.isStub && typeof game.water.getHeight == "function"
+        ? game.water.getHeight.bind(game.water)
+        : null;
+    for (let [m, list] of floatMeshes) {
+      for (let i = 0; i < list.length; i++) {
+        let f = list[i],
+          px = f.hx + Math.sin(time * 0.05 + f.ph) * 0.5,
+          pz = f.hz + Math.cos(time * 0.043 + f.ph * 1.7) * 0.5,
+          tx = 0,
+          tz = 0,
+          near = !1;
+        if (raft) {
+          let dx = px + f.ox - rx,
+            dz = pz + f.oz - rz,
+            d = Math.hypot(dx, dz);
+          d < 3.2 &&
+            ((near = !0),
+            (tx = f.ox + (dx / Math.max(d, 0.2)) * (3.2 - d)),
+            (tz = f.oz + (dz / Math.max(d, 0.2)) * (3.2 - d)));
+        }
+        let k = 1 - Math.exp(-dt * (near ? 3 : 0.25));
+        (f.ox += (tx - f.ox) * k), (f.oz += (tz - f.oz) * k);
+        let x = px + f.ox,
+          z = pz + f.oz,
+          y = wh ? Number(wh(x, z)) || 0 : 0;
+        fe.set(
+          Math.sin(time * 0.9 + f.ph) * 0.06,
+          f.yaw + time * f.spin + f.ox * 0.2,
+          Math.cos(time * 0.8 + f.ph) * 0.06,
+          "YXZ",
+        );
+        fq.setFromEuler(fe), fs.setScalar(f.s);
+        m.setMatrixAt(i, fm.compose(fp.set(x, y + 0.025 + (f.lift || 0), z), fq, fs));
+      }
+      m.instanceMatrix.needsUpdate = !0;
+    }
+  }
+  // ---- the camera stays in the hall: from the point it looks at toward where it would be, it stops at the last point
+  // still in the hall's air (under the vaults, inside the walls, through an arcade's arch or the Undercroft's) --------
+  let margin = 0.9,
+    bayC = (z) => B.z0 + H.bay * (Math.floor((z - B.z0) / H.bay) + 0.5),
+    u = H.undercroft,
+    uxs = [u.x0, 46, 56, u.x1],
+    uzs = [u.z0, 20, 30, 40, u.z1];
+  function inside(x, y, z) {
+    let m = margin;
+    if (x > B.x0 + m && x < B.x1 - m && z > B.z0 + m && z < B.z1 - m) {
+      let ax = Math.abs(x),
+        zc = bayC(z);
+      if (ax < H.nave - 0.6 - m)
+        return y < glassVaultY(x, z, -H.nave, H.nave, zc, H.bay / 2, hb.vault, hb.crown) - m;
+      if (ax > H.nave + 0.6 + m)
+        return (
+          y <
+          glassVaultY(x, z, x > 0 ? H.nave : B.x0, x > 0 ? B.x1 : -H.nave, zc, H.bay / 2, 13, hb.aisle) - m
+        );
+      let s = (z - zc) / 4.9;
+      return Math.abs(s) < 1 && y < hb.arcade + 6 * glassArch(s) - m;
+    }
+    if (x >= B.x1 - m && x <= u.x0 + m && z > u.arch.z0 + m && z < u.arch.z1 - m)
+      return y < 4.5 + 3 * glassArch((z - (u.arch.z0 + u.arch.z1) / 2) / 4) - m;
+    if (x > u.x0 + m && x < u.x1 - m && z > u.z0 + m && z < u.z1 - m) {
+      if (u.cols.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + m)) return !1;
+      let i = Math.max(0, Math.min(2, uxs.findIndex((v) => v > x) - 1)),
+        j = Math.max(0, Math.min(3, uzs.findIndex((v) => v > z) - 1));
+      return (
+        y <
+        glassVaultY(
+          x,
+          z,
+          uxs[i],
+          uxs[i + 1],
+          (uzs[j] + uzs[j + 1]) / 2,
+          (uzs[j + 1] - uzs[j]) / 2,
+          4.4,
+          u.top,
+        ) -
+          m
+      );
+    }
+    return !1;
+  }
+  // (from the raft, a little above its deck, when it is given: what the camera looks at may lie in a wall)
+  function clamp(pos, look, raft = null) {
+    let o =
+      raft && Number.isFinite(raft.x) && inside(raft.x, 1.2, raft.z)
+        ? { x: raft.x, y: 1.2, z: raft.z }
+        : look && inside(look.x, Math.max(look.y, 0.5), look.z)
+          ? look
+          : null;
+    if (!pos || !o) return !1;
+    look = o;
+    let dx = pos.x - look.x,
+      dy = pos.y - look.y,
+      dz = pos.z - look.z,
+      d = Math.hypot(dx, dy, dz),
+      n = Math.max(1, Math.ceil(d / 0.3)),
+      last = 0;
+    for (let k = 1; k <= n; k++) {
+      let t = k / n;
+      if (!inside(look.x + dx * t, look.y + dy * t, look.z + dz * t)) break;
+      last = t;
+    }
+    if (last >= 1) return !1;
+    return pos.set(look.x + dx * last, look.y + dy * last, look.z + dz * last), !0;
+  }
+  let api = {
+    group: lib,
+    tier,
+    update,
+    clamp,
+    inside,
+    cuts,
+    meshesCut,
+    frost(k, map) {
+      (frostU.uFrost.value = Math.max(0, Math.min(1, Number(k) || 0))),
+        (frostU.uFrostMap.value = map || white);
+    },
+    // each chandelier's id, where it hangs and how lit it is now (0 to 1)
+    chandeliers: () =>
+      chs.map((ch) => ({
+        id: ch.c.id,
+        i: ch.c.i,
+        x: ch.c.x,
+        y: ch.c.y,
+        z: ch.c.z,
+        k: Math.round(ch.k * 1e3) / 1e3,
+        lit: glassChandelierOn[ch.c.i],
+      })),
+    deskLamp: () => (deskInfo ? Math.round(deskInfo.k * 1e3) / 1e3 : 0),
+    info: () => ({
+      tier,
+      windows: wins.length,
+      windowsLaid: nw,
+      lamps: nl,
+      cases: H.cases.length,
+      crystals: crystals.length,
+      floats: floats.length,
+      motes: motes ? motes.geometry.attributes.position.count : 0,
+      meshes: lib.children.length,
+    }),
+    dispose() {
+      glassLibNow === api && (glassLibNow = null);
+    },
+  };
+  glassLibNow = api;
+  return api;
 }
 // ---- Sporewood's hunt, its pieces in 3D (sporewood-plan.md, step 5b; their interfaces in hunt-per-lake.md, "Sporewood's
 // pieces"): Burr at the Greenhouse door, the cracked pod, the moss raft and the meadow on the raft. Each returns its
@@ -87567,7 +90107,9 @@ function aN(e, t, n = {}) {
   o.palette && o.palette.lamp == null && (r.lamp = r.glow),
     o.palette && o.palette.candle == null && (r.candle = r.lamp);
   let l = t.theme,
-    i = {};
+    i = {},
+    // (Glasswater's Drowned Library) an indoor lake: its hall replaces the open lake's banks, sky and cavern
+    gwHall = l === "glasswater" && !!lakeLookOf(e?.data, l)?.hall;
   for (let [H, Ee] of Object.entries(aA[l] || aA.mossmere)) i[H] = ko(Xo(Ee), tN[H] || 1);
   let c = t.outline && n.face !== !1 ? Pg(e?.data, o.id || l) : null;
   if (c?.air?.kit) for (let [H, Ee] of Object.entries(c.air.kit)) i[H] = ko(Xo(Ee), tN[H] || 1);
@@ -87680,7 +90222,7 @@ function aN(e, t, n = {}) {
         }
       : null,
     X = { i: 0, t: 0, linked: !1 },
-    _ = ne || c ? Ek() : null;
+    _ = ne || c || gwHall ? Ek() : null;
   gwGillTint && Object.assign(se, { gills: [], spots: [], goldGills: [] });
   _ && (_.add(Z, !0), _.add(Se, !1), _.add(D, !0), _.add(ye, !1));
   let W = (H) => {
@@ -87801,8 +90343,8 @@ $1`,
         }
         return Ee && K < 0.45 && (st = ko(st, 0.55 + 0.45 * Math.max(0, K / 0.45))), st;
       };
-  if (t.outline) ie();
-  else {
+  if (t.outline && !gwHall) ie();
+  else if (!t.outline) {
     let H = g ? 150 : 210,
       Ee = 13,
       je = gk(p, [3, 5, 8, 13, 21, 34, 55], (bt) => 1 / Math.pow(bt, 0.65)),
@@ -88262,6 +90804,7 @@ $1`,
     (K.name = "vault"),
       (K.renderOrder = 50),
       (K.frustumCulled = !1),
+      gwHall && (K.visible = !1),
       K.layers.enable(us),
       (K.onBeforeRender = (we, te, ke) => {
         let Ce = ke.layers.mask === 1 << us;
@@ -88291,7 +90834,7 @@ $1`,
   }
   let J = [];
   {
-    let H = g ? [18, 50, 100, 170] : [16, 40, 72, 118, 180],
+    let H = gwHall ? [] : g ? [18, 50, 100, 170] : [16, 40, 72, 118, 180],
       Ee = H.length;
     for (let je = 0; je < Ee; je++) {
       let K = w + H[je] * t.ringScale,
@@ -88357,7 +90900,7 @@ $1`,
   }
   x("rings");
   {
-    let H = g ? 50 : 110,
+    let H = gwHall ? 0 : g ? 50 : 110,
       Ee = new ii(1, 1, 6, 4);
     Ee.translate(0, -0.5, 0), Ee.rotateX(Math.PI), Ee.translate(0, 0, 0), _l(Ee, 0.12, 2.2, 3);
     let je = v(Ee),
@@ -88413,6 +90956,7 @@ $1`,
   lt.geos.forEach(v),
     lt.mats.forEach(b),
     E.add(lt.mesh, lt.pools),
+    gwHall && (lt.mesh.visible = lt.pools.visible = !1),
     Xe.forEach((H, Ee) => {
       Ee < 4 && Te.uniforms.uCracks.value[Ee].set(H.top.x, H.top.y, H.top.z, H.power);
     });
@@ -89007,7 +91551,7 @@ $1`,
     },
   };
   let gwIsleFrom = 0;
-  for (let H of t.islands)
+  for (let H of gwHall ? [] : t.islands)
     if (
       (H.outline ||
         ((gwIsleFrom = se.rock.length),
@@ -89111,7 +91655,7 @@ $1`,
         }
         H.big && j(H.x, rt(H, H.x, H.z) + 1.5, H.z, r.glow, 3, 12);
       }
-  // (Glasswater's groundwork) the monoliths' tops, where their lamps stand (glassMonolithLamps)
+  // the islands of a kind with its own landmark: a giant's statue, a monolith (an obelisk), a wreck, a tower
   let gwMonolithTops = [];
   for (let H of t.islands)
     H.kind === "giant"
@@ -89166,7 +91710,7 @@ $1`,
     }
   }
   for (let H of t.islands) delete H._pos;
-  for (let H of t.pillars) {
+  for (let H of gwHall ? [] : t.pillars) {
     let Ee = H.h;
     switch (H.kind) {
       case "column": {
@@ -89437,7 +91981,7 @@ $1`,
           );
         }
       }
-    else if (l === "glasswater")
+    else if (l === "glasswater" && !gwHall)
       for (let K = 0; K < 5; K++) {
         let we = H + (K - 2) * 0.33 + p.range(-0.06, 0.06),
           [te, ke] = Ee(we, p.range(8, 18)),
@@ -89793,23 +92337,24 @@ $1`,
     } catch (H) {
       console.error("[world] greenhouse failed", H), e.errors?.push?.(`world.greenhouse: ${H?.message || H}`);
     }
-  // (Glasswater's groundwork) a lamp on each monolith's top and the glass books at the Shelves (glassMonolithLamps),
-  // lit in It() below by the hour.
-  let gwGlassLamps = null;
-  if (l === "glasswater" && lakeLookOf(e?.data, l)?.lamps)
+  // (Glasswater's Drowned Library) the hall, its bookcases, chandeliers and desk, and its light (glassLibrary), lit by the
+  // hour in It() below; its cases, books and doors take the see-through cut when they stand between the eye and the raft
+  let gwLib = null;
+  if (gwHall)
     try {
-      gwGlassLamps = glassMonolithLamps(gwMonolithTops, {
+      gwLib = glassLibrary({
+        game: e,
         group: E,
         halos: P,
         anchor: j,
-        keep: { geo: v, mat: b },
-        look: lakeLookOf(e.data, l),
+        keep: { geo: v, mat: b, tex: L },
+        tier: g ? "low" : e?.state?.meta?.settings?.quality === "medium" ? "medium" : "high",
         rimC: z,
-        low: g,
+        keyDir: f,
       });
+      if (_ && gwLib) for (let H of gwLib.meshesCut) _.add(H.material, !0), (H.onBeforeRender = _.setCut);
     } catch (H) {
-      console.error("[world] monolith lamps failed", H),
-        e.errors?.push?.(`world.monolithLamps: ${H?.message || H}`);
+      console.error("[world] library failed", H), e.errors?.push?.(`world.library: ${H?.message || H}`);
     }
   let de = [],
     Be = [],
@@ -89919,7 +92464,10 @@ $1`,
       for (let K of t.obstacles) if (Math.hypot(H - K.x, Ee - K.z) < K.r + je) return !1;
       return !(Math.hypot(H - t.gate.x, Ee - t.gate.z) < t.gate.radius + 3 + je);
     };
-  for (let H of Pt(Gt, 14, (Ee, je) => Ht(Ee, je, 3) && Math.hypot(Ee - t.spawn.x, je - t.spawn.z) > 6))
+  // (the Drowned Library has no buoys out on its water: only the one at the barge's dock)
+  for (let H of gwHall
+    ? []
+    : Pt(Gt, 14, (Ee, je) => Ht(Ee, je, 3) && Math.hypot(Ee - t.spawn.x, je - t.spawn.z) > 6))
     Rt([sn, en], H.x, H.z, { halo: ko(u.lamp, 0.8), haloSize: 2.2, haloY: 1, bob: 0.8 });
   if (l === "mossmere") {
     let H = gwLilyPadGeo();
@@ -90013,24 +92561,26 @@ $1`,
           haloY: 0.05,
         });
     } else if (l === "glasswater") {
-      let H = wk(0.16, 0.9, 6, 0.35);
-      H.translate(0, -0.45, 0),
-        Gn(H, {
-          colorFn: (we, te) =>
-            Jn(Jn(u.ink, u.glow, 0.3), ko(u.glow, 2.2), Math.max(0, Math.min(1, (te + 0.45) / 0.9))),
-        });
-      let Ee = b(new ua({ vertexColors: !0, fog: !0, toneMapped: !1 })),
-        je = g ? 10 : 16,
-        K = Et(H, Ee, je, "floatshards");
-      for (let we of Pt(je, 8, (te, ke) => Ht(te, ke, 1.5)))
-        Rt([K], we.x, we.z, {
-          s: p.range(0.8, 1.8),
-          hover: p.range(0.8, 2.4),
-          spin: p.range(0.2, 0.6) * (p() < 0.5 ? -1 : 1),
-          halo: ko(u.glow, 0.45),
-          haloSize: 2,
-          haloY: 0,
-        });
+      if (!gwHall) {
+        let H = wk(0.16, 0.9, 6, 0.35);
+        H.translate(0, -0.45, 0),
+          Gn(H, {
+            colorFn: (we, te) =>
+              Jn(Jn(u.ink, u.glow, 0.3), ko(u.glow, 2.2), Math.max(0, Math.min(1, (te + 0.45) / 0.9))),
+          });
+        let Ee = b(new ua({ vertexColors: !0, fog: !0, toneMapped: !1 })),
+          je = g ? 10 : 16,
+          K = Et(H, Ee, je, "floatshards");
+        for (let we of Pt(je, 8, (te, ke) => Ht(te, ke, 1.5)))
+          Rt([K], we.x, we.z, {
+            s: p.range(0.8, 1.8),
+            hover: p.range(0.8, 2.4),
+            spin: p.range(0.2, 0.6) * (p() < 0.5 ? -1 : 1),
+            halo: ko(u.glow, 0.45),
+            haloSize: 2,
+            haloY: 0,
+          });
+      }
     } else {
       let H = new Xn(0.06, 0.075, 0.26, 6);
       H.translate(0, 0.08, 0),
@@ -90236,6 +92786,7 @@ $1`,
     (Ee.renderOrder = -2),
       (Ee.frustumCulled = !1),
       (Ee.name = "shoreMist"),
+      gwHall && (Ee.visible = !1),
       (it.uniforms.uRep.value = Math.round(w / 3)),
       t.outline && ((it.side = ca), (it.uniforms.uRep.value = Math.round(t.outline.len / 19))),
       t.outline && (it.uniforms.uNear.value = 14),
@@ -90315,17 +92866,19 @@ $1`,
           opacity: 0.45,
         },
       ],
+      // (the Drowned Library: dust in the hall's air, slow and faint; its motes in the windows' light are its own)
       glasswater: [
         {
-          count: 380,
+          count: 220,
           box: [64, 16, 64],
           yMin: 0,
-          size: 0.09,
-          vel: [0.02, -0.14, 0.03],
+          size: 0.06,
+          vel: [0.02, -0.04, 0.03],
           sway: 0.5,
-          twinkle: 5,
-          colorA: r.glow,
-          colorB: r.accent,
+          twinkle: 1.2,
+          colorA: r.accent,
+          colorB: r.glow,
+          opacity: 0.35,
         },
         {
           count: 60,
@@ -90487,7 +93040,7 @@ $1`,
     // himself (the plan's next step) stands at ve.greenhouse.burr, the clear spot beside it: his code goes here, as
     // Hob's on his rock does below.
     gwGhLamp && gwGhLamp.update(greenhouseLampLit(e), K?.night ?? 1);
-    gwGlassLamps && gwGlassLamps.update(glassLampsK(e, K?.night ?? 1));
+    gwLib && gwLib.update(H, Ee, je, K);
     // Burr stands at his spot beside the lamp (the arena's greenhouse.burr: x, y, z, yaw), only while it is lit and no
     // cutscene plays: the art's makeBurr({ low }), made the first time, updated with the raft and the night.
     if (ve?.greenhouse?.burr) {
@@ -90566,7 +93119,8 @@ $1`,
           !!zt &&
           (Ak(t.obstacles, zt[12], zt[14], je.x, je.z) ||
             Ak(t.gate?.none ? null : t.gateObstacles, zt[12], zt[14], je.x, je.z) ||
-            (!!ve && Ak(ve.cuts, zt[12], zt[14], je.x, je.z, 1)));
+            (!!ve && Ak(ve.cuts, zt[12], zt[14], je.x, je.z, 1)) ||
+            (!!gwLib && Ak(gwLib.cuts, zt[12], zt[14], je.x, je.z, 1)));
       }
       let st = _.hold ? 0 : Math.max(_.block ? 1 : 0, _.want || 0),
         xt = _.u.uCutK.value,
@@ -90637,7 +93191,8 @@ $1`,
     }),
     E.add(P.points);
   function ze() {
-    E.parent?.remove(E),
+    gwLib && gwLib.dispose(),
+      E.parent?.remove(E),
       $ && $.dispose(),
       E.traverse((H) => {
         H.isInstancedMesh && H.dispose();
@@ -90666,6 +93221,8 @@ $1`,
     redress: tt,
     slits: Ve,
     capLamps: ve?.lamps || [],
+    indoor: gwLib ? gwLib.clamp : null,
+    library: gwLib,
     lush: c ? { flora: $?.stats() ?? null, art: ve?.info ?? null } : null,
     seeCut: _,
     slitFx: q,
@@ -94549,6 +97106,10 @@ function qie(e) {
         return We && !m.lifted.includes(re) && m.lifted.push(re), We;
       },
       placeAnchor: (re) => (h ? h.placeAnchor(re) : null),
+      // (Glasswater's Drowned Library) keeps a camera inside the hall (false: no hall, or nothing to do)
+      indoorClamp: (re, De) =>
+        c?.indoor ? c.indoor(re, De, e.player && !e.player.isStub ? e.player.position : null) : !1,
+      library: () => c?.library || null,
       places: () => Ct(),
       getShoreRadius: (re) => en(re),
       getShoreDist: (re, De) => (i ? RI(i, re, De) : y.radius - Math.hypot(re, De)),
@@ -122597,6 +125158,8 @@ function a8(e, t, { hasTrip: n = !1 } = {}) {
   Ln(e.loop) || (e.loop = o);
   let c = e.loop,
     d = c.sheetSeen === void 0;
+  // (Glasswater's Drowned Library) the groundwork's monolith places, as an older save may hold them, by their library ids
+  glassRenamePlaces(c);
   // The lakes where a tally has sold fish (lakeGiftAtTally): an older save's are read from what it holds.
   Array.isArray(c.sold) || (c.sold = lakesSoldBefore(c, e.journal, t));
   if (d)

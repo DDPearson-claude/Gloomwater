@@ -196,14 +196,27 @@ const SPOREWOOD_PLACES = {
 
 // Glasswater's places (its groundwork): each raft spot faces its place's monolith across the place's water, from the
 // side of the Vault Seal; the Seal from the south-east; the North Trench from the Seal's floor.
+// Glasswater's Drowned Library: each place from the fishing camera, and the four concept pictures' views (`nave`,
+// `aisle`, `desk`, `above`), each with the camera the picture was drawn from (the view's `intro`).
 const GLASSWATER_PLACES = {
-  hymns: { at: { x: 21, z: 4 }, look: { x: 38, z: 0 } },
-  lamps: { at: { x: 6, z: -19 }, look: { x: 19, z: -32.9 } },
-  tides: { at: { x: -6, z: -19 }, look: { x: -19, z: -32.9 } },
-  shelves: { at: { x: -10, z: 13 }, look: { x: -16.5, z: 4 } },
-  ledgers: { at: { x: 8, z: 19 }, look: { x: 19, z: 32.9 } },
-  seal: { at: { x: 16, z: -12 }, look: { x: 0, z: 0 } },
-  trench: { at: { x: 0, z: -20 }, look: { x: 0, z: -37 } },
+  nave: { at: { x: 2, z: -31 }, look: { x: 0, z: -45 } },
+  stacks: { at: { x: -30.6, z: -18 }, look: { x: -30.6, z: 0 } },
+  reading: { at: { x: 27, z: -16 }, look: { x: 27, z: -4 } },
+  undercroft: { at: { x: 42, z: 28 }, look: { x: 52, z: 30 } },
+  desk: { at: { x: 0, z: 9 }, look: { x: 0, z: 20 } },
+  deskOut: { at: { x: 0, z: -2 }, look: { x: 0, z: 20 } },
+  stair: { at: { x: 0, z: 34 }, look: { x: 0, z: 47 } },
+  conceptNave: { at: { x: 0.5, z: -8 }, look: { x: 0, z: -30 } },
+  conceptAisle: { at: { x: -30.6, z: -16 }, look: { x: -30.6, z: 10 } },
+  conceptDesk: { at: { x: 0.3, z: 26.2 }, look: { x: 0, z: 10 } },
+  conceptAbove: { at: { x: 0.6, z: 9 }, look: { x: 0, z: 20 } },
+};
+// the cameras of the four concept pictures (pos, look, fov) and which chandeliers are dimmed for the night one
+const GLASS_CONCEPTS = {
+  nave: { pos: [0, 5.2, 9], look: [0, 6, -40], fov: 58 },
+  aisle: { pos: [-30.4, 4.8, -27.5], look: [-31, 6.6, 8], fov: 60 },
+  desk: { pos: [0.2, 6.2, 37], look: [0, 2.5, 14], fov: 64 },
+  above: { pos: [0.3, 15.5, -3.5], look: [0, -2.5, 13], fov: 56 },
 };
 
 // The views, in the order they are taken. `session` names the save they need; `at` a place above or "setout" (the
@@ -583,26 +596,58 @@ const PARITY_ART_VIEWS = [
     cam: { x: -40, y: 0.6, z: 30, side: [0.3, -0.95], elev: 12, dist: 9 },
   })),
 ];
-// Glasswater's views (--lake glasswater): the set-out spot by the hour, each place by the hour with all of them open,
-// the locked ones under their mist, the Seal and the Trench.
+// Glasswater's views (--lake glasswater): the four concept pictures' views (the nave by day, the Stacks at dusk, the
+// chandeliers and the desk at night with the two far chandeliers dimmed, the water from above), the set-out spot by
+// the hour, each place by the hour with all of them open, the two maps under their mist, the desk hidden (its lamp
+// seen from up the nave) and its find, and the Deep Stair.
 const GLASSWATER_VIEWS = [
+  {
+    name: "concept-nave-day",
+    session: "glassall",
+    at: "conceptNave",
+    hour: "day",
+    intro: GLASS_CONCEPTS.nave,
+  },
+  {
+    name: "concept-stacks-dusk",
+    session: "glassall",
+    at: "conceptAisle",
+    hour: "dusk",
+    intro: GLASS_CONCEPTS.aisle,
+  },
+  {
+    name: "concept-desk-night",
+    session: "glassall",
+    at: "conceptDesk",
+    hour: "night",
+    intro: GLASS_CONCEPTS.desk,
+    dim: [0, 1],
+  },
+  {
+    name: "concept-above-night",
+    session: "glassall",
+    at: "conceptAbove",
+    hour: "night",
+    intro: GLASS_CONCEPTS.above,
+  },
   ...["setout", "day", "dusk", "night"].map((hour) => ({
     name: `setout-${hour}`,
     session: "glass",
     at: "setout",
     hour,
   })),
-  ...["hymns", "lamps", "tides", "shelves", "ledgers"].flatMap((at) =>
+  ...["nave", "stacks", "reading", "undercroft", "desk"].flatMap((at) =>
     ["day", "dusk", "night"].map((hour) => ({ name: `${at}-${hour}`, session: "glassall", at, hour })),
   ),
-  ...["tides", "shelves", "ledgers"].map((at) => ({
+  ...["reading", "undercroft"].map((at) => ({
     name: `${at}-locked-dusk`,
     session: "glass",
     at,
     hour: "dusk",
   })),
-  ...["day", "night"].map((hour) => ({ name: `seal-${hour}`, session: "glassall", at: "seal", hour })),
-  { name: "trench-dusk", session: "glassall", at: "trench", hour: "dusk" },
+  { name: "desk-hidden-dusk", session: "glass", at: "deskOut", hour: "dusk" },
+  { name: "desk-find-dusk", session: "glass", at: "deskOut", hour: "dusk", act: "findDesk", hud: true },
+  { name: "stair-dusk", session: "glassall", at: "stair", hour: "dusk" },
 ];
 const VIEWS =
   LAKE === "sporewood"
@@ -761,13 +806,13 @@ function glassSave(quality) {
   return JSON.stringify(save);
 }
 
-// Glasswater with its two maps bought and the Monolith of Ledgers found, every mist lifted.
+// Glasswater with its two maps bought and the Scrivener's Desk found, every mist lifted.
 function glassAllSave(quality) {
   const save = JSON.parse(glassSave(quality)),
     loop = save.meta.loop;
   loop.places = loop.places || { revealed: [] };
   loop.places.revealed = loop.places.revealed || [];
-  for (const id of ["monolith_tides", "the_shelves", "monolith_ledgers"])
+  for (const id of ["reading_room", "undercroft", "scriveners_desk"])
     for (const list of [loop.maps.places, loop.places.revealed, (loop.lifted = loop.lifted || [])])
       list.includes(id) || list.push(id);
   return JSON.stringify(save);
@@ -861,15 +906,19 @@ async function stage(s, view, setout) {
   } else
     place = { ...PLACES_HERE[view.at].at, yaw: facing(PLACES_HERE[view.at].at, PLACES_HERE[view.at].look) };
   await s.eval(
-    ([hour, place]) => {
+    ([hour, place, intro, dim]) => {
       const g = window.__gw;
       g.render.frameLandmark?.(null);
+      // a view's own camera (Glasswater's concept pictures), and its chandeliers dimmed; every other view has none
+      g.render.setIntroCamera?.(intro ? { ...intro, w: 1 } : null);
+      const ch = g.data.glassChandelier;
+      if (typeof ch === "function") for (let i = 0; i < 6; i++) ch(i, !(dim || []).includes(i));
       if (g.fishing?.state && g.fishing.state !== "idle") g.debug.fishPlayTo?.(0.995);
       if (g.state.run.phase !== hour.phase) g.debug.setPhase(hour.phase);
       window.__shot.pin = { t: hour.t };
       g.player.teleport({ x: place.x, z: place.z }, place.yaw);
     },
-    [hour, place],
+    [hour, place, view.intro || null, view.dim || null],
   );
   await frames(s, 10);
   await s.closeGuides(1500);
@@ -1035,6 +1084,14 @@ async function stage(s, view, setout) {
       if (!a) throw new Error("no Drowned Greenhouse");
       g.player.teleport({ x: a.x, z: a.z + 1 }, 0);
     });
+  } else if (view.act === "findDesk") {
+    // Sail onto the Scrivener's Desk's water: the game finds it, shows its title and lifts its mist.
+    await s.eval(() => {
+      const g = window.__gw,
+        a = g.data.loopPlace("scriveners_desk")?.area;
+      if (!a) throw new Error("no Scrivener's Desk");
+      g.player.teleport({ x: a.x, z: a.z - 1 }, Math.PI);
+    });
   } else if (view.act === "hook") {
     await s.eval(() => {
       const g = window.__gw;
@@ -1059,7 +1116,7 @@ async function shoot(s, view, dir, setting = RAFTS[0]) {
       ? 30
       : view.act === "liftMist"
         ? 70
-        : view.act === "findGreenhouse"
+        : view.act === "findGreenhouse" || view.act === "findDesk"
           ? 72
           : SETTLE_FRAMES;
   await frames(s, settle);
@@ -1168,7 +1225,7 @@ async function speed() {
       LAKE === "sporewood"
         ? ["the Lullaby", { at: "lullaby", hour: "dusk" }]
         : LAKE === "glasswater"
-          ? ["the Shelves", { at: "shelves", hour: "dusk" }]
+          ? ["the Nave by day", { at: "conceptNave", hour: "day", intro: GLASS_CONCEPTS.nave }]
           : ["Lily Maze", { at: "lily", hour: "dusk" }],
       ...(LAKE === "sporewood"
         ? [
@@ -1176,6 +1233,12 @@ async function speed() {
             ["the Veilwater", { at: "veilIn", hour: "dusk" }],
             ["the Mother's Cup", { at: "cupNear", hour: "dusk" }],
             ["the Greenhouse", { at: "greenhouse", hour: "dusk" }],
+          ]
+        : []),
+      ...(LAKE === "glasswater"
+        ? [
+            ["the Stacks at dusk", { at: "conceptAisle", hour: "dusk", intro: GLASS_CONCEPTS.aisle }],
+            ["the desk at night", { at: "conceptDesk", hour: "night", intro: GLASS_CONCEPTS.desk }],
           ]
         : []),
     ]) {
