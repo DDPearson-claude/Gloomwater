@@ -1723,7 +1723,8 @@ stand-in, and one hook where the approved look drops in. Glasswater stays closed
     line in his ledger), then his word that the next water opens once it is charted. At his desk afterwards the
     Scrivener says he will close the line tonight.
 - **The three stand-ins, and where the looks drop in** (`hunt-per-lake.md`, "Glasswater's pieces, and the looks still
-  to come"):
+  to come"). Since replaced: both looks are approved and in play ("Glasswater's two looks, approved and in play",
+  below); this is how the hunt was built before them:
   - The Scrivener has no figure, portrait or silhouette. He speaks in his own speech box under his name ("The
     Scrivener"), when the raft is within reach of the chair the desk keeps for him (turned out from the desk, as the
     library already draws it), while his green lamp is lit. A figure from `makeScrivener({ low })` is sat in that chair
@@ -1818,6 +1819,63 @@ stand-in, and one hook where the approved look drops in. Glasswater stays closed
   motes and the light read on a phone at the device's own frame rate; a timed play-through by script of the whole hunt
   at the game's own pace (the scripted run above calls the debug hooks for her take and her fights, and buys the parts
   with clams it is given).
+
+## Glasswater's two looks, approved and in play, 29 November 2026
+
+The Scrivener and the Lanterneye Sleeper, first built as model studies behind the debug hook `__gw.debug.looks`
+(`scrivener(pose, view)`, `sleeper(view)`, `clear()`), each one function that returns a group, to the designer's own
+pictures of them. The designer ruled: the Sleeper, "I'm happy with the shark"; her size, "4.7 m, as the card"; the
+Scrivener after his fourth round, "He's fine as is". Both now drop into the hunt's stand-ins
+(`GLASS_LOOKS_IN_PLAY`, both true). Glasswater stays closed to players (`wo.shipped` unchanged).
+
+- **The Scrivener** (`makeScrivener({ pose, quality | low })`, facing +Z): an old candle-person of the Wick's family. His
+  head is a thick, half-burnt candle with a lit wick, its flame and a pool of melted wax. The wax runs down into his
+  hair, his brows and a long beard. His face is a shadow under the wax, two soft sockets either side of a ridge of wax,
+  with closed, gently smiling eyes. Round brass goggles sit pushed up on the wax and a white quill is tucked in at his
+  right side. His hands are pale wax with ink-dark fingertips. His robes are patched, stitched and frayed deep teal
+  and burgundy, with a hood and a brass ring at the clasp.
+  - Seated, his right finger traces a line of the ledger, line after line, and his left hand lies flat on the other
+    page. Standing, he holds the ledger to his chest. His flame flickers and he breathes.
+  - In play, the world sits him in his chair while his green lamp is lit and no scene plays, and his lines come
+    from him there. His flame lights his face (a warm light of his own in his material, so his wax stays cream in
+    the green lamp's light). While he sits there it also lights the desk (`scrivenerFlame`, a lamp of the
+    library's). Standing, he is about 1.67 m to his candle's rim (2.0 m with the flame): about Murk's height
+    sitting, a head over Burr. Triangles: 5,700 low, 12,600 medium, 15,900 best, 9 draw calls.
+- **His desk, brought to the designer's picture** (the desk, the island and the lamp keep their places):
+  - Gothic tracery on its front and ends and a pointed arch over the knee-hole. A burgundy cloth with a gold leaf
+    hangs over its front edge. The ledger's lines are raised for his fingers.
+  - A small glazed ink pot stands by a stack of old books. The green lamp has a brass column, an arm over its shade
+    (now dome up, as a banker's lamp's) and a pull chain. Moss grows on the stone.
+  - His chair is tall and Gothic, with pointed-arch tracery in its back. It stands on the desk's north side at the
+    ledger: `glassHall.desk.seat` moved from the desk's east end (1.85, 19.95, yaw 0.9) to (0.1, 19.3, yaw 0). There
+    he faces south across the ledger, and his reach for the hunt's talk is measured from that chair.
+- **The Sleeper** (`makeLanterneyeSleeper({ length, quality })`, facing +Z), to the designer's side picture:
+  - A long, thick, rounded body tapering to a slim tail stock and a short, blunt, rounded snout with a soft closed
+    smile. She has five gill slits, broad pectoral fins, a small pelvic fin, a small first back fin at mid-back, a
+    smaller second one near the tail, and a long upper lobe.
+  - Her skin is smooth and softly shaded, mottled olive-grey with tan blotches, her fins too. Her eyes are small,
+    milky and pale blue, with tiny pale motes glowing above them.
+  - She swims slowly (her body and tail sway in the shader).
+  - **One length:** `GLASS_SLEEPER_CM` (470) is her record's middle size and her model's length, about 1.4 times
+    the raft. Her measuring card varies a little about it, as every legend's does.
+  - **The pass** (`makeSleeperPass`) and **the light rising**: her model glides beneath the raft, a little to the
+    camera's side so the raft does not hide her, and in the light rising she comes up from the deep and sinks
+    back. The camera comes lower and closer when she is in the scene (`fishFrame`).
+  - **How she is lit there**, to the concept picture: her own pale light on her whole body (`setOwnLight`), a
+    teal pool of the library's about her on the water and the floor (`sleeperLight`), soft teal glows on the water
+    along her, and her eyes' glow and motes. Then she is plainly seen on the dark night water, calm. On low the
+    water shows nothing under it, so she is also drawn flat on its surface, pale when lit.
+  - **Her fight and landing:** `game.models.createFish` gives her model (`glassSleeperFish`, with `section` for the
+    landing show), so the fight shows her as any legend's shows its fish.
+  - **Her drawings:** her record's drawing is Glasswater's ink plan "sleeper" (`GLASS_INK.sleeper`, her milky eye
+    `kd` "milky"). It replaces the "?" on her measuring card, her Journal page and the Giants tab; `wo.undrawn` is
+    empty.
+  - Triangles: 2,400 low (her body and the surface shape), 2,500 medium, 4,400 best, 3 to 4 draw calls.
+- **Scenarios:** "Glasswater's two new looks" (each model built and freed whole at each setting, his chair at the
+  ledger, him in it while his lamp is lit, her only in her scenes and fight). The hunt's scenarios that checked for
+  no figure, her "?" and no shape of hers now check his figure in the chair, her model in her two scenes and on the
+  line as any legend's, and her drawings.
+- **Not built:** a medium tier of his own (the world asks for him as low or not, so medium draws him at best).
 
 ## The fourth water is the Flourwater, and the chart matches the Waxwold, 29 November 2026
 

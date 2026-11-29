@@ -30207,6 +30207,7 @@ function bu(e = globalThis) {
 }
 var r7 = Object.freeze([
     "huntArt",
+    "looks",
     "fishChance",
     "fishPlan",
     "fishOutcome",
@@ -52442,8 +52443,9 @@ var glassHall = (() => {
       [7.5, 22],
     ].map(([x, z], i) => ({ id: `chandelier_${i + 1}`, i, x, z, y: 11 })),
     // the Scrivener's Desk: an island of fallen stone in the nave, its desk facing north up the hall, the green lamp on
-    // the desk's east end, the open ledger, and his chair pulled out at the desk's east end: the spot kept for him
-    // (`seat`: where he sits and the way he faces)
+    // the desk's east end, the open ledger, and his chair at the desk's north side, at the ledger: the spot kept for him
+    // (`seat`: where he sits, the floor under his chair's middle, and the way he faces: +z turned by `yaw`, so south,
+    // down the hall, across the ledger)
     desk: {
       x: 0,
       z: 20,
@@ -52461,7 +52463,7 @@ var glassHall = (() => {
         [-4.4, 21.9],
       ],
       lamp: { x: 0.88, y: 2.19, z: 20.04 },
-      seat: { x: 1.85, y: 0.7, z: 19.95, yaw: 0.9 },
+      seat: { x: 0.1, y: 0.7, z: 19.3, yaw: 0 },
     },
     // the Deep Stair: her water, a stairwell fallen through the floor into the dark under the hall
     stair: { x: 0, z: 47, r: 4 },
@@ -55002,9 +55004,9 @@ Object.assign(Ca.orderWords.rig, {
 //   chandelier at `pace` metres a second, with a word when the raft is within boilSeen. She takes a cast within `take`
 //   metres of the point under it.
 // - scenes: the light rising, as her water is found (on "find"), and the pass, at the next Dimming (on "next",
-//   `after` seconds after the first chandelier goes out: 6 s after the last). Both are stand-ins of light and motes
-//   with no shape of a fish (HUNT_SCENES.light and .pass, glassLightScene); the Sleeper's model drops into the pass
-//   once it is approved.
+//   `after` seconds after the first chandelier goes out: 6 s after the last). Both show her model, approved, with her
+//   light and motes (HUNT_SCENES.light and .pass, glassLightScene; the pass through the art's makeSleeperPass): a
+//   glimpse of her rising and going down, and her gliding beneath the raft.
 // - rig: `depth` "glow" (the Glowbead Float) and `bait`, a list: either piece of the cooler's cut bait.
 // - marks: each suspect leaves its own mark on the bookcase glass (`own`, on its catch card), and the frosted shards
 //   carry hers: in her time, a cast within `pod.near` metres of the point under her chandelier brings one up at
@@ -55095,11 +55097,14 @@ Object.assign(wo.hunts.glasswater, {
   opens: null,
 });
 // ---- The Lanterneye Sleeper herself (glasswater-plan.md "The story", "Fish": the legend, on top of the ten) ------------
+// Her length, one number for all (the designer's, 29 November 2026): her record's middle size (the measuring card's
+// length, which varies a little about it as every legend's does) and her model in the pass and the light rising.
+var GLASS_SLEEPER_CM = 470;
 // A sleeper shark (the Greenland shark, River Monsters S5 "Legend of Loch Ness" and S9 "Ice Cold Killer"): about five
 // metres long, slow and heavy, centuries old, with glowing motes on her blind eyes. Her record, as a giant's is made, but
-// a legend: never on the lake's list, never in a place's pool, only in her hunt. She is never drawn yet (wo.undrawn):
-// her model waits for the designer, so the fight shows only the line and the water, and her card and her Journal page
-// show the Journal's "?" for a fish it has no drawing of, where her picture will go.
+// a legend: never on the lake's list, never in a place's pool, only in her hunt. Her model is the art's, approved
+// (makeLanterneyeSleeper: in her two scenes, and on the line as the other legends' models are, glassSleeperFish), and her
+// flat drawing is Glasswater's ink plan "sleeper" (her card, her Journal page, the Giants tab).
 {
   let rec = {
     id: "lanterneye_sleeper",
@@ -55124,20 +55129,21 @@ Object.assign(wo.hunts.glasswater, {
       ],
       cue: "Pale lights gather on the water as she turns.",
     },
-    size: U5(480, 640),
+    size: U5(GLASS_SLEEPER_CM, 640),
     family: "bottom",
     prefers: "mist",
     phase: 1,
     src: "v3",
-    // Her flat drawing's colours, for when it is made; while she is undrawn nothing reads them.
+    // Her flat drawing (the catch card, the measuring card, the Journal): Glasswater's ink plan "sleeper", mottled
+    // olive-grey, her milky eye and its motes. Her 3D model is the art's (makeLanterneyeSleeper, glassSleeperFish).
     model: {
-      shape: "catfish",
-      body: 0x4c5a62,
-      belly: 0x9eaab0,
-      fin: 0x3e4a52,
-      glow: 0xd6f4ff,
+      shape: "trout",
+      ink: "sleeper",
+      body: 0x5f6553,
+      belly: 0x8a8f7c,
+      fin: 0x5a6050,
       pattern: "none",
-      eyes: "glow",
+      eyes: "milky",
       scale: 2.4,
     },
     hint: "She feeds under the last chandelier, just after it goes out, on cut bait under a lit float.",
@@ -55168,7 +55174,8 @@ Object.assign(wo.hunts.glasswater, {
 // catch card, the Journal and every flat picture show the game's own mark for a fish not drawn, the "?" of the Journal's
 // undiscovered fish, in their place (fishUndrawn, undrawnArt, undiscoveredArt). Take an id out of here once its model is
 // in, and it is drawn as any fish is.
-wo.undrawn = { lanterneye_sleeper: "unknown" };
+// (None now: the Lanterneye Sleeper's model and drawings are in.)
+wo.undrawn = {};
 function fishUndrawn(species) {
   let id = typeof species == "string" ? species : species?.id;
   return typeof id == "string" && !!wo.undrawn && Object.hasOwn(wo.undrawn, id);
@@ -86476,7 +86483,10 @@ function glassLibrary({ game, group, halos, anchor, keep, tier = "high", rimC = 
   }
   // ---- the Scrivener's Desk: the island of fallen stone, the desk, its green lamp, the ledger, the chair, papers and
   // book piles; a seat kept for him (glassHall.desk.seat) ------------------------------------------------------------
-  let deskInfo = null;
+  let deskInfo = null,
+    scrivLight = null,
+    // the Lanterneye Sleeper's own pale light in her scenes (sleeperLight): a soft teal pool about her
+    herLight = { x: 0, y: -1, z: 0, k: 0 };
   {
     let D = H.desk,
       top = D.top,
@@ -86524,14 +86534,111 @@ function glassLibrary({ game, group, halos, anchor, keep, tier = "high", rimC = 
       co(cx - 3.2, top + 0.35, cz + 1.4, Math.PI / 2, 0.6, 0),
       (x, y, z) => stoneAt(x, y, z),
     );
-    // the desk, long along x, its drawers facing north (the hall), at its middle
+    // the desk, long along x, at its middle: its drawers face north, to the Scrivener's chair (D.seat), and its front
+    // faces south down the hall. (The designer's picture of the Scrivener) Gothic tracery on its front and its ends, a
+    // pointed arch over the knee-hole, a burgundy cloth with a gold leaf over its front edge, the ledger's lines raised
+    // for his fingers, a small ink pot by a stack of old books, the green banker's lamp on a brass arm with a pull
+    // chain, and moss on the stone. (Their few random choices are their own, so the hall's other rolls are unchanged.)
     let dx = cx + 0.1,
       dz = cz + 0.3,
       dt = top + 0.78,
       W = WD.a,
       DS = 1.3,
       dm = co(dx, top, dz, 0, 0, 0, DS).multiply(co(-dx, -top, -dz)),
-      dtS = top + 0.78 * DS;
+      dtS = top + 0.78 * DS,
+      drng = jc(20417),
+      dL = ko(W, 1.22),
+      // a moulding along a line of points in its frame's x-y plane, standing `z` out, as boxes end to end
+      rib = (b, pts, w, d, z, col) => {
+        for (let i = 0; i < pts.length - 1; i++) {
+          let [x0, y0] = pts[i],
+            [x1, y1] = pts[i + 1];
+          b.box(
+            (x0 + x1) / 2,
+            (y0 + y1) / 2,
+            z,
+            Math.hypot(x1 - x0, y1 - y0) + w * 0.5,
+            w,
+            d,
+            col,
+            0,
+            0,
+            Math.atan2(y1 - y0, x1 - x0),
+          );
+        }
+      },
+      // a pointed arch from (-hw, y0) to (hw, y0) rising `rise`, as points
+      archPts = (cxx, hw, y0, rise, n) => {
+        let pts = [];
+        for (let i = 0; i <= n; i++) {
+          let s = -1 + (2 * i) / n;
+          pts.push([cxx + hw * s, y0 + rise * glassArch(s)]);
+        }
+        return pts;
+      },
+      // a ring of points (a foil of a quatrefoil)
+      ringPts = (x, y, r, n) =>
+        Array.from({ length: n + 1 }, (_, k) => [
+          x + Math.cos((k / n) * Math.PI * 2) * r,
+          y + Math.sin((k / n) * Math.PI * 2) * r,
+        ]),
+      // Gothic tracery on a panel w by h, its middle at the frame's origin, facing +z: a raised frame on a darker ground,
+      // a pointed arch on two jambs and (medium and best) a quatrefoil in its head over a mullion
+      tracery = (b, w, h, col) => {
+        let n = best ? 12 : low ? 6 : 8,
+          sw = w * 0.3,
+          ys = -h * 0.02,
+          rise = Math.min(sw * 1.6, h / 2 - 0.07 - ys),
+          x0 = -w / 2 + 0.025,
+          x1 = w / 2 - 0.025,
+          y0 = -h / 2 + 0.025,
+          y1 = h / 2 - 0.025;
+        b.box(0, 0, 0.004, w - 0.04, h - 0.04, 0.008, ko(col, 0.5));
+        rib(
+          b,
+          [
+            [x0, y0],
+            [x1, y0],
+            [x1, y1],
+            [x0, y1],
+            [x0, y0],
+          ],
+          0.035,
+          0.03,
+          0.016,
+          col,
+        );
+        rib(
+          b,
+          [[-sw, y0], [-sw, ys], ...archPts(0, sw, ys, rise, n), [sw, ys], [sw, y0]],
+          0.022,
+          0.026,
+          0.02,
+          col,
+        );
+        if (low) return;
+        let qy = ys + rise * 0.45,
+          r = sw * 0.34,
+          m = best ? 8 : 6;
+        for (let [ox, oy] of [
+          [0, 1],
+          [1, 0],
+          [0, -1],
+          [-1, 0],
+        ])
+          rib(b, ringPts(ox * r * 0.55, qy + oy * r * 0.55, r * 0.5, m), 0.012, 0.018, 0.022, col);
+        rib(
+          b,
+          [
+            [0, y0],
+            [0, qy - r * 1.05],
+          ],
+          0.018,
+          0.022,
+          0.02,
+          col,
+        );
+      };
     wd.push(dm), bk.push(dm), mt.push(dm);
     wd.box(dx, dt, dz, 1.9, 0.07, 0.9, ko(W, 1.15));
     for (let s of [-1, 1]) {
@@ -86540,38 +86647,175 @@ function glassLibrary({ game, group, halos, anchor, keep, tier = "high", rimC = 
         wd.box(dx + s * 0.62, top + 0.16 + k * 0.23, dz - 0.43, 0.5, 0.19, 0.04, ko(W, 1.2));
         mt.box(dx + s * 0.62, top + 0.17 + k * 0.23, dz - 0.46, 0.08, 0.03, 0.03, S.gold);
       }
+      // the tracery on the pedestal's front and on the desk's end
+      wd.push(co(dx + s * 0.62, top + 0.38, dz + 0.42)), tracery(wd, 0.54, 0.72, dL), wd.pop();
+      wd.push(co(dx + s * 0.91, top + 0.38, dz, 0, (s * Math.PI) / 2, 0)),
+        tracery(wd, 0.8, 0.72, dL),
+        wd.pop();
     }
-    wd.box(dx, top + 0.5, dz + 0.4, 0.66, 0.5, 0.04, ko(W, 0.85));
-    wd.pop(), bk.pop(), mt.pop();
-    // the chair, pulled out at the desk's east end, turned toward the hall: the seat kept for him
-    let ch = D.seat;
-    wd.push(co(ch.x, top, ch.z, 0, ch.yaw, 0, 1.15));
-    wd.box(0, 0.46, 0, 0.48, 0.05, 0.46, ko(W, 1.1));
-    for (let [sx, sz] of [
-      [-0.2, -0.2],
-      [0.2, -0.2],
-      [-0.2, 0.2],
-      [0.2, 0.2],
-    ])
-      wd.box(sx, 0.23, sz, 0.04, 0.46, 0.04, W);
-    for (let sx of [-0.2, 0.2]) wd.box(sx, 0.75, 0.21, 0.045, 0.6, 0.045, W);
-    for (let k = 0; k < 4; k++) wd.box(-0.12 + k * 0.08, 0.74, 0.21, 0.03, 0.5, 0.02, ko(W, 1.1));
-    wd.box(0, 1.04, 0.21, 0.48, 0.07, 0.05, ko(W, 1.15));
+    // over the knee-hole at the front: a rail, and a pointed arch springing from the two pedestals
+    wd.box(dx, top + 0.71, dz + 0.4, 0.68, 0.1, 0.05, ko(W, 0.95));
+    wd.push(co(dx, top, dz + 0.42));
+    rib(wd, archPts(0, 0.32, 0.3, 0.36, best ? 14 : 8), 0.045, 0.045, 0, dL);
     wd.pop();
-    // the open ledger, an inkpot and a quill; papers on the desk and the stones; book piles
+    // the open ledger, its lines raised so he reads them by touch
     let page = X(0xe9dfc4);
-    wd.push(dm), bk.push(dm), mt.push(dm);
     bk.box(dx - 0.18, dt + 0.05, dz - 0.05, 0.36, 0.025, 0.46, page, 0, 0.05, 0.06);
     bk.box(dx + 0.18, dt + 0.05, dz - 0.05, 0.36, 0.025, 0.46, ko(page, 0.95), 0, 0.05, -0.06);
     bk.box(dx, dt + 0.03, dz - 0.05, 0.76, 0.03, 0.5, X(0x5a2a20));
-    mt.box(dx + 0.55, dt + 0.07, dz + 0.15, 0.08, 0.1, 0.08, X(0x1a1c22));
-    bk.box(dx + 0.56, dt + 0.18, dz + 0.12, 0.012, 0.3, 0.012, X(0xe8e4d8), 0.35, 0, 0.2);
-    // the green lamp's brass foot and stem, at the desk's east end
+    let nLines = low ? 4 : best ? 10 : 7,
+      raised = X(0xbfa978);
+    for (let s of [-1, 1]) {
+      bk.push(co(dx + s * 0.18, dt + 0.05, dz - 0.05, 0, 0.05, -s * 0.06));
+      for (let i = 0; i < nLines; i++) {
+        let lw = 0.27 - (i % 4 === 3 ? 0.08 : 0.02 * drng()) - (i === nLines - 1 ? 0.1 : 0);
+        bk.box(0.135 - lw / 2, 0.0145, 0.19 - (0.38 * i) / (nLines - 1), lw, 0.005, 0.01, raised);
+      }
+      bk.pop();
+    }
+    // a small ink pot, glazed, its ink run down its sides, and a quill standing in it
+    let ipx = dx - 0.5,
+      ipz = dz - 0.02,
+      ipW = [dx + (ipx - dx) * DS, dz + (ipz - dz) * DS],
+      glaze = X(0xd6ccb4),
+      inkC = X(0x2c3a6e);
+    mt.geo(new Xn(0.033, 0.04, 0.075, best ? 12 : 8), co(ipx, dt + 0.072, ipz), (x, y, z) =>
+      Math.sin(Math.atan2(x - ipW[0], z - ipW[1]) * 5 + 0.7) > 0.55 ? inkC : glaze,
+    );
+    mt.geo(new aa(0.026, 0.008, 4, best ? 12 : 8), co(ipx, dt + 0.11, ipz, Math.PI / 2, 0, 0), inkC);
+    bk.box(ipx + 0.01, dt + 0.24, ipz, 0.01, 0.3, 0.01, X(0xe8e4d8), 0.3, 0, 0.18);
+    low ||
+      bk.geo(
+        Co(0.016, 0.08, 0.003, [0, 0, 0], 8, 5),
+        co(ipx + 0.03, dt + 0.31, ipz + 0.04, 0.3, 0, 0.18),
+        X(0xf2eee4),
+      );
+    // a burgundy cloth over the front edge, its hem pointed and frayed, a gold border and a gold leaf on it
+    let cl = X(0x6a2630),
+      cg = X(0xb08a4c),
+      cxm = dx + 0.18,
+      cw = 0.4,
+      fz = dz + 0.462;
+    bk.box(cxm, dt + 0.039, dz + 0.31, cw, 0.006, 0.3, cl);
+    bk.box(cxm, dt - 0.15, fz, cw, 0.37, 0.008, cl);
+    bk.quad(
+      [cxm - cw / 2, dt - 0.335, fz + 0.004],
+      [cxm, dt - 0.45, fz + 0.004],
+      [cxm + cw / 2, dt - 0.335, fz + 0.004],
+      [cxm + cw / 2, dt - 0.335, fz + 0.004],
+      cl,
+    );
+    for (let s of [-1, 1]) {
+      bk.box(cxm + s * (cw / 2 - 0.02), dt - 0.15, fz + 0.005, 0.012, 0.35, 0.004, cg);
+      bk.box(cxm + (s * cw) / 4, dt - 0.395, fz + 0.006, cw / 2 + 0.01, 0.01, 0.004, cg, 0, 0, s * 0.52);
+      if (!low)
+        for (let k = 0; k < (best ? 6 : 4); k++) {
+          let u = (k + 0.5) / (best ? 6 : 4);
+          bk.box(
+            cxm + s * (cw / 2) * (1 - u),
+            dt - 0.34 - 0.115 * u - 0.012,
+            fz + 0.003,
+            0.005,
+            0.03 + 0.015 * drng(),
+            0.003,
+            ko(cl, 0.85),
+            0,
+            0,
+            s * 0.3,
+          );
+        }
+    }
+    let ey = dt - 0.17;
+    bk.box(cxm, ey, fz + 0.006, 0.008, 0.18, 0.004, cg);
+    for (let k = 0; k < 3; k++)
+      for (let s of [-1, 1])
+        bk.box(cxm + s * 0.028, ey - 0.06 + k * 0.045, fz + 0.006, 0.05, 0.016, 0.004, cg, 0, 0, s * 0.55);
+    bk.box(cxm, ey + 0.1, fz + 0.006, 0.016, 0.045, 0.004, cg);
+    // the green lamp: a brass foot and column at its east, an arm curving over to the shade, a pull chain from the shade
     let Lx = dx + 0.6,
-      Lz = dz - 0.2;
-    mt.geo(new Xn(0.09, 0.11, 0.04, 10), co(Lx, dt + 0.06, Lz), S.gold);
-    mt.box(Lx, dt + 0.2, Lz, 0.025, 0.28, 0.025, S.gold);
+      Lz = dz - 0.2,
+      px = Lx + 0.29;
+    mt.geo(new Xn(0.07, 0.085, 0.04, 10), co(px, dt + 0.055, Lz), S.gold);
+    mt.geo(new Xn(0.016, 0.02, 0.36, 8), co(px, dt + 0.25, Lz), S.gold);
+    mt.geo(
+      Fo(
+        xa(
+          [
+            [px, dt + 0.42, Lz],
+            [px - 0.02, dt + 0.56, Lz],
+            [px - 0.14, dt + 0.6, Lz],
+            [Lx + 0.02, dt + 0.55, Lz],
+            [Lx, dt + 0.48, Lz],
+          ],
+          best ? 14 : 8,
+        ),
+        0.013,
+        6,
+      ),
+      null,
+      S.gold,
+    );
+    mt.geo(new Xn(0.02, 0.02, 0.03, 8), co(Lx, dt + 0.495, Lz), S.gold);
+    for (let k = 0; k < (low ? 3 : 7); k++)
+      mt.geo(new Ao(0.0075, 5, 4), co(Lx + 0.1, dt + 0.35 - k * (low ? 0.04 : 0.018), Lz + 0.1), S.gold);
+    mt.geo(
+      Co(0.012, 0.02, 0.012, [0, 0, 0], 6, 4),
+      co(Lx + 0.1, dt + 0.35 - (low ? 0.13 : 0.135), Lz + 0.1),
+      S.gold,
+    );
     wd.pop(), bk.pop(), mt.pop();
+    // the Scrivener's chair, at the desk's middle where he reads (D.seat: he faces +z turned by its yaw, so its back is
+    // behind him): tall and Gothic, its back pointed-arch tracery between two posts with finials
+    let ch = D.seat,
+      cW = ko(W, 1.05),
+      cD = ko(W, 0.8);
+    wd.push(co(ch.x, top, ch.z, 0, ch.yaw, 0));
+    wd.box(0, 0.575, 0.02, 0.6, 0.05, 0.52, ko(W, 1.15));
+    for (let s of [-1, 1]) {
+      wd.box(s * 0.27, 0.37, 0.24, 0.06, 0.74, 0.06, cW);
+      wd.box(s * 0.27, 0.84, -0.23, 0.07, 1.68, 0.07, cW);
+      wd.geo(new ii(0.055, 0.16, 4), co(s * 0.27, 1.76, -0.23, 0, Math.PI / 4, 0), cW);
+      wd.box(s * 0.27, 0.76, 0.0, 0.065, 0.05, 0.56, ko(W, 1.12));
+      wd.box(s * 0.27, 0.12, 0.0, 0.04, 0.04, 0.46, cD);
+    }
+    wd.box(0, 0.12, 0.24, 0.5, 0.04, 0.04, cD);
+    wd.push(co(0, 1.12, -0.23));
+    wd.box(0, -0.47, 0, 0.48, 0.06, 0.05, cW);
+    rib(wd, archPts(0, 0.235, 0.1, 0.4, best ? 14 : 8), 0.045, 0.05, 0, cW);
+    rib(
+      wd,
+      [
+        [0, -0.44],
+        [0, 0.1],
+      ],
+      0.03,
+      0.04,
+      0,
+      cW,
+    );
+    for (let s of [-1, 1])
+      rib(
+        wd,
+        [
+          [s * 0.2, -0.44],
+          [s * 0.2, -0.06],
+        ],
+        0.022,
+        0.03,
+        0,
+        cW,
+      ),
+        rib(wd, archPts(s * 0.1, 0.1, -0.06, 0.17, best ? 8 : 6), 0.022, 0.03, 0, cW);
+    if (!low)
+      for (let [ox, oy] of [
+        [0, 1],
+        [1, 0],
+        [0, -1],
+        [-1, 0],
+      ])
+        rib(wd, ringPts(ox * 0.042, 0.29 + oy * 0.042, 0.038, best ? 8 : 6), 0.014, 0.03, 0, cW);
+    wd.pop();
+    wd.pop();
     for (let i = 0; i < (low ? 4 : 11); i++) {
       let px = cx + (rnd() - 0.5) * 6,
         pz = cz + (rnd() - 0.5) * 5;
@@ -86612,11 +86856,50 @@ function glassLibrary({ game, group, halos, anchor, keep, tier = "high", rimC = 
           0,
         );
     }
+
+    // moss on the stone (the designer's picture): patches along the island's edge and about the desk's feet
+    let mossC = [X(0x2c4220), X(0x3a5626), X(0x4a6a2e)],
+      nm = low ? 8 : best ? 34 : 18;
+    for (let i = 0; i < nm; i++) {
+      let j = (drng() * n) | 0,
+        [ax, az] = o[j],
+        [bx, bz] = o[(j + 1) % n],
+        u = drng(),
+        f = i < nm * 0.7 ? 0.72 + 0.24 * drng() : 0.3 + 0.3 * drng(),
+        mx = cx + (ax + (bx - ax) * u - cx) * f,
+        mz = cz + (az + (bz - az) * u - cz) * f;
+      if (Math.abs(mx - dx) < 1.35 && Math.abs(mz - dz) < 0.7) continue;
+      st.geo(
+        new Ao(1, 7, 4),
+        co(mx, hAt(mx, mz) + 0.015, mz, 0, drng() * 6.3, 0, [
+          0.08 + 0.14 * drng(),
+          0.035,
+          0.06 + 0.1 * drng(),
+        ]),
+        mossC[i % 3],
+      );
+    }
+    for (let s of [-1, 1])
+      for (let k = 0; k < (low ? 1 : 3); k++)
+        st.geo(
+          new Ao(1, 7, 4),
+          co(
+            dx + s * (0.95 + 0.25 * k) * DS * 0.9,
+            top + 0.01,
+            dz + (k - 1) * 0.35,
+            0,
+            k,
+            0,
+            [0.2, 0.05, 0.14],
+          ),
+          mossC[(k + 1) % 3],
+        );
     // the green lamp's green glass shade (lit or dark), its glow and its light (D.lamp: where the desk puts it)
     let L = D.lamp;
     let shadeMat = keep.mat(new ua({ color: 0x1c3a24, fog: !0, toneMapped: !1, side: ca })),
       shade = new An(keepGeo(new Xn(0.12 * DS, 0.12 * DS, 0.42 * DS, 12, 1, !0, 0, Math.PI)), shadeMat);
-    shade.position.set(L.x, L.y, L.z), (shade.rotation.z = Math.PI / 2), (shade.rotation.x = Math.PI / 2);
+    // (the designer's picture of the Scrivener) a banker's lamp's shade: its dome up, open below
+    shade.position.set(L.x, L.y, L.z), (shade.rotation.z = Math.PI / 2);
     shade.name = "deskLampShade";
     lib.add(shade);
     deskInfo = {
@@ -86630,6 +86913,9 @@ function glassLibrary({ game, group, halos, anchor, keep, tier = "high", rimC = 
       at: new He(L.x, L.y - 0.08, L.z),
       k: 0,
     };
+    // the Scrivener's flame, a warm light on the desk while he sits there (scrivenerFlame); none until then
+    scrivLight = { x: D.seat.x, y: top + 1.8, z: D.seat.z + 0.3, k: 0 };
+    scrivLight.light = anchor(scrivLight.x, scrivLight.y, scrivLight.z, 0xffb060, 0, 5);
   }
   // ---- the six chandeliers: an iron and brass frame on a chain from the vault, candles on its ring (their flames are
   // glows), strings of crystal hanging from it; lit at dusk and after dark while glassChandelier says so ----------------
@@ -87572,6 +87858,30 @@ void main() {
         k,
       });
     }
+    // the Scrivener's flame, while it is set (a lamp more only then)
+    if (scrivLight) {
+      let k = scrivLight.k;
+      scrivLight.light.intensity = 1.1 * k;
+      k > 0 &&
+        lamps.push({
+          x: scrivLight.x,
+          y: scrivLight.y,
+          z: scrivLight.z,
+          r: 1.5,
+          c: [warm.r * 0.45 * k, warm.g * 0.45 * k, warm.b * 0.45 * k],
+          k: 1,
+        });
+    }
+    // her light, while one of her scenes sets it
+    herLight.k > 0 &&
+      lamps.push({
+        x: herLight.x,
+        y: herLight.y,
+        z: herLight.z,
+        r: 4.2,
+        c: [0.34 * 2.1 * herLight.k, 0.78 * 2.1 * herLight.k, 0.84 * 2.1 * herLight.k],
+        k: 1,
+      });
     // the Undercroft's two candles
     for (let ul of uLamps) {
       ul.k = film ? hourK : ul.k + (hourK - ul.k) * (1 - Math.exp(-dt * 0.9));
@@ -87803,6 +88113,24 @@ void main() {
       return { shade: shade && !beam, beam, edge: edge && !beam };
     },
     deskLamp: () => (deskInfo ? Math.round(deskInfo.k * 1e3) / 1e3 : 0),
+    // The Lanterneye Sleeper's own pale light in her scenes, a soft teal pool on the water and the hall about her: where
+    // (a point in the world, or null to keep it) and how strong (0 puts it out).
+    sleeperLight(at, k = 0) {
+      at && ((herLight.x = at.x), (herLight.y = at.y), (herLight.z = at.z));
+      herLight.k = Math.max(0, Math.min(2, Number(k) || 0));
+      return !0;
+    },
+    // The Scrivener's flame lights the desk warmly while he sits at it: where it is (a point in
+    // the world, or null to keep it) and how strong (0 puts its light out).
+    scrivenerFlame(at, k = 0) {
+      if (!scrivLight) return !1;
+      at &&
+        ((scrivLight.x = scrivLight.light.x = at.x),
+        (scrivLight.y = scrivLight.light.y = at.y),
+        (scrivLight.z = scrivLight.light.z = at.z));
+      scrivLight.k = Math.max(0, Math.min(2, Number(k) || 0));
+      return !0;
+    },
     info: () => ({
       tier,
       windows: wins.length,
@@ -88956,6 +89284,1874 @@ function huntArtDebug(game) {
     skip: () => director?.d.skip() ?? !1,
     shown: () => shown.map((s) => s.name),
   };
+}
+// ==== Glasswater's two new looks, as model studies (glasswater-plan.md, "The story: the lamp that swims") ============
+// The Scrivener and the Lanterneye Sleeper, each one function that returns a group (facing +Z), for the designer to
+// approve from pictures before either goes into play. Nothing in play makes them yet: the debug hook looks
+// (glassLooksDebug, ?debug=1 only) shows them in the hall.
+// Which looks the designer has approved for play: the Sleeper (her model, scenes, fight and drawings) and the Scrivener
+// (the world sits him in his chair at his desk while his green lamp is lit).
+const GLASS_LOOKS_IN_PLAY = { sleeper: !0, scrivener: !0 };
+const GLASS_LOOK_C = {
+  wax: 0x9c785e,
+  waxLo: 0x82624c,
+  waxHi: 0xac8868,
+  pool: 0xffb44e,
+  face: 0x241612,
+  eye: 0xf2c47a,
+  burg: 0x5e2028,
+  burgLo: 0x42161c,
+  burgHi: 0x763440,
+  teal: 0x1f4844,
+  tealLo: 0x163432,
+  tealHi: 0x346058,
+  dust: 0x8a8070,
+  thread: 0xcdb98a,
+  brass: 0xc8994e,
+  brassLo: 0x7e5a2a,
+  lens: 0xdfe9e6,
+  leather: 0x3c2a20,
+  ink: 0x1e1828,
+  quill: 0xf4f0e6,
+  quillTip: 0x8c8a84,
+  ledger: 0x7a3a26,
+  page: 0xe9dfc4,
+  shoe: 0x2a221e,
+};
+// The three settings as 0 (low), 1 (medium) and 2 (best).
+function glassLookTier(q) {
+  return q === "low" ? 0 : q === "medium" ? 1 : 2;
+}
+// A model in the hall lit as the hall's own surfaces are (glassLibLit, at the setting's windows and lamps), with its
+// glow `self`, the windows' and lamps' light on it scaled by `k` (a pale model stood close to the lamps takes less, so
+// it is not washed white).
+// `flame` (a uniform { value: Vector4 }: where, in the world, and how strong): a warm light of the model's own (the
+// Scrivener's flame on his face and hands), close about it.
+function glassLookLit(mat, tier, self = 0, k = 1, flame = null) {
+  glassLibLit(mat, tier ? (tier > 1 ? GW_LIB_MAX_W : 4) : 0, tier ? GW_LIB_L : 3, self);
+  if (k === 1 && !flame) return mat;
+  const prev = mat.onBeforeCompile,
+    key = mat.customProgramCacheKey?.bind(mat);
+  mat.onBeforeCompile = (sh, r) => {
+    prev?.call(mat, sh, r);
+    flame && (sh.uniforms.uLookFlame = flame);
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+${
+  flame
+    ? `uniform vec4 uLookFlame;
+vec3 gwLookFlame(vec3 P, vec3 N) {
+  vec3 d = uLookFlame.xyz - P;
+  float r2 = dot(d, d);
+  return vec3(1.0, 0.66, 0.38) * uLookFlame.w / (1.0 + r2 / 0.36) * (0.35 + 0.65 * max(dot(N, d * inversesqrt(max(r2, 1e-4))), 0.0));
+}`
+    : ""
+}`,
+      )
+      .replace(
+        "(gwLibWin(gwLibW, gwN) + gwLibLamps(gwLibW, gwN))",
+        `((gwLibWin(gwLibW, gwN) + gwLibLamps(gwLibW, gwN)) * ${k.toFixed(3)}${flame ? " + gwLookFlame(gwLibW, gwN)" : ""})`,
+      );
+  };
+  mat.customProgramCacheKey = () => `${key ? key() : ""}|gwLook${k}${flame ? "f" : ""}`;
+  return mat;
+}
+// The Scrivener, the Vault's last keeper (glasswater-plan.md, "The story"), to the designer's picture of him: an old
+// candle-person of the Wick's family (as Hob and the Wick are made). His head is a thick, half-burnt candle with a lit
+// wick, its flame and a pool of melted wax round it; the wax runs down in thick drips that make his long beard, his
+// brows and his hair; his face is a dark hollow under the wax with closed, gently smiling eyes; round brass goggles are
+// pushed up on the wax above them, a white quill is tucked into the wax at his right side. His hands are pale wax with
+// ink-dark fingertips. Heavy, ragged robes of deep teal and burgundy, patched and stitched, frayed at their edges, a
+// hood, and a brass ring at the shoulder's clasp.
+// pose "seated": at his desk (the origin is the floor under the middle of his chair's seat, which is 0.6 m high; the
+// desk's near edge 0.42 m in front, its top 1.06 m up, the ledger's pages about 0.94 m in front), his right finger
+// tracing a line of the ledger by touch, his left hand flat on the other page, his face lifted a little, listening.
+// pose "standing": the ledger held to his chest in both arms, the origin between his feet.
+// quality "low" | "medium" | "high". Local coordinates face +Z. The group's update(dt, { night }) runs his idle: the
+// flame's flicker, a slow breath and (seated) the finger along a line, a line after another; flame() is the flame's
+// strength now (about 0.85 to 1.1), for a light that follows it; dispose() frees all he made.
+// (`low: true`, as the world asks for Burr, is quality "low".)
+function makeScrivener({ pose = "seated", quality = null, low: lowAsked = !1, hall = !0 } = {}) {
+  const C = GLASS_LOOK_C,
+    tier = glassLookTier(quality || (lowAsked ? "low" : "high")),
+    low = tier === 0,
+    seated = pose !== "standing",
+    seg = [12, 18, 26][tier],
+    rng = jc(30211),
+    root = new fo(),
+    body = new fo(),
+    head = new fo(),
+    arm = new fo(),
+    // (the hall's own recipe for its lit surfaces: a soft rim, a little gloss)
+    mat = el(
+      {
+        color: 0xffffff,
+        vertexColors: !0,
+        side: ca,
+        rim: 0.07,
+        rimColor: 0x9aa8b8,
+        rimPower: 0.62,
+        steps: 3,
+        gloss: 0.03,
+        shine: 40,
+        floor: 0.8,
+      },
+      { fogScale: 0.85, fogMax: 0.95 },
+    ),
+    glow = new ua({ color: 0xffffff, vertexColors: !0, fog: !0, toneMapped: !1 }),
+    // (in the hall he takes its light as its own surfaces do: the chandeliers', the green lamp's and his flame's)
+    flameU = { value: new Ko(0, -99, 0, 0) },
+    lit = hall && glassLookLit(mat, tier, 0, 0.28, flameU),
+    // where he is: the hips (in the robe) and how far he stoops forward from them
+    hips = seated ? [0, 0.68, 0] : [0, 0.66, 0],
+    lean = seated ? 0.34 : 0.24,
+    v = (a) => new He(...a);
+  root.name = "Scrivener";
+  body.name = "Scrivener's robes";
+  head.name = "Scrivener's head";
+  arm.name = "Scrivener's reading arm";
+  root.add(body), body.add(head);
+  // (broad in his robes, and his candle big, as the Wick's family are)
+  body.position.set(...hips), (body.rotation.x = lean), body.scale.set(1.08, 1, 1.06);
+  head.scale.setScalar(1.16);
+  // his neck, from which the candle stands upright again
+  head.position.set(0, 0.6, 0.04), (head.rotation.x = -lean + (seated ? -0.12 : -0.04));
+  // a point in the body's frame, in the root's
+  const bodyM = new Lo().compose(
+      new He(...hips),
+      new ea().setFromEuler(new Ai(lean, 0, 0)),
+      new He(1.08, 1, 1.06),
+    ),
+    inRoot = (p) => v(p).applyMatrix4(bodyM),
+    blob = (p, sz, c, rot = null, a = 10, b = 7) => zn(Co(...sz, p, a, b, rot), c),
+    cord = (pts, r, c, n = 6, smooth = 0) =>
+      zn(Fo(smooth ? xa(pts, smooth) : pts.map((p) => v(p)), r, n, { capStart: !0 }), c),
+    mount = (parent, name, parts, m = mat) => {
+      const mesh = new An(mo(parts), m);
+      return (mesh.name = name), parent.add(mesh), mesh;
+    },
+    // A shaped panel round the y axis: rows of [y, rx, rz, cz, pitch], from angle a0 to a1 (0 is the front, +Z; a whole
+    // ring when they span 2 pi); `rag` makes the first row's edge ragged (a frayed hem); colorFn(x, y, z) paints it.
+    shell = (rows, colorFn, { detail = seg, a0 = 0, a1 = Math.PI * 2, rag = 0 } = {}) => {
+      const ring = Math.abs(a1 - a0 - Math.PI * 2) < 1e-6,
+        n = ring ? detail : detail + 1,
+        pos = [],
+        idx = [],
+        tear = Array.from({ length: n }, (_, k) => (k % 2 ? -1 : 0.25) * rag * (0.6 + 0.8 * rng()));
+      for (let j = 0; j < rows.length; j++) {
+        const [y, rx, rz, cz = 0, pitch = 0] = rows[j];
+        for (let k = 0; k < n; k++) {
+          const a = a0 + ((a1 - a0) * k) / detail,
+            fold = 1 + (0.035 * Math.sin(5 * a + j)) / (j + 1);
+          pos.push(
+            rx * Math.sin(a) * fold,
+            y + pitch * Math.cos(a) + (j ? 0 : tear[k]),
+            cz + rz * Math.cos(a) * fold,
+          );
+          if (j && (ring || k < n - 1)) {
+            const p = (j - 1) * n + k,
+              q = (j - 1) * n + ((k + 1) % n);
+            idx.push(p, q, q + n, p, q + n, p + n);
+          }
+        }
+      }
+      const g = new lo();
+      return (
+        g.setAttribute("position", new eo(pos, 3)), g.setIndex(idx), g.computeVertexNormals(), zn(g, colorFn)
+      );
+    },
+    // cloth: a base colour, faded and dusty low down, with a slow weave of light and shade
+    cloth = (base, dustY = -9) => {
+      const a = new Vt(base),
+        d = new Vt(C.dust),
+        out = new Vt();
+      return (x, y, z) =>
+        out
+          .copy(a)
+          .multiplyScalar(0.92 + 0.1 * Math.sin(x * 31 + y * 7) * Math.sin(z * 27 - y * 13))
+          .lerp(d, Math.max(0, Math.min(0.4, (dustY - y) * 1.6)));
+    },
+    // the wax: warm and pale near the flame, cooler and a little darker as it runs down
+    waxAt = (top = 0.4, span = 0.9) => {
+      const hi = new Vt(C.waxHi),
+        mid = new Vt(C.wax),
+        lo = new Vt(C.waxLo),
+        out = new Vt();
+      return (x, y) => {
+        const u = (top - y) / span;
+        return u < 0.25
+          ? out.copy(hi).lerp(mid, u / 0.25)
+          : out.copy(mid).lerp(lo, Math.min(1, (u - 0.25) / 0.75));
+      };
+    },
+    // a patch sewn on a panel at a point and its outward normal: a square of cloth with a running stitch round it
+    patches = [],
+    patch = (p, nrm, w, h, col, turn = 0) => {
+      const n = v(nrm).normalize(),
+        q = new ea().setFromUnitVectors(new He(0, 0, 1), n),
+        r = new ea().setFromAxisAngle(new He(0, 0, 1), turn),
+        at = v(p).addScaledVector(n, 0.006);
+      q.multiply(r);
+      patches.push(zn(Wn(new Eo(w, h, 0.006), { p: at.toArray(), q }), col));
+      if (low) return;
+      const st = tier > 1 ? 5 : 3;
+      for (let s = 0; s < st; s++)
+        for (const [ax, ay, len, rot] of [
+          [-w / 2, -h / 2 + (h * (s + 0.5)) / st, h / st / 2, 0],
+          [w / 2, -h / 2 + (h * (s + 0.5)) / st, h / st / 2, 0],
+          [-w / 2 + (w * (s + 0.5)) / st, -h / 2, w / st / 2, 1],
+          [-w / 2 + (w * (s + 0.5)) / st, h / 2, w / st / 2, 1],
+        ]) {
+          const o = new He(ax, ay, 0.005).applyQuaternion(q).add(at),
+            sq = q.clone().multiply(new ea().setFromAxisAngle(new He(0, 0, 1), rot ? Math.PI / 2 : 0));
+          patches.push(zn(Wn(new Eo(0.006, len, 0.004), { p: o.toArray(), q: sq }), C.thread));
+        }
+    },
+    // a point on a shell's row (angle a, height y, radii rx and rz, middle z cz) and its outward normal
+    onShell = (a, y, rx, rz, cz = 0) => [
+      [rx * Math.sin(a), y, cz + rz * Math.cos(a)],
+      [Math.sin(a) / rx, 0, Math.cos(a) / rz],
+    ];
+  // ---- the robes: the long under-robe of deep teal, a teal capelet over the shoulders, an outer mantle of burgundy open
+  // at the front, all ragged at their edges, with patches sewn on and a brass ring at the clasp
+  const robe = [],
+    hem = low ? 0.035 : 0.05;
+  if (seated) {
+    // the robe over the chair's seat and round his lap, falling over his knees to the floor under the desk
+    robe.push(
+      shell(
+        [
+          [0.2, 0.31, 0.29, 0.1],
+          [0.42, 0.32, 0.3, 0.1],
+          [0.62, 0.3, 0.28, 0.08],
+          [0.72, 0.26, 0.23, 0.04],
+        ],
+        cloth(C.teal, 0.5),
+        { rag: hem },
+      ),
+      zn(
+        Wn(
+          Fo(
+            [new He(0, 0.66, 0.02), new He(0, 0.64, 0.26), new He(0, 0.6, 0.47)],
+            (t) => 0.17 - 0.03 * t,
+            low ? 8 : 12,
+            { capStart: !0 },
+          ),
+          { s: [1.55, 1, 1] },
+        ),
+        cloth(C.teal),
+      ),
+      shell(
+        [
+          [0.05, 0.27, 0.11, 0.5],
+          [0.3, 0.26, 0.1, 0.5],
+          [0.55, 0.25, 0.12, 0.48],
+        ],
+        cloth(C.tealLo, 0.4),
+        { rag: hem },
+      ),
+    );
+  } else {
+    // the robe's skirt, hanging straight to the floor from his hips
+    robe.push(
+      shell(
+        [
+          [0.02, 0.33, 0.3, 0.02],
+          [0.25, 0.3, 0.27, 0.01],
+          [0.5, 0.27, 0.23, 0.0],
+          [0.72, 0.25, 0.21, 0.0],
+        ],
+        cloth(C.teal, 0.45),
+        { rag: hem },
+      ),
+    );
+    for (const s of [-1, 1]) robe.push(blob([s * 0.1, 0.04, 0.2], [0.07, 0.045, 0.11], C.shoe));
+  }
+  for (const [a, y, rx, rz, cz, col, w, h, t] of seated
+    ? [
+        [2.6, 0.36, 0.31, 0.29, 0.1, C.burg, 0.11, 0.09, 0.1],
+        [-2.2, 0.3, 0.31, 0.29, 0.1, C.tealHi, 0.1, 0.12, -0.15],
+      ]
+    : [
+        [0.5, 0.3, 0.29, 0.26, 0.01, C.burg, 0.12, 0.1, 0.12],
+        [-0.7, 0.5, 0.27, 0.23, 0.0, C.tealHi, 0.1, 0.12, -0.1],
+        [2.9, 0.2, 0.3, 0.27, 0.01, C.burgHi, 0.11, 0.09, 0.05],
+      ]) {
+    const [p, nrm] = onShell(a, y, rx, rz, cz);
+    patch(p, nrm, w, h, col, t);
+  }
+  mount(root, "Scrivener's under-robe", [...robe, ...patches.splice(0)]);
+  // (in the body's frame, the hips at 0)
+  const coat = [
+    // the under-robe's body
+    shell(
+      [
+        [-0.08, 0.27, 0.23, 0.0],
+        [0.08, 0.25, 0.2, 0.0],
+        [0.24, 0.25, 0.19, 0.0],
+        [0.38, 0.27, 0.2, -0.02],
+        [0.5, 0.29, 0.2, -0.04],
+        [0.58, 0.2, 0.15, -0.04],
+        [0.63, 0.12, 0.1, -0.02],
+      ],
+      cloth(C.teal),
+    ),
+    // the capelet over his shoulders
+    shell(
+      [
+        [0.25, 0.31, 0.24, 0.0, -0.04],
+        [0.36, 0.315, 0.235, -0.02],
+        [0.48, 0.31, 0.22, -0.04],
+        [0.56, 0.23, 0.17, -0.05],
+        [0.62, 0.14, 0.11, -0.03],
+      ],
+      cloth(C.teal),
+      { rag: hem * 1.3 },
+    ),
+    // the mantle, open at the front
+    shell(
+      [
+        [seated ? -0.14 : -0.42, 0.34, 0.28, -0.04],
+        [0.1, 0.32, 0.26, -0.04],
+        [0.32, 0.335, 0.255, -0.04],
+        [0.47, 0.335, 0.24, -0.05],
+        [0.57, 0.25, 0.19, -0.06],
+      ],
+      cloth(C.burg, seated ? -0.4 : -0.3),
+      { a0: 0.62, a1: Math.PI * 2 - 0.62, rag: hem * 1.4 },
+    ),
+    // the clasp: a brass ring at his right shoulder, on a short strap
+    zn(
+      Wn(new aa(0.034, 0.008, 5, low ? 10 : 16), { p: [-0.16, 0.45, 0.235], r: [-0.25, -0.35, 0] }),
+      C.brass,
+    ),
+    blob([-0.14, 0.48, 0.225], [0.022, 0.03, 0.012], C.leather),
+  ];
+  for (const [a, y, rx, rz, cz, col, w, h, t] of [
+    [1.15, 0.38, 0.315, 0.235, -0.02, C.burgHi, 0.1, 0.08, 0.2],
+    [-1.25, 0.42, 0.31, 0.22, -0.04, C.burg, 0.09, 0.07, -0.25],
+    [Math.PI, 0.36, 0.315, 0.235, -0.02, C.tealHi, 0.13, 0.1, 0.1],
+    [2.3, 0.15, 0.32, 0.26, -0.04, C.tealHi, 0.11, 0.13, -0.1],
+    [-2.0, 0.25, 0.335, 0.255, -0.04, C.teal, 0.12, 0.1, 0.15],
+    [-1.4, 0.02, 0.32, 0.26, -0.04, C.burgHi, 0.1, 0.12, 0.05],
+  ].slice(0, [3, 5, 6][tier])) {
+    const [p, nrm] = onShell(a, y, rx + 0.004, rz + 0.004, cz);
+    patch(p, nrm, w, h, col, t);
+  }
+  // a few threads hanging from the mantle's frayed hem
+  if (!low)
+    for (let i = 0; i < 7; i++) {
+      const a = 0.9 + (i / 6) * (Math.PI * 2 - 1.8),
+        y = seated ? -0.14 : -0.42,
+        x = 0.34 * Math.sin(a),
+        z = -0.04 + 0.28 * Math.cos(a);
+      coat.push(
+        cord(
+          [
+            [x, y + 0.02, z],
+            [x * 1.02, y - 0.04, z * 1.02],
+            [x * 1.03, y - 0.07 - 0.03 * rng(), z * 1.03],
+          ],
+          0.004,
+          C.burgLo,
+          3,
+        ),
+      );
+    }
+  mount(body, "Scrivener's robes, capelet and mantle", [...coat, ...patches.splice(0)]);
+  // ---- his arms: burgundy sleeves, wide and ragged at the cuff, and his wax hands with ink-dark fingertips
+  const sleeve = (pts, rCuff) => [
+      zn(
+        Fo(xa(pts, low ? 6 : 10), (t) => 0.062 + (rCuff - 0.062) * t ** 3, low ? 7 : 10, { capStart: !0 }),
+        cloth(C.burg),
+      ),
+    ],
+    // a finger: from knuckle to tip through a bend, its tip dark with ink
+    finger = (pts, r = 0.0115) => [
+      zn(
+        Fo(xa(pts, low ? 3 : 5), (t) => r * (1 - 0.25 * t), low ? 4 : 6, { capStart: !0 }),
+        C.wax,
+      ),
+      blob(pts[pts.length - 1], [r * 1.02, r * 1.02, r * 1.02], C.ink, null, 6, 4),
+    ],
+    shoulderR = inRoot([-0.28, 0.5, 0.0]),
+    shoulderL = inRoot([0.28, 0.5, 0.0]),
+    // (the reading arm turns about his right shoulder: its points are kept relative to it)
+    rel = (pts) => pts.map((p) => [p[0] - shoulderR.x, p[1] - shoulderR.y, p[2] - shoulderR.z]);
+  let armR = [],
+    armL = [];
+  if (seated) {
+    // right: the forearm along the desk, the hand over the page, its index finger down on a line
+    const W = [-0.25, 1.15, 0.7];
+    armR.push(
+      ...sleeve(rel([shoulderR.toArray(), [-0.36, 1.11, 0.36], [-0.3, 1.14, 0.55], W]), 0.1),
+      blob(rel([[-0.25, 1.14, 0.77]])[0], [0.048, 0.026, 0.06], C.wax, [0.12, 0.05, 0]),
+      blob(rel([[-0.215, 1.15, 0.75]])[0], [0.018, 0.016, 0.03], C.wax, [0, -0.6, 0]),
+      ...finger(
+        rel([
+          [-0.248, 1.14, 0.81],
+          [-0.245, 1.13, 0.85],
+          [-0.24, 1.106, 0.88],
+        ]),
+      ),
+      ...finger(
+        rel([
+          [-0.27, 1.14, 0.81],
+          [-0.275, 1.12, 0.835],
+          [-0.272, 1.108, 0.82],
+        ]),
+        0.011,
+      ),
+      ...finger(
+        rel([
+          [-0.288, 1.135, 0.8],
+          [-0.293, 1.115, 0.82],
+          [-0.29, 1.106, 0.805],
+        ]),
+        0.0105,
+      ),
+      ...finger(
+        rel([
+          [-0.302, 1.13, 0.785],
+          [-0.306, 1.112, 0.8],
+          [-0.302, 1.104, 0.787],
+        ]),
+        0.0095,
+      ),
+    );
+    // left: flat on the other page, its fingers spread
+    const L = [0.27, 1.13, 0.76];
+    armL.push(
+      ...sleeve([shoulderL.toArray(), [0.38, 1.11, 0.38], [0.32, 1.13, 0.58], L], 0.1),
+      blob([0.27, 1.118, 0.82], [0.05, 0.022, 0.062], C.wax, [0.05, -0.1, 0]),
+      ...finger([
+        [0.245, 1.115, 0.86],
+        [0.238, 1.108, 0.9],
+        [0.232, 1.103, 0.935],
+      ]),
+      ...finger([
+        [0.263, 1.115, 0.865],
+        [0.262, 1.108, 0.91],
+        [0.262, 1.103, 0.945],
+      ]),
+      ...finger([
+        [0.282, 1.115, 0.862],
+        [0.286, 1.108, 0.905],
+        [0.29, 1.103, 0.937],
+      ]),
+      ...finger(
+        [
+          [0.3, 1.113, 0.852],
+          [0.31, 1.106, 0.885],
+          [0.318, 1.102, 0.91],
+        ],
+        0.0105,
+      ),
+      ...finger(
+        [
+          [0.225, 1.115, 0.8],
+          [0.205, 1.108, 0.82],
+          [0.19, 1.104, 0.835],
+        ],
+        0.012,
+      ),
+    );
+  } else {
+    // both arms round the ledger, held flat against his chest; the hands on its cover, fingers over its edges
+    const Lc = inRoot([0, 0.14, 0.34]);
+    armR.push(
+      ...sleeve(
+        rel([shoulderR.toArray(), [-0.33, 0.96, 0.16], [-0.24, 0.86, 0.34], [-0.15, 0.86, 0.42]]),
+        0.095,
+      ),
+      blob(rel([[-0.11, 0.88, 0.45]])[0], [0.045, 0.055, 0.024], C.wax, [-0.25, 0.3, 0]),
+      ...[0, 1, 2, 3].flatMap((i) =>
+        finger(
+          rel([
+            [-0.1 + 0.02 * i, 0.92 + 0.008 * i, 0.455],
+            [-0.09 + 0.022 * i, 0.95 + 0.006 * i, 0.452],
+            [-0.08 + 0.024 * i, 0.975, 0.445],
+          ]),
+          0.0105,
+        ),
+      ),
+    );
+    armL.push(
+      ...sleeve([shoulderL.toArray(), [0.33, 0.98, 0.15], [0.25, 0.99, 0.34], [0.17, 1.0, 0.42]], 0.095),
+      blob([0.13, 1.02, 0.45], [0.045, 0.05, 0.024], C.wax, [-0.25, -0.3, 0]),
+      ...[0, 1, 2, 3].flatMap((i) =>
+        finger(
+          [
+            [0.11 - 0.02 * i, 1.06 + 0.006 * i, 0.452],
+            [0.095 - 0.021 * i, 1.09, 0.448],
+            [0.085 - 0.022 * i, 1.115 - 0.004 * i, 0.44],
+          ],
+          0.0105,
+        ),
+      ),
+    );
+    // the ledger: thick, bound in burgundy leather with brass corners, its pages' edges showing at the top
+    const book = [],
+      q = new ea().setFromEuler(new Ai(lean - 0.3, 0, 0));
+    book.push(
+      zn(Wn(new Eo(0.36, 0.46, 0.085), { p: Lc.toArray(), q }), C.ledger),
+      zn(
+        Wn(new Eo(0.34, 0.44, 0.07), {
+          p: Lc.clone()
+            .add(new He(0.012, 0, -0.004))
+            .toArray(),
+          q,
+        }),
+        C.page,
+      ),
+    );
+    for (const [sx, sy] of [
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+      [1, 1],
+    ])
+      book.push(
+        zn(
+          Wn(new Eo(0.05, 0.05, 0.09), {
+            p: Lc.clone()
+              .add(new He(sx * 0.165, sy * 0.21, 0).applyQuaternion(q))
+              .toArray(),
+            q,
+          }),
+          C.brass,
+        ),
+      );
+    armL.push(...book);
+  }
+  const armMesh = mount(arm, "Scrivener's reading arm and hand", armR);
+  arm.position.copy(shoulderR), root.add(arm);
+  mount(root, "Scrivener's other arm" + (seated ? "" : " and the ledger"), armL);
+  // ---- the head (its own frame: the neck at 0): the half-burnt candle, its pool and drips, the hollow of his face, his
+  // brows, hair and beard of running wax, the goggles pushed up, the quill, the hood about it
+  const R = 0.21,
+    top = 0.38,
+    lat = low ? 14 : tier > 1 ? 30 : 22,
+    // the candle's rim, burnt down unevenly (higher at his left and behind)
+    rimY = (a) => top + 0.018 * Math.sin(a + 0.8) + 0.008 * Math.sin(3 * a + 1.3) + 0.004 * Math.sin(7 * a),
+    candle = new Li(
+      [
+        [0.001, 0.0],
+        [R * 0.92, 0.0],
+        [R, 0.04],
+        [R * 1.02, 0.2],
+        [R, top - 0.03],
+        [R * 0.98, top],
+        [R * 0.84, top + 0.004],
+        [R * 0.74, top - 0.03],
+        [0.001, top - 0.045],
+      ].map(([x, y]) => new Rn(x, y)),
+      lat,
+    );
+  {
+    const p = candle.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i),
+        y = p.getY(i),
+        z = p.getZ(i),
+        a = Math.atan2(x, z);
+      if (y > top - 0.04) p.setY(i, y + (rimY(a) - top) * Math.min(1, Math.hypot(x, z) / (R * 0.7)));
+      // its sides a little lumpy where the wax has run
+      const r = Math.hypot(x, z);
+      if (r > R * 0.9 && y > 0.03 && y < top - 0.03) {
+        const k = 1 + 0.025 * Math.sin(a * 7 + y * 21) * Math.sin(a * 3 - y * 9);
+        p.setX(i, x * k), p.setZ(i, z * k);
+      }
+    }
+    candle.computeVertexNormals();
+  }
+  const wax = waxAt(top, 0.95),
+    face = [zn(candle, wax)],
+    // a drip of wax from the candle's side at angle a (0: the front), from height y0 down `len`, `r` thick, its end
+    // pushed out (`out`, + forward of the wax) and swaying sideways (`sway`); it ends in a round bead
+    drip = (a, y0, len, r, out = 0, sway = 0) => {
+      const nx = Math.sin(a),
+        nz = Math.cos(a),
+        tx = nz,
+        tz = -nx,
+        x = nx * (R - 0.004),
+        z = nz * (R - 0.004),
+        at = (u, o, w) => [x + nx * o + tx * w, y0 - len * u, z + nz * o + tz * w],
+        pts = [
+          at(0, 0, 0),
+          at(0.35, out * 0.45, sway * 0.6),
+          at(0.7, out * 0.85, -sway * 0.2),
+          at(1, out, sway * 0.3),
+        ];
+      return [
+        zn(
+          Fo(xa(pts, low ? 5 : 9), (t) => r * (1 - 0.3 * t), low ? 5 : 7, { capStart: !0 }),
+          wax,
+        ),
+        blob(pts[3], [r * 0.85, r * 1.0, r * 0.85], wax, null, low ? 6 : 8, low ? 4 : 6),
+      ];
+    };
+  // the face: a dark hollow in the wax at the front, under his brows, over his beard
+  // (a shadow, not a hole: darkest about his eyes, shading out into the wax at its edges, and the beard's wax over its
+  // lower edge, so it never reads as a mouth)
+  {
+    const deep = new Vt(C.face),
+      edge = new Vt(C.waxLo).multiplyScalar(0.55),
+      out = new Vt();
+    face.push(
+      zn(Co(0.15, 0.052, 0.08, [0, 0.195, R * 0.7], 18, 10), (x, y) =>
+        out
+          .copy(deep)
+          .lerp(
+            edge,
+            Math.min(1, Math.max(0, Math.hypot(x / 0.15, (y - 0.195) / 0.052) - 0.55) / 0.45) ** 1.5,
+          ),
+      ),
+    );
+  }
+  // his hair: drips run down the candle's sides and back, in locks; and short ones round the rim where it melted over
+  const locks = [
+    [1.25, 0.26, 0.036],
+    [1.55, 0.31, 0.04],
+    [1.85, 0.22, 0.034],
+    [2.5, 0.28, 0.038],
+    [Math.PI, 0.2, 0.036],
+    [3.75, 0.3, 0.04],
+    [4.4, 0.24, 0.034],
+    [4.75, 0.32, 0.04],
+    [5.05, 0.25, 0.036],
+  ].filter((_, i) => tier > 1 || i % (tier ? 3 : 2) !== 1);
+  for (const [a, len, r] of locks)
+    face.push(...drip(a, rimY(a) - 0.015, len + 0.04 * rng(), r, 0.012, 0.012 * (rng() - 0.5)));
+  for (let i = 0; i < [3, 5, 8][tier]; i++) {
+    const a = 0.75 + (i / [3, 5, 8][tier]) * (Math.PI * 2 - 1.5) + 0.2 * rng();
+    face.push(...drip(a, rimY(a) - 0.008, 0.03 + 0.04 * rng(), 0.026 + 0.008 * rng(), 0.006));
+  }
+  // the bridge between his eyes: wax run down from his brows into his beard, so his face's shadow is two soft sockets
+  face.push(
+    zn(
+      Fo(
+        xa(
+          [
+            [0, 0.262, R * 0.98],
+            [0, 0.205, R + 0.018],
+            [0, 0.15, R + 0.012],
+          ],
+          7,
+        ),
+        (t) => 0.024 + 0.008 * t,
+        7,
+        {
+          capStart: !0,
+        },
+      ),
+      wax,
+    ),
+  );
+  // the brows: a roll of wax over each eye, heavy and drooping at its outer end, a short drip or two from it
+  for (const sd of [-1, 1]) {
+    face.push(
+      blob(
+        [sd * 0.066, 0.254, R * 0.96],
+        [0.072, 0.015, 0.03],
+        wax,
+        [0.2, 0, sd * -0.24],
+        low ? 8 : 12,
+        low ? 5 : 7,
+      ),
+      ...drip(sd * 0.62, 0.245, 0.06, 0.022, 0.025),
+    );
+  }
+  // the beard: wax gathered under the hollow, and long drips from it down his front, the longest in the middle
+  face.push(
+    blob([0, 0.125, R * 0.84], [0.155, 0.045, 0.065], wax, null, 14, 8),
+    // (the beard's body behind its drips, so it is full)
+    blob([0, seated ? -0.04 : 0.0, R * 0.8], [0.13, seated ? 0.14 : 0.1, 0.055], wax, null, 12, 8),
+  );
+  const beardN = [6, 9, 12][tier],
+    beardOut = seated ? -0.03 : 0.07;
+  for (let i = 0; i < beardN; i++) {
+    const u = (i + 0.5) / beardN - 0.5,
+      mid = 1 - Math.abs(u) * 2,
+      len = (seated ? 0.26 : 0.17) + (seated ? 0.3 : 0.16) * mid ** 0.7 + 0.06 * rng(),
+      r = 0.03 + 0.014 * mid + 0.006 * rng();
+    face.push(...drip(u * 1.55, 0.1, len, r, beardOut + 0.02 * rng(), 0.03 * (rng() - 0.5)));
+  }
+  // and shorter ones over them, so the beard is full at the chin
+  for (let i = 0; i < (low ? 3 : 6); i++) {
+    const u = i / ((low ? 3 : 6) - 1) - 0.5;
+    face.push(...drip(u * 1.3, 0.15, 0.12 + 0.06 * rng(), 0.03, 0.05, 0.01 * (rng() - 0.5)));
+  }
+  // the pool of melted wax round the wick, and the wick
+  const pool = new Al(R * 0.76, lat);
+  pool.rotateX(-Math.PI / 2), pool.translate(0, top - 0.035, 0);
+  const glowParts = [
+    zn(pool, (x, y, z) =>
+      new Vt(C.pool).lerp(new Vt(0xfff0c0), Math.max(0, 1 - Math.hypot(x, z) / (R * 0.5))),
+    ),
+  ];
+  face.push(
+    cord(
+      [
+        [0, top - 0.045, 0],
+        [0.004, top + 0.01, 0],
+        [-0.006, top + 0.045, 0.004],
+      ],
+      0.009,
+      0x2a2016,
+      5,
+    ),
+  );
+  // his eyes: closed, two small glowing arcs that smile
+  for (const s of [-1, 1]) {
+    const pts = [];
+    for (let k = 0; k <= 6; k++) {
+      const t = k / 6 - 0.5;
+      pts.push(new He(s * 0.066 + t * 0.07, 0.19 + 0.022 * Math.cos(t * Math.PI), 0.226 - 0.03 * t * t));
+    }
+    glowParts.push(zn(Fo(pts, 0.0042, 5, { capStart: !0 }), C.eye));
+  }
+  // the goggles, pushed up on the wax above his brows: two brass rims, milky lenses, a bridge and the strap round
+  const gq = new ea().setFromEuler(new Ai(-0.28, 0, 0));
+  for (const s of [-1, 1]) {
+    const c = [s * 0.072, 0.325, R + 0.006];
+    face.push(
+      zn(Wn(new aa(0.048, 0.011, 6, low ? 12 : 18), { p: c, q: gq }), C.brass),
+      zn(
+        Wn(new Xn(0.042, 0.042, 0.008, low ? 10 : 16), {
+          p: c,
+          q: gq.clone().multiply(new ea().setFromEuler(new Ai(Math.PI / 2, 0, 0))),
+        }),
+        C.lens,
+      ),
+    );
+  }
+  face.push(
+    cord(
+      [
+        [-0.026, 0.33, R + 0.014],
+        [0, 0.338, R + 0.018],
+        [0.026, 0.33, R + 0.014],
+      ],
+      0.007,
+      C.brass,
+      4,
+    ),
+    zn(Wn(new aa(R + 0.006, 0.01, 4, lat), { p: [0, 0.322, 0], r: [Math.PI / 2 - 0.05, 0, 0] }), C.leather),
+  );
+  // the quill, tucked into the wax at his right side, standing up and back
+  {
+    const base = new He(-R * 0.86, 0.27, 0.07),
+      tip = new He(-0.33, 0.56, -0.05),
+      dir = tip.clone().sub(base),
+      len = dir.length(),
+      q = new ea().setFromUnitVectors(new He(0, 1, 0), dir.clone().normalize());
+    face.push(
+      cord([base.toArray(), tip.toArray()], 0.005, C.quill, 4),
+      zn(
+        Wn(Co(0.032, len * 0.4, 0.006, [0, 0, 0], low ? 8 : 12, low ? 5 : 7), {
+          p: base.clone().addScaledVector(dir, 0.62).toArray(),
+          q,
+        }),
+        (x, y) =>
+          new Vt(C.quill).lerp(
+            new Vt(C.quillTip),
+            Math.max(0, Math.min(1, (y - base.y - len * 0.75) / (len * 0.3))),
+          ),
+      ),
+    );
+  }
+  // the hood, fallen back round the candle: open at the front, ragged at its edge
+  face.push(
+    shell(
+      [
+        [-0.06, 0.28, 0.27, -0.03],
+        [0.08, 0.29, 0.28, -0.04],
+        [0.2, 0.28, 0.27, -0.06],
+        [0.29, 0.25, 0.24, -0.08],
+        [0.34, 0.18, 0.18, -0.1],
+      ],
+      cloth(C.burg),
+      { a0: 0.95, a1: Math.PI * 2 - 0.95, rag: 0.02 },
+    ),
+  );
+  mount(head, "Scrivener's candle, beard, goggles, quill and hood", face);
+  mount(head, "Scrivener's eyes and the pool of wax", glowParts, glow);
+  // the flame, as the Wick's, on his wick
+  // (its halo kept small, so it does not wash over his face)
+  const flame = Cy({ color: 0xffb04a, size: 0.95, glow: 0.32 });
+  flame.group.position.set(0, top + 0.045, 0), head.add(flame.group);
+  // ---- the idle
+  let t = rng() * 10,
+    line = 0,
+    k = 1;
+  const flamePos = new He();
+  const sweep = [0.02, -0.3],
+    period = 7.5;
+  function update(dt = 0, { night = 1 } = {}) {
+    dt = Math.min(0.1, Math.max(0, Number(dt) || 0));
+    t += dt;
+    // the flame: soft, never still
+    k = 1 + 0.06 * Math.sin(t * 7.1) + 0.04 * Math.sin(t * 12.7 + 1.3) + 0.03 * Math.sin(t * 3.3);
+    flame.outerMat.uniforms.uT.value = t;
+    flame.innerMat.uniforms.uT.value = t * 1.13;
+    flame.outerMat.uniforms.uLean.value.set(0.04 * Math.sin(t * 0.9), 0);
+    flame.outer.scale.y = 0.27 * 0.95 * (0.96 + 0.06 * Math.sin(t * 5.3) + 0.03 * Math.sin(t * 11.9));
+    flame.halo.material.opacity = 0.32 * k * (0.75 + 0.25 * Math.max(0, Math.min(1, night)));
+    // its light on his face, beard and hands (where it is, in the world)
+    flame.group.updateWorldMatrix(!0, !1), flame.group.getWorldPosition(flamePos);
+    flameU.value.set(flamePos.x, flamePos.y + 0.05, flamePos.z + 0.12, 3.2 * k);
+    // a slow breath
+    body.scale.set(1.08, 1 + 0.008 * Math.sin(t * 1.25), 1.06 * (1 + 0.006 * Math.sin(t * 1.25)));
+    if (seated) {
+      // his finger along a line from its start to its end, then lifted and back to the start of the next line down
+      const p = (t % period) / period,
+        go = Math.min(1, p / 0.8),
+        back = p > 0.8 ? (p - 0.8) / 0.2 : 0,
+        ease = (x) => x * x * (3 - 2 * x);
+      p < 0.01 && (line = Math.floor(t / period) % 5);
+      arm.rotation.y = back
+        ? sweep[1] + (sweep[0] - sweep[1]) * ease(back)
+        : sweep[0] + (sweep[1] - sweep[0]) * go;
+      arm.rotation.x = back ? -0.035 * Math.sin(back * Math.PI) : 0;
+      arm.position.set(shoulderR.x, shoulderR.y, shoulderR.z - 0.035 * line);
+      head.rotation.z = 0.03 * Math.sin(t * 0.4);
+    } else head.rotation.z = 0.02 * Math.sin(t * 0.5);
+  }
+  update(0);
+  root.update = update;
+  root.flame = () => k;
+  // where his flame is, in his own frame (for a light that follows it)
+  root.flameAt = () => {
+    root.updateWorldMatrix(!0, !0);
+    return flame.group.getWorldPosition(new He());
+  };
+  // (the flame's shapes are the Wick's, shared: they are not freed)
+  flame.group.traverse((o) => (o.userData.shared = !0));
+  root.dispose = () => {
+    root.removeFromParent?.();
+    root.traverse((o) => o.isMesh && !o.userData.shared && o.geometry?.dispose?.());
+    mat.dispose(), glow.dispose();
+    for (const m of flame.mats) m.dispose();
+  };
+  root.userData.parts = { body, head, arm: armMesh, flame };
+  return root;
+}
+// Glasswater's two new looks on their own, for pictures (the debug hook looks, ?debug=1 only), since nothing in play
+// makes them yet. Each shows its model in the hall at its hour with a camera held on it:
+//   scrivener(pose, view): pose "seated" (in his chair at the desk, tracing the ledger, his flame lighting the desk) or
+//     "standing" (on the island by the desk, the ledger to his chest); view "desk" (the designer's view of him at the
+//     desk), "front", "side", "face", "lineup" (standing among Murk, Burr and Hob, for their sizes) or "none" (the
+//     camera left to the game). At night, before the Dimming, unless o.hour is "dusk" or "day".
+//   sleeper(view): see glassSleeperViews.
+// clear() takes it all away and gives the camera back. shown() names what is out; tris(name) counts a model's triangles.
+function glassLooksDebug(game) {
+  let shown = [],
+    raf = 0,
+    hold = null,
+    overlay = null,
+    studio = null;
+  const quality = () => {
+      try {
+        return game.render?.getQuality?.() || "high";
+      } catch {
+        return "high";
+      }
+    },
+    scene = () => game.render?.scene,
+    inHall = () => game.state?.run?.zone === "glasswater" && !!glassLibNow,
+    nightK = () => {
+      let p = game.state?.run?.phase;
+      return p === "gloomtide" ? 1 : p === "dusk" ? 0.5 : 0;
+    },
+    // the island's top (or the water) under a point, found by a ray from above
+    groundY = (x, z, fallback = 0.66) => {
+      let lib = glassLibNow?.group;
+      if (!lib) return fallback;
+      let ray = new Ha.Raycaster(new He(x, 6, z), new He(0, -1, 0), 0, 7),
+        hit = ray
+          .intersectObject(lib, !0)
+          .find((h) => h.point.y > 0.2 && h.point.y < 2.5 && !h.object.isSprite);
+      return hit ? hit.point.y : fallback;
+    };
+  function tick() {
+    raf = 0;
+    let dt = Math.min(0.1, Number(game.time?.dt) || 0.016),
+      run = game.state?.run;
+    hold && run && (run.phaseTime = hold.t);
+    for (let s of shown)
+      try {
+        s.tick?.(dt);
+      } catch (err) {
+        game.errors?.push?.(`looks.${s.name}: ${err?.message || err}`);
+      }
+    (shown.length || hold) && (raf = requestAnimationFrame(tick));
+  }
+  const run = () => raf || (raf = requestAnimationFrame(tick)),
+    add = (name, obj, tickFn, dispose) => {
+      obj.userData.looksDebug = !0;
+      Ws(obj, { cast: !0, receive: !0, reflect: !0 });
+      scene().add(obj), shown.push({ name, obj, tick: tickFn, dispose }), run();
+      return obj;
+    },
+    hour = (h = "night") => {
+      let at = { night: ["gloomtide", 10], dusk: ["dusk", 7], day: ["calm", 36], dimmed: ["gloomtide", 75] }[
+          h
+        ] || ["gloomtide", 10],
+        run0 = game.state?.run;
+      run0 && run0.phase !== at[0] && game.debug?.setPhase?.(at[0]);
+      hold = { t: at[1] };
+      run0 && (run0.phaseTime = at[1]);
+      glassLibNow?.snap?.();
+      run();
+    },
+    camera = (pos, look, fov = 40) =>
+      game.render?.setIntroCamera?.({ pos: pos.toArray(), look: look.toArray(), fov, w: 1 }),
+    // (o.raft false: the raft is left where it is)
+    raftTo = (x, z, yaw = 0) => raftOk && game.player?.teleport?.({ x, z }, yaw);
+  let raftOk = !0;
+  function clear() {
+    // (each model is freed by its own dispose, the others by theirs)
+    for (let s of shown)
+      try {
+        s.obj.removeFromParent?.(), s.dispose ? s.dispose() : s.obj.dispose?.();
+      } catch {}
+    shown = [];
+    hold = null;
+    glassLibNow?.scrivenerFlame?.(null, 0);
+    game.render?.setIntroCamera?.(null);
+    overlay && (overlay.remove(), (overlay = null));
+    studio && (studio.stop(), (studio = null));
+  }
+  function scrivener(pose = "seated", view = "desk", o = {}) {
+    if (!inHall() || !scene()) return null;
+    clear();
+    raftOk = o.raft !== !1;
+    let q = o.quality || quality(),
+      D = glassHall.desk,
+      m = makeScrivener({ pose, quality: q }),
+      seated = pose !== "standing",
+      at = seated
+        ? { x: D.seat.x, y: D.top, z: D.seat.z, yaw: D.seat.yaw }
+        : { x: o.x ?? 1.6, z: o.z ?? 22.0, yaw: o.yaw ?? 0 };
+    seated || (at.y = groundY(at.x, at.z));
+    m.position.set(at.x, at.y, at.z), (m.rotation.y = at.yaw);
+    add("scrivener", m, (dt) => {
+      m.update(dt, { night: nightK() });
+      glassLibNow?.scrivenerFlame?.(m.flameAt(), m.flame());
+    });
+    hour(o.hour || "night");
+    // (out of frame, and out of his reach, so the hunt's talk does not start)
+    raftTo(o.raftX ?? 9.6, o.raftZ ?? 19.8, 0);
+    let p = new He(at.x, at.y, at.z),
+      f = new He(Math.sin(at.yaw), 0, Math.cos(at.yaw)),
+      r = new He(-f.z, 0, f.x),
+      up = (h) => new He(0, h, 0),
+      head = () => m.flameAt().add(new He(0, -0.22, 0));
+    if (view === "desk")
+      camera(
+        p.clone().addScaledVector(f, 2.75).addScaledVector(r, -0.75).add(up(1.9)),
+        p.clone().addScaledVector(f, 0.55).add(up(1.22)),
+        40,
+      );
+    else if (view === "front")
+      camera(p.clone().addScaledVector(f, 2.7).add(up(1.25)), p.clone().add(up(0.88)), 40);
+    else if (view === "side")
+      camera(p.clone().addScaledVector(r, 2.7).add(up(1.25)), p.clone().add(up(0.88)), 40);
+    else if (view === "back")
+      camera(p.clone().addScaledVector(f, -2.6).add(up(1.4)), p.clone().add(up(0.9)), 40);
+    else if (view === "face") {
+      let hp = head();
+      camera(
+        hp.clone().addScaledVector(f, 0.95).addScaledVector(r, -0.18).add(up(0.08)),
+        hp.clone().add(up(0.02)),
+        34,
+      );
+    } else if (view === "lineup") {
+      // Murk (as he sits on his barge), Burr and Hob beside him, all on the island south of the desk
+      let row = [
+          ["murk", -2.0],
+          ["burr", 0.95],
+          ["hob", 2.15],
+        ],
+        z0 = 21.75;
+      m.position.set(-0.45, groundY(-0.45, z0), z0), (m.rotation.y = 0);
+      for (let [who, x] of row) {
+        let y = groundY(x, z0),
+          made =
+            who === "murk"
+              ? buildMurkMerchant(null, (mm) => mm)
+              : who === "burr"
+                ? makeBurr({ low: q === "low" })
+                : makeRockWick(),
+          obj = made.root;
+        obj.position.set(x, y, z0);
+        // (lit by the hall as he is, for the picture: each of their own toon materials, never a shared one)
+        let tier = glassLookTier(q);
+        obj.traverse((c) => {
+          for (let mm of [].concat(c.material || []))
+            mm.userData?.rim &&
+              !mm.userData.gwLooksLit &&
+              ((mm.userData.gwLooksLit = !0),
+              glassLibLit(mm, tier ? (tier > 1 ? GW_LIB_MAX_W : 4) : 0, tier ? GW_LIB_L : 3));
+        });
+        add(who, obj, who === "burr" ? (dt) => made.update(dt, { night: nightK() }) : null, () =>
+          made.dispose
+            ? made.dispose()
+            : obj.traverse((c) => {
+                c.isMesh && c.geometry?.dispose?.();
+                c.isMesh && [].concat(c.material).forEach((mm) => mm?.dispose?.());
+              }),
+        );
+      }
+      camera(new He(0, 2.1, z0 + 4.4), new He(0, 1.0, z0), 46);
+    }
+    return { at, view };
+  }
+  // The Sleeper, `length` metres (o.length, 11 by default: over three times the raft's length), swimming:
+  //   "above": from above through the clear water, gliding beneath the raft (the concept picture's view of the pass);
+  //   "side": side on in the water, the camera under it with her; "surface": side on, just under the surface, from the
+  //   raft's height; "scale": beside the raft, for her size; "profile": side on by herself on a dark ground, the
+  //   designer's picture's view; "eye": close on her eye and its motes, on the dark ground; "card": her catch card's
+  //   sketch and her Journal drawing.
+  // At night, before the Dimming (o.hour as for the Scrivener).
+  const SLEEPER_SPECIES = {
+    id: "lanterneye_sleeper",
+    name: "Lanterneye Sleeper",
+    model: { shape: "trout", ink: "sleeper", eyes: "milky", body: 0x5f6553, belly: 0x8a8f7c, fin: 0x5a6050 },
+  };
+  function studioOf(o, setup) {
+    let R = game.render?.renderer,
+      cv = document.createElement("canvas");
+    if (!R) return null;
+    cv.dataset.looks = "studio";
+    cv.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;z-index:99998;display:block";
+    document.body.appendChild(cv);
+    let r = new Ha.WebGLRenderer({ canvas: cv, antialias: !0 }),
+      sc = new Ha.Scene(),
+      cam = new Ha.PerspectiveCamera(30, 1, 0.05, 300),
+      key = new Ha.DirectionalLight(0xffffff, 1.4),
+      fish = makeLanterneyeSleeper({ length: o.length ?? 11, quality: o.quality || quality(), hall: !1 });
+    (r.outputColorSpace = R.outputColorSpace), (r.toneMapping = R.toneMapping);
+    (r.toneMappingExposure = R.toneMappingExposure), r.setPixelRatio(1);
+    sc.background = new Vt(o.ground ?? 0x050607);
+    key.position.set(3, 8, 2), sc.add(new Ha.HemisphereLight(0xdde4e2, 0x2a2c28, 1.1), key, fish);
+    setup(fish, cam);
+    let live = !0;
+    return {
+      fish,
+      tick(dt) {
+        if (!live) return;
+        fish.update(dt, { swim: o.swim ?? 0.25, night: o.night ?? 0.7 });
+        let w = innerWidth,
+          h = innerHeight;
+        (cam.aspect = w / h), cam.updateProjectionMatrix(), r.setSize(w, h, !1), r.render(sc, cam);
+      },
+      stop() {
+        (live = !1), cv.remove(), fish.dispose(), r.dispose();
+      },
+    };
+  }
+  function sleeper(view = "above", o = {}) {
+    if (!inHall() || !scene()) return null;
+    clear();
+    raftOk = o.raft !== !1;
+    let q = o.quality || quality(),
+      L = o.length ?? 11;
+    hour(o.hour || "night");
+    if (view === "profile" || view === "eye") {
+      raftTo(-3.4, 26.5, 0);
+      studio = studioOf({ ...o, quality: q }, (fish, cam) => {
+        if (view === "profile") {
+          // side on from her right, a little above and a little toward her head, as the designer drew her
+          let el = o.el ?? 0.15,
+            az = o.az ?? 0.1,
+            d = L * 1.02;
+          cam.fov = 30;
+          cam.position.set(
+            d * Math.cos(el) * Math.cos(az),
+            d * Math.sin(el) + L * 0.012,
+            d * Math.cos(el) * Math.sin(az),
+          );
+          cam.lookAt(0, -L * 0.012, -L * 0.03);
+        } else {
+          let e = fish.eyesAt()[0];
+          cam.fov = 28;
+          cam.position.set(e.x + L * 0.11, e.y + L * 0.03, e.z + L * 0.035);
+          cam.lookAt(e.x, e.y + L * 0.004, e.z - L * 0.01);
+        }
+      });
+      studio &&
+        shown.push({ name: "sleeper", obj: studio.fish, tick: (dt) => studio?.tick(dt), dispose: () => {} });
+      run();
+      return { view, length: L };
+    }
+    if (view === "card") {
+      raftTo(-3.4, 26.5, 0);
+      overlay = document.createElement("div");
+      overlay.dataset.looks = "card";
+      overlay.style.cssText =
+        "position:fixed;inset:0;z-index:99999;display:flex;gap:28px;justify-content:center;align-items:center;background:#0d0c12";
+      overlay.innerHTML =
+        `<div style="width:520px;padding:22px 24px;border-radius:14px;background:rgb(26,24,32);color:#ece8f4;font:600 22px/1.3 var(--f-body,serif);text-align:center"><div style="font:400 13px/1 var(--f-body,serif);letter-spacing:.2em;color:#c9b98e;margin-bottom:10px">CATCH CARD</div><div class="gw-cc-art" style="position:relative;width:460px;height:200px;margin:0 auto"></div><div style="margin-top:8px">Lanterneye Sleeper</div></div>` +
+        `<div style="width:520px;padding:22px 24px;border-radius:14px;background:rgb(26,24,32);color:#ece8f4;font:600 22px/1.3 var(--f-body,serif);text-align:center"><div style="font:400 13px/1 var(--f-body,serif);letter-spacing:.2em;color:#c9b98e;margin-bottom:10px">JOURNAL</div><div class="gw-jr-art" style="position:relative;width:460px;height:200px;margin:0 auto"></div><div style="margin-top:8px">Lanterneye Sleeper</div></div>`;
+      document.body.appendChild(overlay);
+      let a = document.createElement("canvas"),
+        b = document.createElement("canvas");
+      try {
+        Or(a, SLEEPER_SPECIES, { w: 460, h: 200, pad: 0.05, color: "#ece8f4" });
+        ch(b, SLEEPER_SPECIES, { w: 460, h: 200, pad: 0.05 });
+      } catch (err) {
+        game.errors?.push?.(`looks.card: ${err?.message || err}`);
+      }
+      overlay.querySelector(".gw-cc-art").appendChild(a), overlay.querySelector(".gw-jr-art").appendChild(b);
+      return { view };
+    }
+    let fish = makeLanterneyeSleeper({ length: L, quality: q }),
+      place = (x, y, z, yaw) => (fish.position.set(x, y, z), (fish.rotation.y = yaw));
+    add("sleeper", fish, (dt) =>
+      fish.update(dt, {
+        swim: o.swim ?? 0.45,
+        night: nightK(),
+        // (seen from above: on low she is drawn on the surface too; from under the water, only below it)
+        surface:
+          view === "side" ? null : Number(game.water?.getHeight?.(fish.position.x, fish.position.z)) || 0,
+      }),
+    );
+    if (view === "above") {
+      // the concept picture's camera, high over the nave looking south to the desk; she glides under the raft
+      raftTo(0.6, 9, 0.3);
+      place(o.x ?? 1.0, o.y ?? -1.15, o.z ?? 3.4, o.yaw ?? 2.3);
+      camera(new He(0.3, 15.5, -3.5), new He(0, -2.5, 13), 56);
+    } else if (view === "side" || view === "surface") {
+      raftTo(-6, 0, 0);
+      place(0, view === "side" ? -2.4 : -0.95, 4, Math.PI / 2);
+      view === "side"
+        ? camera(new He(-0.6, -2.0, 4 + L * 1.05), new He(-0.6, -2.4, 4), 50)
+        : camera(new He(-0.4, 2.6, 4 + L * 0.95), new He(-0.4, -0.9, 4), 50);
+    } else if (view === "scale") {
+      raftTo(0, 6, 0);
+      place(3.0, -0.75, 5.2, Math.PI);
+      camera(new He(8.5, 7.5, 13.5), new He(1.5, -0.3, 5.5), 44);
+    } else return clear(), null;
+    return { view, length: L };
+  }
+  return {
+    scrivener,
+    sleeper,
+    clear,
+    shown: () => shown.map((s) => s.name),
+    // (the hook's own model of that name, else any)
+    tris(name) {
+      let o = null,
+        n = 0;
+      scene()?.traverse((c) => !o && c.name === name && c.userData.looksDebug && (o = c));
+      o = o || scene()?.getObjectByName(name);
+      o?.traverse((c) => {
+        if (!(c.isMesh || c.isPoints) || !c.geometry || c.visible === !1) return;
+        let k = c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count;
+        c.isMesh && (n += (k / 3) * (c.isInstancedMesh ? c.count : 1));
+      });
+      return Math.round(n);
+    },
+  };
+}
+// The Lanterneye Sleeper, Glasswater's legend (glasswater-plan.md, "The story"), to the designer's picture of her, side
+// on: a Greenland shark so old she may have seen the lamps lit. A long, thick, rounded body tapering to a slim tail
+// stock; a short, blunt, rounded snout with a soft closed smile; five gill slits; broad pectoral fins, a small pelvic
+// fin, a small first back fin at mid-back and a smaller second one near the tail, and a tail with a long upper lobe.
+// Smooth, softly shaded skin, mottled olive-grey with tan blotches all over, her fins too. Her eyes are small, milky
+// and pale blue, blind, with a few tiny pale motes clinging above each, glowing faintly (the "pale light" of the hunt).
+// `length` in metres (snout to the upper lobe's tip); quality "low" | "medium" | "high". Local coordinates face +Z, her
+// middle at the origin. The group's update(dt, { swim, night }) runs her slow swim (body and tail sway, `swim` 0 to 1)
+// and her motes' glow and drift (brighter with `night`); dispose() frees all she made.
+const GLASS_SLEEPER = {
+  // her outline, along her length t (0 the snout, 1 the tail's tip), in lengths: full depth, full width, the middle's
+  // height (to the designer's picture: deepest about a third of the way back, the snout a little low)
+  depth: [
+    [0, 0.0],
+    [0.005, 0.045],
+    [0.015, 0.075],
+    [0.03, 0.1],
+    [0.06, 0.126],
+    [0.1, 0.143],
+    [0.15, 0.156],
+    [0.2, 0.172],
+    [0.28, 0.184],
+    [0.36, 0.188],
+    [0.44, 0.182],
+    [0.52, 0.17],
+    [0.6, 0.148],
+    [0.68, 0.115],
+    [0.76, 0.083],
+    [0.82, 0.056],
+    [0.86, 0.042],
+    [0.9, 0.024],
+  ],
+  width: [
+    [0, 0.0],
+    [0.005, 0.05],
+    [0.015, 0.085],
+    [0.03, 0.112],
+    [0.06, 0.135],
+    [0.1, 0.152],
+    [0.15, 0.162],
+    [0.2, 0.163],
+    [0.3, 0.166],
+    [0.4, 0.16],
+    [0.5, 0.148],
+    [0.6, 0.126],
+    [0.7, 0.096],
+    [0.78, 0.062],
+    [0.84, 0.034],
+    [0.9, 0.018],
+  ],
+  mid: [
+    [0, -0.014],
+    [0.08, -0.009],
+    [0.2, -0.004],
+    [0.4, 0.0],
+    [0.6, 0.004],
+    [0.78, 0.01],
+    [0.86, 0.016],
+    [0.9, 0.028],
+  ],
+  eye: { t: 0.1, up: -0.04, r: 0.0095 },
+  skin: { top: "#5c5e50", flank: "#686a5c", belly: "#7e8074", tan: "#988e6c", dark: "#42443a" },
+};
+// Her skin's picture: u along her length, v round her (0 the top of her back, 0.25 her right side (+x), 0.5 the belly):
+// mottled olive-grey, paler below, tan blotches all over and darker clouds among them, five gill slits each side, a soft
+// closed smile, her nostrils, the dark ring round each eye; and a white corner (u, v near 1, 0) the eyes are drawn from.
+function glassSleeperSkin(size = 512, seed = 41011) {
+  const S = GLASS_SLEEPER.skin,
+    rnd = jc(seed),
+    W = size * 2,
+    H = size;
+  return hk(W, H, (x) => {
+    let g = x.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, S.top), g.addColorStop(0.22, S.flank), g.addColorStop(0.5, S.belly);
+    g.addColorStop(0.78, S.flank), g.addColorStop(1, S.top);
+    (x.fillStyle = g), x.fillRect(0, 0, W, H);
+    // the snout a little darker, and the tail's stock
+    let s = x.createLinearGradient(0, 0, W, 0);
+    s.addColorStop(0, "rgba(30,34,28,0)"), s.addColorStop(0.08, "rgba(30,34,28,0)");
+    s.addColorStop(0.8, "rgba(30,34,28,0)"), s.addColorStop(1, "rgba(30,34,28,.25)");
+    (x.fillStyle = s), x.fillRect(0, 0, W, H);
+    // the mottling: two fields of soft noise wrapped round her, tan blotches where one is high, darker clouds where the
+    // other is, both fewer on her belly
+    const img = x.getImageData(0, 0, W, H),
+      d = img.data,
+      hash = (i, j, k) => {
+        let h = Math.imul(i * 374761393 + j * 668265263 + k * 2147483 + seed, 1274126177);
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+      },
+      noise = (u, v, per, k) => {
+        let i = Math.floor(u),
+          j = Math.floor(v),
+          fu = u - i,
+          fv = v - j;
+        (fu = fu * fu * (3 - 2 * fu)), (fv = fv * fv * (3 - 2 * fv));
+        let j0 = ((j % per) + per) % per,
+          j1 = (j0 + 1) % per,
+          a = hash(i, j0, k),
+          b = hash(i + 1, j0, k),
+          c = hash(i, j1, k),
+          e = hash(i + 1, j1, k);
+        return a + (b - a) * fu + (c - a) * fv + (a - b - c + e) * fu * fv;
+      },
+      fbm = (u, v, per, k) =>
+        noise(u, v, per, k) * 0.55 +
+        noise(u * 2, v * 2, per * 2, k + 1) * 0.3 +
+        noise(u * 4, v * 4, per * 4, k + 2) * 0.15,
+      smooth = (a, b, t) => {
+        t = Math.max(0, Math.min(1, (t - a) / (b - a)));
+        return t * t * (3 - 2 * t);
+      },
+      rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255),
+      tan = rgb(S.tan),
+      dark = rgb(S.dark);
+    for (let py = 0; py < H; py++) {
+      const vv = py / H,
+        under = 1 - 0.6 * Math.max(0, 1 - Math.abs(vv - 0.5) / 0.16);
+      for (let px = 0; px < W; px++) {
+        const uu = px / W,
+          o = (py * W + px) * 4,
+          t = smooth(0.57, 0.66, fbm(uu * 64, vv * 30, 30, 1)) * 0.6 * under,
+          c = smooth(0.52, 0.7, fbm(uu * 30, vv * 14, 14, 7)) * 0.42 * under;
+        for (let ch = 0; ch < 3; ch++) {
+          const b = d[o + ch] / 255 + (dark[ch] - d[o + ch] / 255) * c;
+          d[o + ch] = Math.round(255 * (b + (tan[ch] - b) * t));
+        }
+      }
+    }
+    x.putImageData(img, 0, 0);
+    const P = (u, v) => [u * W, v * H],
+      line = (pts, w, col) => {
+        (x.strokeStyle = col), (x.lineWidth = w), (x.lineCap = "round"), x.beginPath();
+        pts.forEach(([u, v], i) => (i ? x.lineTo(...P(u, v)) : x.moveTo(...P(u, v))));
+        x.stroke();
+      };
+    for (const side of [1, -1]) {
+      const V = (v) => (side > 0 ? v : 1 - v);
+      // five gill slits, leaning back at the top, the last ones longer
+      for (let k = 0; k < 5; k++) {
+        let u = 0.178 + k * 0.0125,
+          len = 0.1 + 0.012 * k;
+        line(
+          [
+            [u - 0.004, V(0.27)],
+            [u - 0.0045, V(0.27 + len * 0.5)],
+            [u - 0.0105, V(0.27 + len)],
+          ],
+          size / 150,
+          "rgba(22,26,22,.92)",
+        );
+        line(
+          [
+            [u + 0.002, V(0.275)],
+            [u + 0.0015, V(0.27 + len * 0.5)],
+            [u - 0.004, V(0.27 + len * 0.95)],
+          ],
+          size / 300,
+          "rgba(150,156,136,.35)",
+        );
+      }
+      // the soft closed smile, from under the snout back below the eye, turning up at its end
+      line(
+        [
+          [0.012, V(0.49)],
+          [0.04, V(0.45)],
+          [0.08, V(0.415)],
+          [0.115, V(0.395)],
+          [0.128, V(0.372)],
+        ],
+        size / 190,
+        "rgba(28,30,26,.85)",
+      );
+      // a nostril, low in front of the eye
+      x.fillStyle = "rgba(24,28,24,.9)";
+      x.beginPath(), x.ellipse(...P(0.034, V(0.33)), size / 120, size / 170, 0, 0, 7), x.fill();
+      // the dark ring round the eye
+      const E = GLASS_SLEEPER.eye;
+      x.strokeStyle = "rgba(34,38,34,.8)";
+      x.lineWidth = size / 90;
+      x.beginPath(),
+        x.ellipse(...P(E.t, V(0.25 - E.up / (2 * Math.PI))), size / 48, size / 30, 0, 0, 7),
+        x.stroke();
+    }
+    // across the front of the snout, the smile's middle
+    line(
+      [
+        [0.012, 0.49],
+        [0.006, 0.5],
+        [0.012, 0.51],
+      ],
+      size / 190,
+      "rgba(28,30,26,.85)",
+    );
+    // the white corner, for the eyes
+    (x.fillStyle = "#ffffff"), x.fillRect(W - 8, 0, 8, 8);
+  });
+}
+function makeLanterneyeSleeper({ length = GLASS_SLEEPER_CM / 100, quality = "high", hall = !0 } = {}) {
+  const G = GLASS_SLEEPER,
+    L = length,
+    tier = glassLookTier(quality),
+    low = tier === 0,
+    root = new fo(),
+    depth = qd(G.depth),
+    width = qd(G.width),
+    mid = qd(G.mid),
+    // her swim, shared by her body's shader and her motes: x moves by A(t) sin(phase - k t)
+    swimU = { uSwim: { value: new Ko(0, 0, L, 4.4) } },
+    tex = glassSleeperSkin([256, 512, 1024][tier]),
+    mat = sa({
+      color: 0xffffff,
+      map: tex,
+      vertexColors: !0,
+      rim: 0.08,
+      rimColor: 0x8a9a96,
+      rimPower: 0.62,
+      gloss: 0.04,
+      steps: 8,
+    }),
+    zOf = (t) => L * (0.5 - t),
+    pos = [],
+    nrm = [],
+    uv = [],
+    col = [],
+    idx = [];
+  root.name = "Lanterneye Sleeper";
+  // the swim: her head barely moves, her tail most
+  const swimming = (m) => {
+    const prev = m.onBeforeCompile,
+      key = m.customProgramCacheKey?.bind(m);
+    m.onBeforeCompile = (sh, r) => {
+      prev?.call(m, sh, r);
+      sh.uniforms.uSwim = swimU.uSwim;
+      sh.vertexShader = sh.vertexShader
+        .replace("#include <common>", "#include <common>\nuniform vec4 uSwim;")
+        .replace(
+          "#include <begin_vertex>",
+          `#include <begin_vertex>
+{ float t = clamp(0.5 - transformed.z / uSwim.z, 0.0, 1.0);
+  transformed.x += uSwim.y * uSwim.z * (0.012 + 0.075 * t * t) * sin(uSwim.x - uSwim.w * t); }`,
+        );
+    };
+    m.customProgramCacheKey = () => `${key ? key() : ""}|gwSleeper`;
+    return m;
+  };
+  swimming(mat);
+  // (in the hall she takes its light as its surfaces do, and under the water its teal: so she is seen through it)
+  hall && glassLookLit(mat, tier, 0.45, 1);
+  // her own pale light in her scenes (setOwnLight): a soft teal-white light on her whole body, most on her back, laid
+  // after the water's darkening so she is plainly seen under the clear water; none (0) elsewhere
+  const ownU = { value: new Ko(0.62, 0.9, 0.92, 0) };
+  {
+    const prev = mat.onBeforeCompile,
+      key = mat.customProgramCacheKey?.bind(mat);
+    mat.onBeforeCompile = (sh, r) => {
+      prev?.call(mat, sh, r);
+      sh.uniforms.uOwnLight = ownU;
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform vec4 uOwnLight;")
+        .replace(
+          /(#include <opaque_fragment>)(?![\s\S]*#include <opaque_fragment>)/,
+          `{ vec3 gwOwnN = inverseTransformDirection(normal, viewMatrix);
+  outgoingLight += diffuseColor.rgb * uOwnLight.rgb * uOwnLight.a * (0.55 + 0.45 * max(gwOwnN.y, 0.0)); }
+$1`,
+        );
+    };
+    mat.customProgramCacheKey = () => `${key ? key() : ""}|gwOwn`;
+  }
+  // ---- her body: rings along her length, rounded, the belly a little flatter; uv round her
+  const rows = [22, 34, 56][tier],
+    around = [12, 18, 28][tier],
+    tEnd = 0.9,
+    ringAt = (t, a) => {
+      const hh = (depth(t) / 2) * L,
+        hw = (width(t) / 2) * L,
+        c = Math.cos(a),
+        y = mid(t) * L + hh * c * (c < 0 ? 0.92 : 1);
+      return [hw * Math.sin(a), y, zOf(t)];
+    };
+  for (let j = 0; j <= rows; j++) {
+    // (closer rings at the snout, where she rounds off)
+    const s = j / rows,
+      t = tEnd * (s < 0.12 ? 0.12 * (s / 0.12) ** 1.6 : s);
+    for (let k = 0; k <= around; k++) {
+      const a = (k / around) * Math.PI * 2;
+      pos.push(...ringAt(t, a)), uv.push(t, 1 - k / around), col.push(1, 1, 1);
+      if (j && k < around) {
+        const p = (j - 1) * (around + 1) + k,
+          q = p + 1;
+        idx.push(p, q, p + around + 1, q, q + around + 1, p + around + 1);
+      }
+    }
+  }
+  const body = new lo();
+  body.setAttribute("position", new eo(pos, 3)), body.setAttribute("uv", new eo(uv, 2));
+  body.setAttribute("color", new eo(col, 3)), body.setIndex(idx), body.computeVertexNormals();
+  // ---- her fins: flat, a little thick at the root, fanned from the middle of their root; each a band of her skin
+  const parts = [body],
+    // (its outline cut into triangles as drawn, so a swept or notched fin keeps its shape; thick at its root and thin
+    // at its edge by taper(u, w))
+    fin = (outline, map, vBand, thick = 0.006, taper = null) => {
+      const P = [],
+        U = [],
+        I = [],
+        n = outline.length;
+      let wMax = 0;
+      for (const [, w] of outline) wMax = Math.max(wMax, w);
+      const tris = Ha.ShapeUtils.triangulateShape(
+          outline.map(([u, w]) => new Rn(u, w)),
+          [],
+        ),
+        th = taper || ((u, w) => Math.max(0.15, 1 - w / wMax) ** 0.7);
+      for (const side of [1, -1]) {
+        const base = P.length / 3;
+        for (const [u, w] of outline)
+          P.push(...map(u, w, side * thick * L * th(u, w))), U.push(u, vBand + w * 1.4);
+        for (const [a, b, c] of tris)
+          side > 0 ? I.push(base + a, base + b, base + c) : I.push(base + a, base + c, base + b);
+      }
+      // (which way round the outline winds decides which face looks out: the normals are made to point away from
+      // the fin's other face)
+      const g = new lo();
+      g.setAttribute("position", new eo(P, 3)), g.setAttribute("uv", new eo(U, 2));
+      g.setAttribute("color", new eo(new Array(P.length).fill(1), 3)),
+        g.setIndex(I),
+        g.computeVertexNormals();
+      const nr = g.attributes.normal,
+        ps = g.attributes.position;
+      let out = 0;
+      for (let i = 0; i < n; i++)
+        out +=
+          (ps.getX(i) - ps.getX(i + n)) * nr.getX(i) +
+          (ps.getY(i) - ps.getY(i + n)) * nr.getY(i) +
+          (ps.getZ(i) - ps.getZ(i + n)) * nr.getZ(i);
+      if (out < 0) {
+        for (let k = 0; k < I.length; k += 3) {
+          const t0 = I[k + 1];
+          (I[k + 1] = I[k + 2]), (I[k + 2] = t0);
+        }
+        g.setIndex(I), g.computeVertexNormals();
+      }
+      parts.push(g);
+    },
+    topAt = (t) => mid(t) * L + (depth(t) / 2) * L,
+    smooth = (pts, n) =>
+      xa(
+        pts.map(([a, b]) => [a, b, 0]),
+        n,
+      ).map((p) => [p.x, p.y]);
+  // the first back fin, small, at mid-back; the second, smaller, near the tail
+  for (const [pts, n] of [
+    [
+      [
+        [0.488, 0],
+        [0.505, 0.02],
+        [0.522, 0.038],
+        [0.538, 0.047],
+        [0.548, 0.044],
+        [0.551, 0.03],
+        [0.555, 0.014],
+        [0.568, 0.004],
+        [0.562, 0],
+      ],
+      low ? 7 : 14,
+    ],
+    [
+      [
+        [0.738, 0],
+        [0.752, 0.016],
+        [0.766, 0.026],
+        [0.775, 0.025],
+        [0.777, 0.014],
+        [0.79, 0.003],
+        [0.785, 0],
+      ],
+      low ? 5 : 10,
+    ],
+  ])
+    fin(smooth(pts, n), (u, w, off) => [off, topAt(u) - 0.006 * L + w * L, zOf(u)], 0.06);
+  // the tail: the upper lobe long, rising from the stock, the lower lobe short
+  fin(
+    smooth(
+      [
+        [0.83, 0.034],
+        [0.88, 0.052],
+        [0.93, 0.08],
+        [0.97, 0.106],
+        [1.0, 0.126],
+        [0.988, 0.104],
+        [0.962, 0.072],
+        [0.94, 0.042],
+        [0.928, 0.018],
+        [0.934, -0.01],
+        [0.948, -0.044],
+        [0.956, -0.068],
+        [0.94, -0.062],
+        [0.912, -0.04],
+        [0.884, -0.024],
+        [0.852, -0.01],
+        [0.83, 0.0],
+      ],
+      low ? 12 : 26,
+    ).map(([u, y]) => [u, y + 0.2]),
+    (u, y, off) => [off, (y - 0.2) * L, zOf(u)],
+    0.3,
+    0.006,
+    (u) => Math.max(0.15, 1 - (u - 0.83) / 0.17),
+  );
+  // the pectoral fins: broad, low on her flanks, swept back and down; the pelvic fins small, under her belly
+  for (const side of [1, -1]) {
+    fin(
+      smooth(
+        [
+          [0.235, 0],
+          [0.262, 0.04],
+          [0.3, 0.08],
+          [0.34, 0.112],
+          [0.372, 0.128],
+          [0.37, 0.104],
+          [0.352, 0.062],
+          [0.332, 0.03],
+          [0.31, 0],
+        ],
+        low ? 8 : 16,
+      ),
+      (u, w, off) => {
+        const hw = (width(u) / 2) * L * 0.86,
+          y = mid(u) * L - (depth(u) / 2) * L * 0.5;
+        return [side * (hw + w * L * 0.6) + off * 0.5, y - w * L * 0.76 + off * side * 0.4, zOf(u)];
+      },
+      0.18,
+    );
+    fin(
+      smooth(
+        [
+          [0.655, 0],
+          [0.672, 0.016],
+          [0.698, 0.027],
+          [0.716, 0.026],
+          [0.71, 0.012],
+          [0.72, 0],
+        ],
+        low ? 5 : 9,
+      ),
+      (u, w, off) => {
+        const hw = (width(u) / 2) * L * 0.5,
+          y = mid(u) * L - (depth(u) / 2) * L * 0.85;
+        return [side * (hw + w * L * 0.45) + off * 0.6, y - w * L * 0.85 + off * side * 0.3, zOf(u)];
+      },
+      0.42,
+    );
+  }
+  // ---- her eyes: milky, pale blue, a little proud of a dark rim (drawn from the skin's white corner)
+  const E = G.eye,
+    eyeAt = (side) => {
+      const a = side > 0 ? Math.PI / 2 - E.up : Math.PI * 1.5 + E.up,
+        p = ringAt(E.t, a);
+      return new He(p[0] * 0.93, p[1], p[2]);
+    };
+  for (const side of [1, -1]) {
+    const c = eyeAt(side),
+      r = E.r * L,
+      q = new ea().setFromEuler(new Ai(0, Math.PI / 2, 0)),
+      paint = (hex) => (g) => {
+        const n = g.attributes.position.count;
+        g.setAttribute(
+          "uv",
+          new eo(
+            new Array(n * 2).fill(0).map((_, i) => (i % 2 ? 0.996 : 0.998)),
+            2,
+          ),
+        );
+        return zn(g, hex);
+      };
+    parts.push(
+      paint(0x3a4038)(Wn(new aa(r * 1.0, r * 0.17, 6, low ? 10 : 16), { p: c.toArray(), q })),
+      paint(0xc4dde0)(
+        Wn(new Ao(r, low ? 10 : 14, low ? 7 : 10), { p: [c.x + side * r * 0.05, c.y, c.z], s: [0.42, 1, 1] }),
+      ),
+      paint(0xf0f7f5)(
+        Wn(new Ao(r * 0.55, low ? 8 : 10, low ? 5 : 7), {
+          p: [c.x + side * r * 0.3, c.y + r * 0.06, c.z + r * 0.05],
+          s: [0.3, 1, 1],
+        }),
+      ),
+    );
+  }
+  const geo = mo(parts),
+    mesh = new An(geo, mat);
+  mesh.name = "Lanterneye Sleeper's body";
+  geo.computeBoundingSphere();
+  // (her swim moves her verts in the shader; her bounds take room for it)
+  geo.boundingSphere.radius *= 1.12;
+  root.add(mesh);
+  for (const g of parts) g.dispose();
+  // (low: the water there shows nothing under it, so she is drawn again, flat and see-through, as a dark mottled shape
+  // on its surface, with her eyes' glow, when update is told where the surface is)
+  let shadow = null,
+    shadowMat = null;
+  if (low && hall) {
+    // (unlit: dark by itself, pale when her own light is on)
+    shadowMat = swimming(
+      new ua({ color: 0x55625c, map: tex, transparent: !0, opacity: 0.6, depthWrite: !1, fog: !0 }),
+    );
+    shadow = new An(geo, shadowMat);
+    shadow.name = "Lanterneye Sleeper's shape under the surface";
+    shadow.scale.y = 0.02;
+    shadow.renderOrder = 10;
+    shadow.visible = !1;
+    root.add(shadow);
+  }
+  // ---- her motes: tiny pale lights clinging above each eye, and a faint glow round them, drifting a little
+  const per = [4, 5, 6][tier],
+    motes = [],
+    coreP = new Float32Array(per * 2 * 3),
+    glowP = new Float32Array(2 * 3);
+  for (const side of [1, -1]) {
+    const c = eyeAt(side),
+      r = E.r * L;
+    for (let i = 0; i < per; i++) {
+      const a = 0.55 + (i / (per - 1)) * 2.0 + 0.12 * Math.sin(i * 7.3);
+      motes.push({
+        side,
+        base: new He(c.x + side * r * 0.3, c.y + Math.sin(a) * r * 1.22, c.z + Math.cos(a) * r * 1.22),
+        ph: i * 1.7 + side,
+      });
+    }
+  }
+  const mkPts = (arr, size, color, opacity) => {
+      const g = new lo();
+      g.setAttribute("position", new Kn(arr, 3));
+      const m = new Ha.PointsMaterial({
+          size,
+          map: b1(64, 2.2),
+          color,
+          transparent: !0,
+          opacity,
+          depthWrite: !1,
+          blending: Qa,
+          sizeAttenuation: !0,
+          fog: !0,
+        }),
+        p = new Ha.Points(g, m);
+      return (p.frustumCulled = !1), root.add(p), { g, m, p };
+    },
+    cores = mkPts(coreP, 0.1 * (L / 8), 0xfff6dc, 0.95),
+    halos = mkPts(glowP, 1.4 * (L / 8), 0xd8f0e8, 0.45);
+  cores.p.name = "Lanterneye Sleeper's motes";
+  halos.p.name = "Lanterneye Sleeper's eye glow";
+  let ph = 0,
+    t = 0,
+    amp = 0.5;
+  const sway = (z) => {
+    const tt = Math.max(0, Math.min(1, 0.5 - z / L));
+    return amp * L * (0.012 + 0.075 * tt * tt) * Math.sin(ph - 4.4 * tt);
+  };
+  const wp = new He();
+  function update(dt = 0, { swim = 0.5, night = 1, surface = null, surfaceK = 1 } = {}) {
+    dt = Math.min(0.1, Math.max(0, Number(dt) || 0));
+    t += dt;
+    // (low) the surface's height in her own frame, for her shape and her motes there
+    let lift = 0;
+    if (shadow) {
+      shadow.visible = Number.isFinite(surface);
+      if (shadow.visible) {
+        root.updateWorldMatrix(!0, !1), root.getWorldPosition(wp);
+        shadow.position.y = (surface - wp.y) / (root.scale.y || 1) + 0.03;
+        shadowMat.opacity =
+          (0.6 + 0.2 * Math.min(1, shadowMat.userData.own || 0)) *
+          Math.max(0, Math.min(1, Number(surfaceK) || 0));
+        lift = shadow.position.y + 0.05;
+      }
+    }
+    amp += (Math.max(0, Math.min(1, Number(swim) || 0)) - amp) * Math.min(1, dt * 2);
+    // a slow beat: about one every 3.5 s at full swim
+    ph += dt * (0.8 + 1.0 * amp);
+    swimU.uSwim.value.set(ph, amp, L, 4.4);
+    const n = Math.max(0, Math.min(1, night));
+    motes.forEach((m, i) => {
+      const d = 0.004 * L;
+      coreP[i * 3] = m.base.x + sway(m.base.z) + m.side * d * 0.3 * Math.sin(t * 0.9 + m.ph);
+      coreP[i * 3 + 1] = (lift || m.base.y) + d * Math.sin(t * 0.7 + m.ph * 1.3);
+      coreP[i * 3 + 2] = m.base.z + d * Math.cos(t * 0.6 + m.ph);
+    });
+    for (const side of [1, -1]) {
+      const c = eyeAt(side),
+        i = side > 0 ? 0 : 1;
+      glowP[i * 3] = c.x + sway(c.z) + side * 0.01 * L;
+      glowP[i * 3 + 1] = (lift || c.y) + 0.006 * L;
+      glowP[i * 3 + 2] = c.z;
+    }
+    cores.g.attributes.position.needsUpdate = !0;
+    halos.g.attributes.position.needsUpdate = !0;
+    cores.m.opacity = (0.55 + 0.4 * n) * (0.9 + 0.1 * Math.sin(t * 2.3));
+    halos.m.opacity = (0.16 + 0.5 * n) * (0.85 + 0.15 * Math.sin(t * 1.1));
+  }
+  update(0);
+  root.update = update;
+  // where her eyes are now, in the world (her motes' light, for a scene to follow)
+  root.eyesAt = () => {
+    root.updateWorldMatrix(!0, !1);
+    return [1, -1].map((s) => eyeAt(s).applyMatrix4(root.matrixWorld));
+  };
+  root.dispose = () => {
+    root.removeFromParent?.();
+    geo.dispose(), mat.dispose(), tex.dispose(), shadowMat?.dispose();
+    cores.g.dispose(), cores.m.dispose(), halos.g.dispose(), halos.m.dispose();
+  };
+  // Her cross-section at t along her length (0 the snout, 1 the tail's tip), in her frame: { z, halfW, top, bottom },
+  // as the fish models give it (the landing show holds a fish by it).
+  root.section = (t, out = {}) => {
+    const tt = Math.max(0, Math.min(1, Number(t) || 0)),
+      u = Math.min(tt, 0.9),
+      tail = tt > 0.9 ? Math.max(0.2, 1 - (tt - 0.9) * 8) : 1,
+      hh = (depth(u) / 2) * L * tail,
+      c = mid(u) * L;
+    out.z = zOf(tt);
+    out.halfW = Math.max(0.004 * L, (width(u) / 2) * L * tail);
+    out.top = c + Math.max(0.004 * L, hh);
+    out.bottom = c - Math.max(0.004 * L, hh);
+    return out;
+  };
+  // Her own pale light (0 none, 1 as in her scenes): on her body, and on low on her shape on the surface (paler, so it
+  // reads as her lit under the water and not as a shadow).
+  root.setOwnLight = (k) => {
+    k = Math.max(0, Math.min(2, Number(k) || 0));
+    ownU.value.w = k * 1.6;
+    shadowMat &&
+      (shadowMat.color.set(0x55625c).lerp(new Vt(0xb4dcd6), Math.min(1, k)), (shadowMat.userData.own = k));
+  };
+  // (the fight's dark shape of a hooked fish: 0 as she is, 1 a dark shape; her motes still glow on it)
+  root.setDark = (k) => mat.color.setScalar(1 - 0.85 * Math.max(0, Math.min(1, Number(k) || 0)));
+  root.userData.length = L;
+  return root;
+}
+// Her model as the fish models are made for the fight and the landing (game.models.createFish's): `o` is the fight's
+// { z, zone } (her length rolled from her record, as for any fish) or a weight (her middle length). { object3d, length,
+// update(dt, t, { swim, struggle }), setSilhouette(k), dispose() }; the rest of a fish model's calls are optional.
+function glassSleeperFish(game, o = 1) {
+  let L = GLASS_SLEEPER_CM / 100;
+  try {
+    let rec = game.data?.SPECIES_BY_ID?.lanterneye_sleeper,
+      cm =
+        o && typeof o == "object"
+          ? Number(o.lengthCm) > 0
+            ? Number(o.lengthCm)
+            : Number.isFinite(o.z) && rec && typeof game.data?.sizeLength == "function"
+              ? Number(game.data.sizeLength(rec, o.z, o.zone ?? "glasswater"))
+              : 0
+          : 0;
+    cm > 50 && cm < 2e3 && (L = cm / 100);
+  } catch {}
+  let quality = "high";
+  try {
+    quality = game.render?.getQuality?.() || "high";
+  } catch {}
+  const m = makeLanterneyeSleeper({
+      length: L,
+      quality,
+      hall: game.state?.run?.zone === "glasswater" && !!glassLibNow,
+    }),
+    night = () => {
+      let p = game.state?.run?.phase;
+      return p === "gloomtide" ? 1 : p === "dusk" ? 0.5 : 0;
+    };
+  m.name = "fish:lanterneye_sleeper";
+  let dark = 0;
+  return {
+    object3d: m,
+    length: L,
+    species: "lanterneye_sleeper",
+    shape: "shark",
+    isStub: !1,
+    section: (t, out) => m.section(t, out),
+    update(dt = 0, t = 0, s = {}) {
+      let swim = Math.min(1, 0.3 + 0.35 * (Number(s?.swim) || 0) + 0.35 * (Number(s?.struggle) || 0));
+      m.update(dt, { swim, night: night() });
+    },
+    setSilhouette(k = 1) {
+      (dark = Math.max(0, Math.min(1, Number(k) || 0))), m.setDark(dark);
+    },
+    get silhouette() {
+      return dark;
+    },
+    dispose() {
+      m.dispose();
+    },
+  };
+}
+// The pass (beat 10) with her in it: the hunt's director (glassLightScene "pass"), her model gliding beneath the raft,
+// huge and slow, her eyes glowing and her motes trailing; short and skippable as it was.
+function makeSleeperPass(game, opts = {}) {
+  return GLASS_LOOKS_IN_PLAY.sleeper ? glassLightScene("pass", game, { ...opts, fish: !0 }) : null;
 }
 // ---- Sporewood's places redressed (the art round, after Mossmere's places and props passes): each of its five places gets
 // what is left of the old gardens there, so it tells its own story. Garden ruins, seed trays, stakes and twine, old cloches
@@ -95752,7 +97948,13 @@ $1`,
     // raft and the night. Until the designer approves his look there is none, and he speaks from his desk in his box.
     if (gwLib) {
       let scrivLit = glassDeskLampLit(e) && !e.cinematic;
-      if (scrivLit && !gwScriv && !gwScrivTried && typeof makeScrivener == "function") {
+      if (
+        scrivLit &&
+        !gwScriv &&
+        !gwScrivTried &&
+        typeof makeScrivener == "function" &&
+        GLASS_LOOKS_IN_PLAY.scrivener
+      ) {
         gwScrivTried = !0;
         try {
           let made = makeScrivener({ low: g }),
@@ -95784,7 +97986,12 @@ $1`,
           gwScriv.update?.(Math.min(0.1, Math.max(0, H)), {
             raft: e.player?.position ?? null,
             night: K?.night ?? 1,
-          }));
+          }),
+        // (and his flame lights the desk warmly while he sits there)
+        gwLib?.scrivenerFlame?.(
+          scrivLit ? (gwScriv.group.flameAt?.() ?? null) : null,
+          scrivLit ? (gwScriv.group.flame?.() ?? 1) : 0,
+        ));
     }
     if (rockAngler) {
       rockAngler.root.visible = e.flow === "playing" && !e.cinematic;
@@ -108798,9 +111005,12 @@ function Cse(e) {
         }
       },
       createFish(f, u = 1) {
-        // A fish not drawn yet (wo.undrawn: the Lanterneye Sleeper, whose model waits for the designer) has no model:
-        // the fight and the landing show only the line and the water, as for a hidden fish.
-        return fishUndrawn(f) ? null : o.createFish(f, u);
+        // A fish not drawn yet (wo.undrawn) has no model: the fight and the landing show only the line and the water,
+        // as for a hidden fish. The Lanterneye Sleeper is the art's own model (glassSleeperFish).
+        if (fishUndrawn(f)) return null;
+        if ((typeof f == "string" ? f : f?.id) === "lanterneye_sleeper" && GLASS_LOOKS_IN_PLAY.sleeper)
+          return glassSleeperFish(e, u);
+        return o.createFish(f, u);
       },
       createCreature(f = "wisp", u = {}) {
         return a.createCreature(f, u);
@@ -126540,9 +128750,30 @@ HUNT_SCENES.crunch = (game, opts) => sporeSceneDirector("crunch", game, opts);
 // Sleeper's own model and the Scrivener's figure wait for the designer: their places are the pass (glassLightScene,
 // "pass") and the desk's seat (wo.hunts.glasswater.character.at), looked up as makeSleeperPass and makeScrivener.
 // A glow sprite as Js makes one, but untouched by fog: the hall's dark night fog would swallow a faint light far off.
+// With `water` (a glow lying on the water, as in her scenes) the half of it that dips under the surface is drawn at
+// the surface's depth, a little above it, not hidden by the water: a sprite faces the camera, so the water would cut
+// it in a hard straight line across its middle. Its look (the place, size and fall-off on screen) is unchanged.
 function glassGlow(o) {
   let s = Js(o);
-  return (s.material.fog = !1), (s.material.needsUpdate = !0), s;
+  s.material.fog = !1;
+  if (o.water) {
+    s.material.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace(
+        "gl_Position = projectionMatrix * mvPosition;",
+        `gl_Position = projectionMatrix * mvPosition;
+	{
+		vec3 gwUp = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );
+		float gwD = dot( modelViewMatrix[ 3 ].xyz, gwUp ) + 0.12, gwP = dot( mvPosition.xyz, gwUp );
+		if ( gwD < 0.0 && gwP < gwD ) {
+			vec4 gwQ = projectionMatrix * vec4( mvPosition.xyz * ( gwD / gwP ), 1.0 );
+			gl_Position.z = gwQ.z / gwQ.w * gl_Position.w;
+		}
+	}`,
+      );
+    };
+    s.material.customProgramCacheKey = () => "glassGlowWater";
+  }
+  return (s.material.needsUpdate = !0), s;
 }
 const GLASS_HUNT_C = {
   mote: 0xe2f6ff,
@@ -126639,14 +128870,14 @@ function makeFrostShard({ low = !1 } = {}) {
 }
 // ---- Glasswater's two scenes: the light rising under the raft (beat 9, on "find") and the pass at the next Dimming
 // (beat 10, on "next"). Directors with the bird's contract, as Sporewood's: made with (game, { report }), they offer
-// begin(cue), update, skip, stop, state and seek. Each is a stand-in of light and motes with no shape of a fish, as
-// the lake film's "below": a large pale light under the raft, and her motes about it.
-//   light: the light comes up from the deep under the raft, holds, and sinks back into the dark (about 5 s).
-//   pass: the light glides slowly under the raft from one side to the other, her motes trailing it (about 8 s).
+// begin(cue), update, skip, stop, state and seek. A large pale light under the raft and her motes about it, as the
+// lake film's "below"; with `fish` (her look, approved: makeSleeperPass for the pass, and the light rising) her model is
+// in it, the light then her eyes' glow at her head:
+//   light: she comes up from the deep under the raft, nose up, holds, and sinks back nose down (about 5 s).
+//   pass: she glides slowly under the raft from one side to the other, her motes trailing her (about 8 s).
 // The scene stops the evening's clock (game.cinematic), frames the raft from above with the landmark camera, and at
 // its end (played or skipped) says its line (Ca.hunts[water].time[rule.line]). Events: "hunt:lightScene" and
-// "hunt:passScene", { phase: "start" | "end", x, z, skipped }. Its pieces are made at begin and freed at its end. Once
-// the Sleeper's model is approved, a director the art makes (makeSleeperPass) is used for the pass in its place.
+// "hunt:passScene", { phase: "start" | "end", x, z, skipped }. Its pieces are made at begin and freed at its end.
 const GLASS_SCENE_RULES = {
   light: {
     length: 5,
@@ -126656,6 +128887,7 @@ const GLASS_SCENE_RULES = {
     depth: 0.06,
     motes: { high: 10, medium: 8, low: 5 },
     frame: { r: 2.6, dist: 10, elev: 48 },
+    fishFrame: { dist: 8.5, elev: 40 },
     back: 0.8,
     line: "lightRose",
   },
@@ -126667,11 +128899,12 @@ const GLASS_SCENE_RULES = {
     depth: 0.06,
     motes: { high: 14, medium: 10, low: 6 },
     frame: { r: 3.2, dist: 12, elev: 52 },
+    fishFrame: { dist: 9, elev: 40 },
     back: 0.9,
     line: "passed",
   },
 };
-function glassLightScene(kind, game, { report = () => {} } = {}) {
+function glassLightScene(kind, game, { report = () => {}, fish: withFish = !1 } = {}) {
   const base = GLASS_SCENE_RULES[kind],
     event = `hunt:${kind}Scene`;
   let scene = null;
@@ -126712,24 +128945,76 @@ function glassLightScene(kind, game, { report = () => {} } = {}) {
       uz = cx;
     let q = safe("quality", () => game.render?.getQuality?.()) || "high",
       group = new fo(),
-      light = glassGlow({ color: GLASS_HUNT_C.light, size: rule.size, opacity: 0, falloff: 1.6 }),
-      halo = glassGlow({ color: GLASS_HUNT_C.lightHalo, size: rule.size * 1.9, opacity: 0, falloff: 1.3 }),
+      light = glassGlow({ color: GLASS_HUNT_C.light, size: rule.size, opacity: 0, falloff: 1.6, water: !0 }),
+      halo = glassGlow({
+        color: GLASS_HUNT_C.lightHalo,
+        size: rule.size * 1.9,
+        opacity: 0,
+        falloff: 1.3,
+        water: !0,
+      }),
       n = Math.max(0, Math.trunc(rule.motes?.[q] ?? rule.motes?.low ?? 0)),
       rng = jc(kind === "light" ? 7711 : 7712),
       motes = [];
     group.name = `huntScene:${kind}`;
     group.add(halo, light);
     for (let i = 0; i < n; i++) {
-      let s = glassGlow({ color: GLASS_HUNT_C.mote, size: 0.38 + 0.2 * rng(), opacity: 0, falloff: 2.6 });
+      let s = glassGlow({
+        color: GLASS_HUNT_C.mote,
+        size: 0.38 + 0.2 * rng(),
+        opacity: 0,
+        falloff: 2.6,
+        water: !0,
+      });
       group.add(s);
       motes.push({ s, a: rng() * Math.PI * 2, r: 0.6 + rng() * 2.4, ph: rng() * 6, lag: rng() });
     }
+    // her model (makeSleeperPass, and the light rising once her look is in play), from just toward the camera's side
+    let fish = withFish
+      ? safe("fish", () =>
+          makeLanterneyeSleeper({ length: GLASS_SLEEPER_CM / 100, quality: q, hall: !!glassLibNow }),
+        ) || null
+      : null;
+    fish && ((fish.rotation.order = "YXZ"), group.add(fish));
+    // (with her: a soft teal light about her body on the water, at her head, middle and tail)
+    let soft = fish
+      ? [0.32, 0, -0.32].map((u) => {
+          let g = glassGlow({ color: 0x5fd0cc, size: 1, opacity: 0, falloff: 1.4, water: !0 });
+          return group.add(g), { g, u };
+        })
+      : [];
     root.add(group);
-    scene = { t: 0, rule, x: at.x, z: at.z, ux, uz, group, light, halo, motes, fired: {}, zone: run.zone };
+    scene = {
+      t: 0,
+      rule,
+      x: at.x,
+      z: at.z,
+      ux,
+      uz,
+      cx,
+      cz,
+      group,
+      light,
+      halo,
+      motes,
+      fish,
+      soft,
+      low: q === "low",
+      fired: {},
+      zone: run.zone,
+    };
     game.cinematic = !0;
+    // (with her in it the camera comes lower and closer, so she reads beside the raft at her own size)
     safe("frame", () =>
       game.render?.frameLandmark?.(
-        { x: at.x, y: 0.2, z: at.z, ...rule.frame, side: [cx, cz] },
+        {
+          x: at.x + (fish ? cx * 1.2 : 0),
+          y: 0.2,
+          z: at.z + (fish ? cz * 1.2 : 0),
+          ...rule.frame,
+          ...(fish ? rule.fishFrame : null),
+          side: [cx, cz],
+        },
         { dur: rule.length - rule.back, back: rule.back },
       ),
     );
@@ -126752,11 +129037,38 @@ function glassLightScene(kind, game, { report = () => {} } = {}) {
       k = span(t, rule.glide[0], rule.glide[0] + 1.6) * (1 - span(t, rule.glide[1] - 1.6, rule.glide[1]));
     }
     let y = waterY(px, pz) + rule.depth,
-      grow = kind === "light" ? 0.55 + 0.45 * k : 1;
+      grow = kind === "light" ? 0.55 + 0.45 * k : 1,
+      glow = 1;
+    // Her model: in the pass she glides along under the raft, a little to the camera's side, at its pace; in the light
+    // rising she comes up from the deep under it, nose up, and sinks back nose down. The light is then her eyes' glow
+    // at her head, smaller and fainter, so she is seen through it.
+    if (s.fish) {
+      let L = s.fish.userData.length || 4.7,
+        off = rule.fishSide ?? 2.3,
+        fx = px + s.cx * off,
+        fz = pz + s.cz * off,
+        rising = kind === "light" && t < (rule.up[1] + rule.down[0]) / 2,
+        fy = waterY(fx, fz) - (rule.fishDepth ?? 0.85) - (kind === "light" ? 5 * (1 - k) : 0),
+        yaw = kind === "light" ? Math.atan2(s.cx, s.cz) + Math.PI / 2 : Math.atan2(s.ux, s.uz);
+      s.fish.position.set(fx, fy, fz);
+      s.fish.rotation.set(kind === "light" ? (rising ? -0.45 : 0.45) * (1 - k) : 0, yaw, 0);
+      // her own pale light on her, a teal pool about her on the water and the floor, and its soft glow on the water
+      s.fish.setOwnLight?.(k);
+      safe("light", () => glassLibNow?.sleeperLight?.({ x: fx, y: fy + 0.9, z: fz }, k));
+      for (let o of s.soft) {
+        let gx = fx + Math.sin(yaw) * L * o.u,
+          gz = fz + Math.cos(yaw) * L * o.u;
+        o.g.position.set(gx, waterY(gx, gz) + 0.04, gz);
+        o.g.scale.setScalar(L * (o.u ? 0.85 : 1.15));
+        o.g.material.opacity = (o.u ? 0.16 : 0.22) * k;
+      }
+      (px = fx + Math.sin(yaw) * L * 0.4), (pz = fz + Math.cos(yaw) * L * 0.4);
+      (y = waterY(px, pz) + rule.depth), (grow *= 0.36), (glow = 0.55);
+    }
     s.light.position.set(px, y, pz), s.halo.position.set(px, y - 0.01, pz);
     s.light.scale.setScalar(rule.size * grow), s.halo.scale.setScalar(rule.size * 1.9 * grow);
-    s.light.material.opacity = 0.62 * k;
-    s.halo.material.opacity = 0.3 * k;
+    s.light.material.opacity = 0.62 * k * glow;
+    s.halo.material.opacity = 0.3 * k * glow;
     for (let i = 0; i < s.motes.length; i++) {
       let mo = s.motes[i],
         a = mo.a + t * (0.25 + 0.1 * mo.lag),
@@ -126777,6 +129089,16 @@ function glassLightScene(kind, game, { report = () => {} } = {}) {
       once = (key, at, fn) => !s.fired[key] && s.t >= at && ((s.fired[key] = !0), safe(key, fn));
     s.t += dt;
     let p = pose(s.t);
+    s.fish &&
+      safe("fish", () =>
+        s.fish.update(dt, {
+          swim: kind === "pass" ? 0.6 : 0.35,
+          night: 1,
+          // (low: her shape on the surface, fading as she goes deep)
+          surface: s.low ? waterY(s.fish.position.x, s.fish.position.z) : null,
+          surfaceK: kind === "light" ? p.k : 1,
+        }),
+      );
     if (kind === "light") {
       once("rise", rule.up[0] + 0.4, () => {
         game.water?.addRipple?.(p.x, p.z, 0.5);
@@ -126804,7 +129126,9 @@ function glassLightScene(kind, game, { report = () => {} } = {}) {
     safe("free", () => {
       s.group.removeFromParent();
       // (the glow textures are shared and cached, so only the materials are freed)
-      for (let sp of [s.light, s.halo, ...s.motes.map((mo) => mo.s)]) sp.material.dispose();
+      for (let sp of [s.light, s.halo, ...s.motes.map((mo) => mo.s), ...s.soft.map((o) => o.g)])
+        sp.material.dispose();
+      s.fish && (s.fish.dispose(), glassLibNow?.sleeperLight?.(null, 0));
     });
     game.cinematic = !1;
     return s;
@@ -126839,9 +129163,13 @@ function glassLightScene(kind, game, { report = () => {} } = {}) {
     },
   };
 }
-// The light rising is always the stand-in; the pass is the art's director once the Sleeper's model is approved
-// (makeSleeperPass, looked up then), else the stand-in.
-HUNT_SCENES.light = (game, opts) => glassLightScene("light", game, opts);
+// The light rising with her model once her look is in play; the pass is the art's director (makeSleeperPass, looked up
+// then), else light and motes only.
+HUNT_SCENES.light = (game, opts) =>
+  glassLightScene("light", game, {
+    ...opts,
+    fish: typeof makeLanterneyeSleeper == "function" && GLASS_LOOKS_IN_PLAY.sleeper,
+  });
 HUNT_SCENES.pass = (game, opts) =>
   (typeof makeSleeperPass == "function" ? makeSleeperPass(game, opts) : null) ||
   glassLightScene("pass", game, opts);
@@ -171385,37 +173713,56 @@ function kd(e, t, n, o, a, s, r, l) {
       e.beginPath(),
       e.arc(t, n, o * 0.45, 0, 7),
       e.fill())
-    : a === "blind"
-      ? ((e.fillStyle = "#d9d6cc"),
+    : a === "milky"
+      ? // (the Lanterneye Sleeper's) milky and pale blue in a dark rim, clouded in its middle
+        ((e.fillStyle = "#3a4038"),
+        e.beginPath(),
+        e.arc(t, n, o * 1.32, 0, 7),
+        e.fill(),
+        (e.fillStyle = "#a9c3c6"),
         e.beginPath(),
         e.arc(t, n, o, 0, 7),
         e.fill(),
-        (e.fillStyle = "rgba(160,170,175,.6)"),
+        (e.fillStyle = "rgba(228,238,236,.92)"),
         e.beginPath(),
-        e.arc(t + o * 0.15, n + o * 0.1, o * 0.55, 0, 7),
+        e.arc(t + o * 0.1, n - o * 0.06, o * 0.56, 0, 7),
         e.fill(),
-        (e.strokeStyle = Fs),
-        (e.lineWidth = 1.2 * r),
+        (e.strokeStyle = "rgba(140,166,170,.8)"),
+        (e.lineWidth = 0.8 * r),
         e.beginPath(),
-        e.arc(t, n, o, 0, 7),
+        e.arc(t + o * 0.1, n - o * 0.06, o * 0.3, 0, 7),
         e.stroke())
-      : ((e.fillStyle = "#e9e2cf"),
-        e.beginPath(),
-        e.arc(t, n, o, 0, 7),
-        e.fill(),
-        (e.fillStyle = Fs),
-        e.beginPath(),
-        e.arc(t + o * 0.12, n, o * 0.62, 0, 7),
-        e.fill(),
-        (e.fillStyle = "rgba(255,255,255,.85)"),
-        e.beginPath(),
-        e.arc(t - o * 0.15, n - o * 0.28, o * 0.22, 0, 7),
-        e.fill(),
-        (e.strokeStyle = Fs),
-        (e.lineWidth = 1.2 * r),
-        e.beginPath(),
-        e.arc(t, n, o, 0, 7),
-        e.stroke());
+      : a === "blind"
+        ? ((e.fillStyle = "#d9d6cc"),
+          e.beginPath(),
+          e.arc(t, n, o, 0, 7),
+          e.fill(),
+          (e.fillStyle = "rgba(160,170,175,.6)"),
+          e.beginPath(),
+          e.arc(t + o * 0.15, n + o * 0.1, o * 0.55, 0, 7),
+          e.fill(),
+          (e.strokeStyle = Fs),
+          (e.lineWidth = 1.2 * r),
+          e.beginPath(),
+          e.arc(t, n, o, 0, 7),
+          e.stroke())
+        : ((e.fillStyle = "#e9e2cf"),
+          e.beginPath(),
+          e.arc(t, n, o, 0, 7),
+          e.fill(),
+          (e.fillStyle = Fs),
+          e.beginPath(),
+          e.arc(t + o * 0.12, n, o * 0.62, 0, 7),
+          e.fill(),
+          (e.fillStyle = "rgba(255,255,255,.85)"),
+          e.beginPath(),
+          e.arc(t - o * 0.15, n - o * 0.28, o * 0.22, 0, 7),
+          e.fill(),
+          (e.strokeStyle = Fs),
+          (e.lineWidth = 1.2 * r),
+          e.beginPath(),
+          e.arc(t, n, o, 0, 7),
+          e.stroke());
 }
 function Es(e, t, n, o, a, s = 0.85) {
   if (a) {
@@ -172460,6 +174807,31 @@ var GLASS_INK = {
     pect: { x: 0.62, len: 0.42 },
     eye: { x: 0.8, y: -0.06, r: 0.09 },
   },
+  // The Lanterneye Sleeper (Glasswater's legend; a model study for now, drawn for the designer through the debug hook
+  // looks): a thick round body, a short blunt snout, small back fins set far back, no fin under the tail, broad
+  // pectorals and a long upper lobe; her five gill slits, smile, mottling, milky eye and its motes are glassInkMarks'
+  // and glassInkAfter's ("sleeper"), the eye kd's "milky". (Her gill arc is the slits: the plan's own is put past
+  // her snout, out of the drawing.)
+  sleeper: {
+    top: 0.165,
+    bot: 0.15,
+    hx: 0.35,
+    ped: 0.036,
+    nose: 0.3,
+    tail: "hetero",
+    tailLen: 0.25,
+    spread: 0.2,
+    dorsal: { x0: -0.1, x1: 0.08, h: 0.11, type: "shark" },
+    dorsal2: { x0: -0.51, x1: -0.4, h: 0.052, type: "shark" },
+    anal: { x0: -0.5, x1: -0.49, h: 0.001 },
+    pelvic: { x: -0.28, h: 0.05 },
+    // (her pectoral fin hangs below her, drawn by glassInkAfter)
+    pect: null,
+    pectFin: { x: 0.56, len: 0.34 },
+    eye: { x: 0.81, y: -0.02, r: 0.024 },
+    gillX: 1.3,
+    noLateral: !0,
+  },
 };
 // The plan of a model with Glasswater's `ink`, over its shape's own (nue).
 function glassInkPlan(base, model) {
@@ -172542,6 +174914,36 @@ function glassInkMarks(e, t, n, o, a, s) {
       let x = -0.1 + a() * 0.75;
       spot(x, flank(x, 0.1 + a() * 0.6), 0.011 + a() * 0.008, "rgba(244,242,234,.85)");
     }
+  if (ink === "sleeper")
+    glassSleeperBlots(e, a, (n) => {
+      let x = -0.62 + a() * 1.6;
+      return [x, flank(x, a() * n)];
+    });
+}
+// The Sleeper's mottling: darker clouds, then tan blotches of a few lobes each; `at(v)` picks a point (v: how far down
+// toward the belly it may go).
+function glassSleeperBlots(e, a, at, k = 1) {
+  for (let i = 0; i < 18 * k; i++) {
+    let [x, y] = at(0.95);
+    (e.fillStyle = "rgba(38,44,34,.22)"), e.beginPath(), e.ellipse(x, y, 0.06, 0.04, a() * 3, 0, 7), e.fill();
+  }
+  for (let i = 0; i < 26 * k; i++) {
+    let [x, y] = at(0.8),
+      r = 0.012 + a() * 0.022;
+    e.fillStyle = "rgba(168,158,118,.42)";
+    for (let j = 0; j < 3; j++)
+      e.beginPath(),
+        e.ellipse(
+          x + (a() - 0.5) * r * 1.6,
+          y + (a() - 0.5) * r,
+          r * (0.6 + 0.5 * a()),
+          r * 0.7,
+          a() * 3,
+          0,
+          7,
+        ),
+        e.fill();
+  }
 }
 // What stands out from the body (sue): the sail's dots, the cod's whisker, the zander's fangs and the ratfish's spine.
 function glassInkAfter(e, t, n, o, a, s, r) {
@@ -172600,6 +175002,80 @@ function glassInkAfter(e, t, n, o, a, s, r) {
       2.2,
       "rgba(244,242,234,.95)",
     );
+  }
+  if (ink === "sleeper") {
+    // her pectoral fin, broad, hanging back and down from low on her flank; and her fins mottled as her body is
+    let p = t.pectFin,
+      m = Ir(t, p.x, 1) * 0.55,
+      pect = new Path2D();
+    pect.moveTo(p.x, m),
+      pect.bezierCurveTo(
+        p.x - p.len * 0.25,
+        m + p.len * 0.25,
+        p.x - p.len * 0.55,
+        m + p.len * 0.5,
+        p.x - p.len * 0.72,
+        m + p.len * 0.62,
+      ),
+      pect.quadraticCurveTo(
+        p.x - p.len * 0.62,
+        m + p.len * 0.3,
+        p.x - p.len * 0.42,
+        Ir(t, p.x - p.len * 0.42, 1) * 0.8,
+      ),
+      pect.closePath();
+    Es(e, pect, n, o, a, 0.92);
+    for (let [path, x0, x1, y0, y1] of [
+      [pect, p.x - p.len * 0.75, p.x, m, m + p.len * 0.65],
+      [wb(t, t.dorsal, -1, s).path, t.dorsal.x0 - 0.06, t.dorsal.x1, -t.top - t.dorsal.h, -t.top * 0.8],
+      [WG(t), -0.68 - t.tailLen * 1.1, -0.62, -t.spread * 1.2, t.spread * 0.7],
+    ]) {
+      e.save(), e.clip(path);
+      glassSleeperBlots(e, s, () => [x0 + s() * (x1 - x0), y0 + s() * (y1 - y0)], 0.35);
+      e.restore();
+    }
+    // five gill slits, low on her side, leaning back at the top; the soft closed smile; a nostril
+    for (let k = 0; k < 5; k++) {
+      let x = 0.655 - k * 0.024,
+        b = Ir(t, x, 1);
+      line(
+        [
+          [x + 0.008, b * 0.02],
+          [x + 0.004, b * 0.35],
+          [x - 0.01, b * 0.72],
+        ],
+        1.5,
+        "rgba(20,22,18,.9)",
+      );
+    }
+    line(
+      [
+        [0.985, 0.045],
+        [0.93, 0.082],
+        [0.86, 0.1],
+        [0.81, 0.097],
+        [0.785, 0.082],
+      ],
+      1.4,
+      "rgba(20,22,18,.85)",
+    );
+    (e.fillStyle = "rgba(20,22,18,.9)"),
+      e.beginPath(),
+      e.ellipse(0.935, 0.005, 0.009, 0.006, 0, 0, 7),
+      e.fill();
+    // the tiny pale motes clinging above her eye, glowing faintly
+    let E = t.eye;
+    e.save(),
+      (e.shadowColor = "rgba(255,246,214,.9)"),
+      (e.shadowBlur = 6 * o),
+      (e.fillStyle = "rgba(255,248,226,1)");
+    for (let k = 0; k < 4; k++) {
+      let ang = Math.PI * (1.15 + 0.23 * k);
+      e.beginPath(),
+        e.arc(E.x + Math.cos(ang) * E.r * 1.55, E.y + Math.sin(ang) * E.r * 1.55, E.r * 0.2, 0, 7),
+        e.fill();
+    }
+    e.restore();
   }
 }
 function nue(e, t, n) {
@@ -206309,6 +208785,8 @@ function of(e, t = null) {
 }
 // Sporewood's hunt pieces on their own (?debug=1 only, as r7 keeps it): huntArtDebug.
 $t.debug.huntArt = huntArtDebug($t);
+// Glasswater's two new looks, as model studies (?debug=1 only, as r7 keeps it): glassLooksDebug.
+$t.debug.looks = glassLooksDebug($t);
 var ege = typeof $t.debug.v3 == "function" ? $t.debug.v3 : null;
 Object.assign($t.debug, {
   timeScale(e = 1) {

@@ -3179,7 +3179,7 @@ const GW_SCRIVENER_FIRST = [
   "Here, I have copied its line out for you. The light always rises under the chandelier that goes out last.",
 ];
 const GW_NEXT_SCRIVENER = "The Scrivener's lamp is lit at his desk from dusk. Sail close to talk to him.";
-// The water by the Scrivener's desk (his chair, at 1.85, 19.95, turned out to the east), within his reach, and far off
+// The water by the Scrivener's desk (his chair at the ledger, 0.1, 19.3), within his reach, and far off
 // in the Stacks, clear of every chandelier.
 const NEAR_SCRIVENER = { x: 7.2, z: 21.5 };
 const AWAY_FROM_SCRIVENER = { x: -30.6, z: 0 };
@@ -17479,6 +17479,170 @@ const SCENARIOS = [
         .join("; ")})`;
     },
   },
+  // ---- Glasswater's two new looks, as model studies for the designer (the Scrivener and the Lanterneye Sleeper),
+  // through the debug hook looks; nothing in play makes them yet.
+  {
+    name: "Glasswater's two new looks: the Scrivener (seated in his chair at the desk, and standing with the ledger) and the Lanterneye Sleeper build at low, medium and best with no error, run, and are freed whole (each shown and cleared twice, the hall built at each setting, nothing left behind); his chair stands at the ledger; in play the Scrivener sits in it while his lamp is lit, and the Sleeper is drawn only in her hunt's scenes and fight",
+    fixture: "glasswater-crossed",
+    debug: true,
+    timeoutMs: 900_000,
+    async run(session) {
+      await session.sail({ water: "glasswater", ...SLOW_SAIL });
+      const r = await session.eval(async () => {
+        const g = window.__gw,
+          L = g.debug.looks,
+          hall = g.data.GLASSWATER_HALL,
+          frame = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res))),
+          names = ["Scrivener", "Lanterneye Sleeper"],
+          // (the debug hook's own models; the world's Scrivener in his chair is play's)
+          present = () => {
+            const found = [];
+            g.render.scene.traverse(
+              (o) => names.includes(o.name) && o.userData.looksDebug && found.push(o.name),
+            );
+            return found;
+          },
+          inWorld = (name) => {
+            let n = 0;
+            g.render.scene.traverse((o) => o.name === name && !o.userData.looksDebug && o.visible && n++);
+            return n;
+          },
+          out = {
+            hook: typeof L?.scrivener === "function" && typeof L?.sleeper === "function",
+            seat: hall.desk.seat,
+          };
+        // in play: by his desk at night and out on the nave: the Scrivener in his chair while his lamp is lit, the
+        // Sleeper nowhere (out of her scenes and fight)
+        g.debug.setPhase("gloomtide");
+        out.world = [];
+        for (const [x, z] of [
+          [0, 13],
+          [0, -30],
+        ]) {
+          g.player.teleport({ x, z }, Math.PI);
+          for (let i = 0; i < 12; i++) await frame();
+          out.inPlay = [...(out.inPlay || []), ...present()];
+          out.world.push({
+            lamp: g.data.glassDeskLampLit(g),
+            scrivener: inWorld("Scrivener"),
+            sleeper: inWorld("Lanterneye Sleeper") + inWorld("fish:lanterneye_sleeper"),
+          });
+        }
+        for (const q of ["low", "medium", "high"]) {
+          g.state.meta.settings.quality = q;
+          g.render.setQuality(q);
+          g.world.setZone("mossmere", { instant: !0 });
+          for (let i = 0; i < 4; i++) await frame();
+          g.world.setZone("glasswater", { instant: !0 });
+          for (let i = 0; i < 6; i++) await frame();
+          const passes = [];
+          for (let pass = 0; pass < 2; pass++) {
+            const kids = g.render.scene.children.length,
+              counts = {},
+              shown = [];
+            // (each model's own geometries, materials and textures: every one must be freed when it is cleared; the
+            // Wick's flame shapes and the sprites' glow are shared and stay)
+            let made = 0,
+              freed = 0;
+            const watch = (name) => {
+              const seen = new Set();
+              let mine = null;
+              g.render.scene.traverse((o) => !mine && o.name === name && o.userData.looksDebug && (mine = o));
+              mine?.traverse((o) => {
+                if (o.isSprite || o.userData.shared) return;
+                const mats = [].concat(o.material || []);
+                // (a Points' glow map is the game's shared one)
+                for (const r of [o.geometry, ...mats, ...(o.isPoints ? [] : mats.map((m) => m.map))])
+                  if (r?.addEventListener && !seen.has(r))
+                    seen.add(r), made++, r.addEventListener("dispose", () => freed++);
+              });
+            };
+            for (const [key, show, name] of [
+              ["seated", () => L.scrivener("seated", "none", { raft: !1 }), "Scrivener"],
+              ["standing", () => L.scrivener("standing", "none", { raft: !1 }), "Scrivener"],
+              ["sleeper", () => L.sleeper("above", { raft: !1 }), "Lanterneye Sleeper"],
+            ]) {
+              shown.push(!!show());
+              for (let i = 0; i < 4; i++) await frame();
+              counts[key] = L.tris(name);
+              watch(name);
+            }
+            L.clear();
+            for (let i = 0; i < 3; i++) await frame();
+            passes.push({
+              shown,
+              counts,
+              made,
+              freed,
+              kidsBack: g.render.scene.children.length === kids,
+              left: present(),
+            });
+          }
+          out[q] = passes;
+        }
+        // her picture alone on a dark ground, and her catch card and Journal drawing: shown and taken away
+        L.sleeper("profile");
+        for (let i = 0; i < 4; i++) await frame();
+        out.studio = !!document.querySelector("canvas[data-looks]");
+        L.sleeper("card");
+        const cv = [...document.querySelectorAll("[data-looks] canvas")];
+        out.card = cv.map((c) => {
+          const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+          let n = 0;
+          for (let i = 3; i < d.length; i += 4) d[i] > 40 && n++;
+          return n;
+        });
+        L.clear();
+        out.overlayGone = !document.querySelector("[data-looks]") && !present().length;
+        out.errors = g.errors.slice();
+        return out;
+      });
+      check(r.hook, "no looks debug hook");
+      check(!r.inPlay.length, `the hook's models out in play: ${r.inPlay}`);
+      check(
+        r.world.every((w) => w.scrivener === (w.lamp ? 1 : 0) && w.sleeper === 0),
+        `in play: ${JSON.stringify(r.world)}`,
+      );
+      check(
+        Math.abs(r.seat.x - 0.1) < 0.5 && r.seat.z < 20 && r.seat.z > 18.5 && r.seat.yaw === 0,
+        `his chair is not at the ledger: ${JSON.stringify(r.seat)}`,
+      );
+      const lines = [];
+      for (const q of ["low", "medium", "high"]) {
+        const [a, b] = r[q];
+        check(
+          a.shown.every(Boolean) && b.shown.every(Boolean),
+          `${q}: not all shown: ${a.shown} / ${b.shown}`,
+        );
+        check(
+          Object.values(a.counts).every((n) => n > 0),
+          `${q}: a model drew nothing: ${JSON.stringify(a.counts)}`,
+        );
+        check(
+          a.kidsBack && b.kidsBack && !a.left.length && !b.left.length,
+          `${q}: left in the scene: ${a.left} / ${b.left}`,
+        );
+        check(
+          a.made > 0 && a.freed === a.made && b.freed === b.made,
+          `${q}: not freed whole: ${a.freed} of ${a.made}, then ${b.freed} of ${b.made}`,
+        );
+        lines.push(
+          `${q} ${Object.entries(a.counts)
+            .map(([k, n]) => `${k} ${n}`)
+            .join(", ")}`,
+        );
+      }
+      for (const k of ["seated", "standing", "sleeper"])
+        check(r.low[0].counts[k] < r.high[0].counts[k], `${k}: low is not lighter than best`);
+      check(
+        r.studio && r.card.length === 2 && r.card.every((n) => n > 500),
+        `her pictures: ${r.studio} ${r.card}`,
+      );
+      check(r.overlayGone, "her pictures were not taken away");
+      check(!r.errors.length, `game errors: ${r.errors.join("; ")}`);
+      return `triangles: ${lines.join("; ")}`;
+    },
+  },
   {
     name: "Glasswater stays closed to players: from Sporewood the chart shows it coming soon and offers no chart of it, Sporewood's legend opens nothing, her ending tally still says Glasswater is not charted and lays no chart, and a save never towed there leaves it unshipped",
     fixture: "sporewood-crossed",
@@ -19615,7 +19779,7 @@ const SCENARIOS = [
   },
 
   {
-    name: "Glasswater hunt, the Scrivener: from Glasswater's evening 2 his green lamp is lit at his desk at dusk and night; within his reach he talks once (four boxes under his name, from his desk, no figure) and draws the open line, sketch 1; then only greets that night; next night one new line, then his greeting; never by day",
+    name: "Glasswater hunt, the Scrivener: from Glasswater's evening 2 his green lamp is lit at his desk at dusk and night; within his reach he talks once (four boxes under his name, his figure in his chair at the desk) and draws the open line, sketch 1; then only greets that night; next night one new line, then his greeting; never by day",
     fixture: "glasswater-crossed",
     debug: true,
     timeoutMs: 900_000,
@@ -19641,15 +19805,26 @@ const SCENARIOS = [
           first.every((l) => l.tag === "The Scrivener"),
         `his first talk: ${JSON.stringify(first)}`,
       );
-      // The stand-in: his box from the desk, his lamp lit, and no figure of him anywhere.
+      // His box from the desk, his lamp lit, and his figure (the approved look) in the chair the desk keeps for him.
       const desk = await session.eval(() => {
         const g = window.__gw,
-          lib = g.world.library();
-        let figure = 0;
-        g.render.scene.traverse((o) => /scrivener/i.test(o.name || "") && o.visible && figure++);
-        return { lamp: lib?.deskLamp?.() ?? null, figure };
+          lib = g.world.library(),
+          seat = g.data.GLASSWATER_HALL.desk.seat,
+          p = { x: 0, y: 0, z: 0 },
+          figures = [];
+        g.render.scene.traverse((o) => {
+          if (o.name !== "Scrivener" || !o.visible) return;
+          o.updateWorldMatrix(true, false);
+          const e = o.matrixWorld.elements;
+          (p.x = e[12]), (p.y = e[13]), (p.z = e[14]);
+          figures.push(Math.hypot(p.x - seat.x, p.z - seat.z));
+        });
+        return { lamp: lib?.deskLamp?.() ?? null, figures };
       });
-      check(desk.lamp > 0.5 && desk.figure === 0, `the desk: ${JSON.stringify(desk)}`);
+      check(
+        desk.lamp > 0.5 && desk.figures.length === 1 && desk.figures[0] < 0.05,
+        `the desk: ${JSON.stringify(desk)}`,
+      );
       let record = await gwHunt(session);
       check(
         record.sketches.map > 0 && record.mapBy === "hob",
@@ -19697,7 +19872,7 @@ const SCENARIOS = [
         JSON.stringify(record.hobLines) === '["ledger"]',
         `his lines said: ${JSON.stringify(record.hobLines)}`,
       );
-      return "dark by day; four boxes from his desk (no figure) and the open line at dusk; one line the next night, then his greeting";
+      return "dark by day; four boxes from him in his chair and the open line at dusk; one line the next night, then his greeting";
     },
   },
 
@@ -19959,7 +20134,7 @@ const SCENARIOS = [
   },
 
   {
-    name: "Glasswater hunt, the light rises: the first time the raft is within 6 m of the last chandelier in her time once the open line is drawn, a pale light rises under the raft and goes down: sketch 2, its lines, the light's scene (light and motes, no shape of a fish), and the six chandeliers on the chart; Murk's word at the tally",
+    name: "Glasswater hunt, the light rises: the first time the raft is within 6 m of the last chandelier in her time once the open line is drawn, a pale light rises under the raft and goes down: sketch 2, its lines, the light's scene (her model glimpsed rising and sinking, with the light and motes, and no hooked fish's shape), and the six chandeliers on the chart; Murk's word at the tally",
     fixture: "glasswater-crossed",
     debug: true,
     timeoutMs: 900_000,
@@ -19990,15 +20165,19 @@ const SCENARIOS = [
       const during = await session.eval(() => {
         const g = window.__gw;
         let parts = 0;
-        g.render.scene.traverse((o) => o.name === "huntScene:light" && o.visible && parts++);
-        return { parts, cinematic: g.cinematic === true };
+        let her = 0;
+        g.render.scene.traverse((o) => {
+          o.name === "huntScene:light" && o.visible && parts++;
+          o.name === "huntScene:light" && o.traverse((c) => c.name === "Lanterneye Sleeper" && her++);
+        });
+        return { parts, her, cinematic: g.cinematic === true };
       });
       const shapes = await fishShapesShown(session);
       await session.waitFor("the light's scene to end", 120_000, () =>
         window.__sw.scene.some((s) => s.startsWith("light:end")),
       );
       check(
-        during.parts === 1 && during.cinematic && !shapes.length,
+        during.parts === 1 && during.her === 1 && during.cinematic && !shapes.length,
         `the scene: ${JSON.stringify({ during, shapes })}`,
       );
       const seen = await swSeen(session);
@@ -20036,12 +20215,12 @@ const SCENARIOS = [
       const t = await sporeTally(session);
       check(t.hunt.includes(words.murk.found), `Murk's word on the find: ${t.hunt}`);
       check(t.pad?.drawn?.includes("taken"), `sketch 2 at the tally: ${JSON.stringify(t.pad)}`);
-      return "it rose once at 4 m in her time, as light and motes only; six chandeliers on the chart; Murk's word";
+      return "it rose once at 4 m in her time, a glimpse of her with the light and motes; six chandeliers on the chart; Murk's word";
     },
   },
 
   {
-    name: "Glasswater hunt, the pass: it plays once, at the first Dimming after the night the light rose, 6 s after the last chandelier goes out; never on the night it rose; the clock stands, one press skips it, its line shows once, and it is light and motes with no shape of a fish; on later nights a splash marks her chandelier instead",
+    name: "Glasswater hunt, the pass: it plays once, at the first Dimming after the night the light rose, 6 s after the last chandelier goes out; never on the night it rose; the clock stands, one press skips it, its line shows once, and her model glides under the raft with her light and motes; on later nights a splash marks her chandelier instead",
     fixture: "glasswater-crossed",
     debug: true,
     timeoutMs: 900_000,
@@ -20071,16 +20250,23 @@ const SCENARIOS = [
       const clock = await session.eval(() => window.__gw.state.run.phaseTime);
       await session.pause(1500);
       const shapes = await fishShapesShown(session);
-      const parts = await session.eval(() => {
-        let n = 0;
-        window.__gw.render.scene.traverse((o) => o.name === "huntScene:pass" && o.visible && n++);
-        return n;
+      const [parts, her] = await session.eval(() => {
+        let n = 0,
+          her = 0;
+        window.__gw.render.scene.traverse((o) => {
+          o.name === "huntScene:pass" && o.visible && n++;
+          o.name === "huntScene:pass" && o.traverse((c) => c.name === "Lanterneye Sleeper" && her++);
+        });
+        return [n, her];
       });
       check(
         Math.abs((await session.eval(() => window.__gw.state.run.phaseTime)) - clock) < 0.05,
         "the clock ran while the pass played",
       );
-      check(parts === 1 && !shapes.length, `the pass's pieces: ${parts}, shapes ${JSON.stringify(shapes)}`);
+      check(
+        parts === 1 && her === 1 && !shapes.length,
+        `the pass's pieces: ${parts}, her model ${her}, shapes ${JSON.stringify(shapes)}`,
+      );
       // One press skips it.
       await session.page.keyboard.press("Enter");
       await session.waitFor("the pass to end", 30_000, () =>
@@ -20103,7 +20289,7 @@ const SCENARIOS = [
         seen.scene.filter((s) => s.startsWith("pass:start")).length === 1 && seen.scene.includes("mark"),
         `the next night: ${JSON.stringify(seen.scene)}`,
       );
-      return "not the night it rose; once at 66 s, clock still, light and motes only, skipped with its line; then a splash";
+      return "not the night it rose; once at 66 s, clock still, her model under the raft, skipped with its line; then a splash";
     },
   },
 
@@ -20311,7 +20497,7 @@ const SCENARIOS = [
   },
 
   {
-    name: "Glasswater hunt, her landing roll is fair: on the right gear each fight's outcome is its own roll against its chance (the fight's, the Odds page's), a percentage at most the legends' 0.5; on the wrong gear the chance is 0; her fight shows only the line and the water",
+    name: "Glasswater hunt, her landing roll is fair: on the right gear each fight's outcome is its own roll against its chance (the fight's, the Odds page's), a percentage at most the legends' 0.5; on the wrong gear the chance is 0; her fight shows her as any legend's shows its fish (the hooked fish's shadow, and her model where the fight shows one: the art's, never a stand-in)",
     fixture: "glasswater-crossed",
     debug: true,
     timeoutMs: 900_000,
@@ -20334,10 +20520,19 @@ const SCENARIOS = [
           return { ok, outcome: f.outcome, roll: f.roll, chance: f.chance, p: g.debug.fishChance() };
         });
         check(hooked.ok, `could not hook her: ${JSON.stringify(hooked)}`);
-        // Partway in: nothing of her shape on the water.
+        // Partway in: as any legend's fight shows its fish; a model shown is the art's.
         await session.eval(() => window.__gw.debug.fishPlayTo(0.4));
         await session.pause(600);
         const shapes = await fishShapesShown(session);
+        const art = await session.eval(() => {
+          let n = 0;
+          window.__gw.render.scene.traverse(
+            (o) =>
+              o.name === "fish:lanterneye_sleeper" &&
+              o.traverse((c) => c.name === "Lanterneye Sleeper's body" && n++),
+          );
+          return n;
+        });
         await session.eval(() => window.__gw.debug.fishPlayTo(0.995));
         let end = null;
         for (const by = Date.now() + 150_000; Date.now() < by && !end; ) {
@@ -20353,7 +20548,7 @@ const SCENARIOS = [
         }
         end === "land" && (await session.clickButton(/^\d?Let go\b/), await session.pause(1200));
         await session.closeGuides(4000);
-        fights.push({ ...hooked, end, shapes });
+        fights.push({ ...hooked, end, shapes, art });
       }
       for (const f of fights) {
         check(
@@ -20364,7 +20559,10 @@ const SCENARIOS = [
           `a fight's roll: ${JSON.stringify(f)}`,
         );
         check(f.end === f.outcome, `a fight ended otherwise than its roll: ${JSON.stringify(f)}`);
-        check(!f.shapes.length, `her shape was shown: ${JSON.stringify(f.shapes)}`);
+        check(
+          !f.shapes.includes("fish:lanterneye_sleeper") || f.art > 0,
+          `her model partway in is not the art's: ${JSON.stringify({ shapes: f.shapes, art: f.art })}`,
+        );
       }
       // The Odds page's number is the fight's own, before any landing (her growth counts landings).
       const odds = await session.eval(() => {
@@ -20400,7 +20598,7 @@ const SCENARIOS = [
   },
 
   {
-    name: "Glasswater hunt, the ending: landed, she gets the measuring card as the Lanterneye Sleeper with the Journal's \"?\" for her picture and one Let go; the tally puts 1,050 into Glasswater's purse with Murk's line first, then the Twelfth Lamp, then his word that a fourth water opens when there is one; no chart is laid; the lamp is lit on the raft; the notepad is solved and the Scrivener closes the line",
+    name: "Glasswater hunt, the ending: landed, she gets the measuring card as the Lanterneye Sleeper with her drawing and one Let go; the tally puts 1,050 into Glasswater's purse with Murk's line first, then the Twelfth Lamp, then his word that a fourth water opens when there is one; no chart is laid; the lamp is lit on the raft; the notepad is solved and the Scrivener closes the line",
     fixture: "glasswater-crossed",
     debug: true,
     timeoutMs: 900_000,
@@ -20434,6 +20632,7 @@ const SCENARIOS = [
         words: [...document.querySelectorAll(".gw-cc-measured-words p")].map((p) => p.textContent),
         keep: !!document.querySelector(".gw-cc-keep"),
         mote: !!document.querySelector('.gw-cc-art canvas[data-undrawn="unknown"]'),
+        drawn: !!document.querySelector(".gw-cc-art canvas:not([data-undrawn])"),
         letGo: [...document.querySelectorAll("button")].filter(
           (b) => /Let go/.test(b.textContent) && b.getBoundingClientRect().width > 0,
         ).length,
@@ -20443,9 +20642,9 @@ const SCENARIOS = [
         /Lanterneye Sleeper/.test(card.name) &&
           JSON.stringify(card.words) === JSON.stringify(words.ending.measured) &&
           !card.keep &&
-          card.mote &&
-          card.letGo === 1 &&
-          !shapes.length,
+          !card.mote &&
+          card.drawn &&
+          card.letGo === 1,
         `the measuring card: ${JSON.stringify({ card, shapes })}`,
       );
       await session.clickButton(/^\d?Let go\b/);
@@ -20529,7 +20728,7 @@ const SCENARIOS = [
         !again.trip?.bounty && !again.murk.some((m) => m.text === words.ending.murk.landed),
         `paid twice: ${JSON.stringify(again.trip)}`,
       );
-      return `measured as the Lanterneye Sleeper (the Journal's "?" for her picture); ${GW_BOUNTY} and the Twelfth Lamp after Murk's line; "${words.ending.murk.next}"; no chart; the Scrivener closes the line; her landings ${after.growth}`;
+      return `measured as the Lanterneye Sleeper, with her drawing; ${GW_BOUNTY} and the Twelfth Lamp after Murk's line; "${words.ending.murk.next}"; no chart; the Scrivener closes the line; her landings ${after.growth}`;
     },
   },
 
@@ -20562,7 +20761,7 @@ const SCENARIOS = [
   },
 
   {
-    name: "Glasswater hunt, she stays hidden: before she is landed every screen at home shows nothing of her name or kind, Murk's shelf sells nothing of hers, and the Deep Stair's pool never glimmers for her; landed, her Journal page and the Giants tab show the Journal's \"?\" where her picture will go",
+    name: "Glasswater hunt, she stays hidden: before she is landed every screen at home shows nothing of her name or kind, Murk's shelf sells nothing of hers, and the Deep Stair's pool never glimmers for her; landed, her Journal page and the Giants tab show her drawing",
     fixture: "glasswater-crossed",
     debug: true,
     timeoutMs: 900_000,
@@ -20605,6 +20804,10 @@ const SCENARIOS = [
       const giants = {
         ...(await screenContents(session)),
         motes: await session.eval(() => document.querySelectorAll('canvas[data-undrawn="unknown"]').length),
+        drawn: await session.eval(
+          () =>
+            document.querySelectorAll('[data-fish="lanterneye_sleeper"] canvas:not([data-undrawn])').length,
+        ),
       };
       await session.eval(() => window.__gw.ui.openJournal({ sel: "lanterneye_sleeper" }));
       await session.waitFor("her journal page", 10_000, () => !!document.querySelector(".gw-jr-detail h3"));
@@ -20617,14 +20820,14 @@ const SCENARIOS = [
       check(
         giants.fish.includes("lanterneye_sleeper") &&
           /Lanterneye Sleeper/i.test(giants.text) &&
-          giants.motes >= 1,
-        `the Giants tab: ${JSON.stringify({ fish: giants.fish, motes: giants.motes })}`,
+          giants.motes === 0,
+        `the Giants tab: ${JSON.stringify({ fish: giants.fish, motes: giants.motes, drawn: giants.drawn })}`,
       );
       check(
-        /Lanterneye Sleeper/i.test(page.text) && page.motes >= 1 && page.drawn === 0,
+        /Lanterneye Sleeper/i.test(page.text) && page.motes === 0 && page.drawn >= 1,
         `her page: ${JSON.stringify({ motes: page.motes, drawn: page.drawn, text: page.text.slice(0, 120) })}`,
       );
-      return `${seen} screens with nothing of hers; no glimmer at her pool; landed, the Journal's "?" on the Giants tab and her page`;
+      return `${seen} screens with nothing of hers; no glimmer at her pool; landed, her drawing on the Giants tab and her page`;
     },
   },
 
