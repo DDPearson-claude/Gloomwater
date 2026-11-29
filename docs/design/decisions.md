@@ -1749,3 +1749,65 @@ stand-in, and one hook where the approved look drops in. Glasswater stays closed
   motes and the light read on a phone at the device's own frame rate; a timed play-through by script of the whole hunt
   at the game's own pace (the scripted run above calls the debug hooks for her take and her fights, and buys the parts
   with clams it is given).
+
+## The fourth water is the Flourwater, and the chart matches the Waxwold, 29 November 2026
+
+The designer's world chart, **the Waxwold**, charts sixteen waters on the Lamp Road. The game's chart is a crop of it,
+in the same coordinates. The designer asked for the fourth water to be a simple river through a meadow and a forest,
+and ruled on three questions:
+
+1. **Water 4 is the Flourwater, in the Pallid Deep's place.** The Flourwater is a river the Waxwold names and draws.
+   It rises on the Spine's snowy eastern slopes and runs north-north-east through the Highland's open meadows. It
+   enters the cedar wood around the Pallid Deep and flows into the Deep's south shore. The road to it runs over the
+   Summit Cut, across the Deep and a short way up the Flourwater, a spur off the road as the Thin Water is. The Pallid
+   Deep stays on the chart as a lake the tow crosses. Its legend and its garden of remembrance wait for a later water.
+   The Flourwater's plan (its story, legend, places, fish and tackle) is a separate design for the designer, and none
+   of it is built.
+2. **The Flourwater's lushness follows the designer's concept picture,** not the river design's step for water 4
+   (step 3). The concept picture shows the meadow's edge, a mossy footbridge and a stony riffle.
+3. **The game's chart is fixed to match the Waxwold.** Built here.
+
+What differed, on the three sheets a player can lay:
+
+- **Glasswater's place and its river.** The game drew Glasswater at (505, 368), on a river of its own, "the Glass Run",
+  flowing south from Sporewood's lower pool into it. On the Waxwold, Glasswater is at (455, 368), the head lake of the
+  Lockwater. The Lockwater's second reach flows down from the lake's east end to Sporewood, and the road crosses the
+  lake to its middle. Glasswater's sheet had been drawn in its groundwork, not cut from the Waxwold.
+- **The sheets' art.** Mossmere's sheet was cut from the Waxwold's world image, at a sheet box one unit off. Sporewood's
+  sheet showed an older Sporewood (two pools; the Waxwold has four lobes) and an older Lockwater. Glasswater's sheet was
+  a small drawing of its own (60 by 82 units). The Waxwold's is 230 by 248 units and also lays the land west of the
+  Sluice Run, the river north-west from Glasswater up to the edge of the White Crown, and the start of the Summit Cut.
+- **The revealed land's edges** (the dashed ink line where the charted country stops) were the older ones for every
+  sheet.
+- **The wisp after Glasswater** sat at the lake's south-east foot. On the Waxwold it sits at the lake's west end,
+  where the road runs on over the Summit Cut.
+- **The label "the Glass Run"** is not on the Waxwold.
+
+What changed:
+
+- **The chart's data** (`Jd`): the three sheets are re-cut from the Waxwold's world image, each at its Waxwold sheet
+  box, with the Waxwold's reveal mask for that sheet as its alpha. They are drawn at twice the world image's 2.6 px a
+  unit, so they are a little softer than the old 5.5 px renders. The pieces are now the Waxwold's: the Sluice Run and
+  the first reach of the Lockwater (unchanged), the Lockwater's second reach (a river flowing from the lake to
+  Sporewood) and the road across the lake to its middle (a lake's piece). Glasswater's place and vignette, the edges,
+  the three wisps and the labels are the Waxwold's too ("the Glass Run" goes). The view and the paper's box widen west
+  to cover Glasswater's sheet.
+- **The tow to Glasswater** runs the Waxwold's leg 3: up the Lockwater's second reach from Sporewood, through its lock,
+  and across the lake to its middle. A leg may now name several pieces, joined into one path (`joinedLegPiece`); it
+  is towed against the water's flow, as the legs to Mossmere and Sporewood are. Their legs are unchanged.
+- **The sealed fourth scroll** is the Flourwater's: the old fourth zone (`paleabyss`) is now named "The Flourwater",
+  so wherever the game names the sealed fourth water, it is the
+  Flourwater. It stays sealed and "Coming soon". Its old id and the
+  rest of its old data (the Pallid Deep's arena, places and fish) stay until the Flourwater is built. Nothing is
+  opened to players.
+- **Kept:** the chart's look, controls and behaviour. Because Glasswater's sheet is larger, the chart's overview at
+  Glasswater shows more land and its panel is wider beside the lake's card, as the Waxwold's own view is.
+- **Checks.** Prettier, ESLint and the build pass. The scenarios on the chart, maps, tows, arrivals, the lake films and
+  every Glasswater scenario (each scenario whose name holds "chart", "map", "tow", "arriv", "film" or "Glasswater"):
+  71 of 71 pass, 65 in one run that went over the hour's budget and the last six again with GW_SLOW=4. The smoke test
+  passes. Pictures of the chart with all three sheets laid, before and after, were taken from the `glasswater-crossed`
+  save (they are not in the repository).
+- **Built size:** 9,186,385 bytes before, 9,285,544 after (99,159 more: the sheets are cut at 5.2 px a unit, and
+  Glasswater's covers far more land).
+- **Not checked:** how the softer sheets read in the tow, zoomed in, on a large screen; Murk's shelf's sealed card
+  shows "Coming soon" with no name, as before.
