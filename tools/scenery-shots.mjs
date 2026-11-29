@@ -23,6 +23,8 @@
 // North Trench.
 // (the light step) Its Dimming at three moments from the nave's north end, `dimming-lit`, `dimming-half` and
 // `dimming-last` (all six lit, three out, her chandelier the last one lit), on the save's night.
+// (the art round) `close-night`, the water and a drift of books close by the raft at night, and `depth-day`, the clear
+// water looked down into by day.
 //
 // --rod: the "found" save owns and fits that Mossmere rod (willow_switch, ashwood_rod, whalebone_rod, or the found
 // lamp_pole), and each picture's name gains "-<rod id>". --raft top: the save has every raft part at its top level
@@ -214,6 +216,10 @@ const GLASSWATER_PLACES = {
   conceptAbove: { at: { x: 0.6, z: 9 }, look: { x: 0, z: 20 } },
   // the Dimming's view: up the nave from its north end, under the six chandeliers
   dimming: { at: { x: 0, z: -46 }, look: { x: 0, z: -30 } },
+  // (the art round) beside a drift of books by the middle west case, under its chandelier; and over the sunken case
+  // and the fallen column in the nave's north half
+  closeNight: { at: { x: -3.2, z: -4.6 }, look: { x: -11, z: -13 } },
+  depthDay: { at: { x: 1.5, z: -15 }, look: { x: 0, z: -24 } },
 };
 // the cameras of the four concept pictures (pos, look, fov) and which chandeliers are dimmed for the night one
 const GLASS_CONCEPTS = {
@@ -223,6 +229,10 @@ const GLASS_CONCEPTS = {
   above: { pos: [0.3, 15.5, -3.5], look: [0, -2.5, 13], fov: 56 },
   // (the light step) the Dimming: from the nave's north end, the six chandeliers in their two rows down the hall
   dimming: { pos: [0, 4.6, -52], look: [0, 9.5, 10], fov: 62 },
+  // (the art round) close by the raft at night, over the water and a drift of books; and by day, looking down from
+  // over the raft into the clear water at what lies below
+  closeNight: { pos: [-5, 2.3, -7], look: [-10.8, -0.3, -10.6], fov: 56 },
+  depthDay: { pos: [2.4, 8.5, -11], look: [-0.5, -5.5, -25], fov: 56 },
 };
 
 // The views, in the order they are taken. `session` names the save they need; `at` a place above or "setout" (the
@@ -654,6 +664,15 @@ const GLASSWATER_VIEWS = [
   { name: "desk-hidden-dusk", session: "glass", at: "deskOut", hour: "dusk" },
   { name: "desk-find-dusk", session: "glass", at: "deskOut", hour: "dusk", act: "findDesk", hud: true },
   { name: "stair-dusk", session: "glassall", at: "stair", hour: "dusk" },
+  // (the art round) the water and the books close by the raft at night, and the depth looked down into by day
+  {
+    name: "close-night",
+    session: "glassall",
+    at: "closeNight",
+    hour: "night",
+    intro: GLASS_CONCEPTS.closeNight,
+  },
+  { name: "depth-day", session: "glassall", at: "depthDay", hour: "day", intro: GLASS_CONCEPTS.depthDay },
   // The Dimming (the light step): the six chandeliers all lit, three of them out, and her chandelier the last one
   // lit, on the save's night (Glasswater's evening 2), the night's clock pinned (`time`) and the chandeliers settled at
   // once (`snap`), seen from the nave's north end.

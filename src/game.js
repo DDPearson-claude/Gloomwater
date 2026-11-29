@@ -51147,7 +51147,7 @@ var PP = Object.freeze({
       caustic: 0.35,
       shelf: 0x6f6a5c,
       shelfK: 0.45,
-      through: 0.7,
+      through: 0.8,
     }),
     // the sunken bookcases and two fallen columns, as the low setting's water draws them on its floor
     shelves: Object.freeze(
@@ -51249,8 +51249,8 @@ var PP = Object.freeze({
           keyI: 0.3,
           amb: 0x22304a,
           ambI: 0.5,
-          water: 0x0e4c4a,
-          deep: 0x021418,
+          water: 0x0e4452,
+          deep: 0x02121e,
           tint: 0x14223a,
           tintAmt: 0.12,
           exposure: 1,
@@ -80938,6 +80938,27 @@ void main() {
     floorC += uGlassShelf * shelfE * uGlass.z * (0.7 - 0.3 * uMood.x);
     clearK = max(clearK, shelfM * uGlass.z * 0.85);
 #endif
+#if defined(GW_LIBW) && defined(GW_LOW)
+    // (the Drowned Library, the art round) on low no floor is drawn under the water: its picture, baked once
+    // (glassBelowAt: uDepthTex's B, the edge of what lies on the floor; its A, how near the top that comes), on its
+    // flagstones: each sunken thing a clean shape with a dark outline, lighter the nearer the top it comes, and by day
+    // the light's web moving over it all (cheap: two waves); fainter at night
+    {
+      vec4 bel = uDepthOn > 0.5 ? texture2D(uDepthTex, xz * uDepthScale + 0.5) : vec4(0.0);
+      vec2 fl = abs(fract(xz / 1.2) - 0.5);
+      float inO = smoothstep(0.42, 0.58, bel.b);
+      float rim = 1.0 - smoothstep(0.0, 0.09, abs(bel.b - 0.5));
+      float joint = smoothstep(0.44, 0.49, max(fl.x, fl.y)) * (1.0 - inO);
+      floorC = uGlassFloor * (0.5 + 0.35 * blot) * (1.0 - 0.3 * joint);
+      floorC = mix(floorC, uGlassShelf * (0.5 + 0.8 * bel.a), inO) * (1.0 - 0.55 * rim);
+      if (uLibUnder.z > 0.0) {
+        float cwv = abs(sin(xz.x * 1.7 + sin(xz.y * 1.3 + uTime * 0.6)) + sin(xz.y * 1.9 + sin(xz.x * 1.1 - uTime * 0.5)));
+        floorC += vec3(0.6, 0.9, 0.8) * (1.0 - smoothstep(0.0, 0.3, cwv)) * uLibUnder.z * 0.008 * (1.0 - smoothstep(16.0, 40.0, camD));
+      }
+      floorC *= 1.0 - 0.45 * uMood.x;
+      clearK = uGlass.x * 1.25 * (1.0 - 0.5 * smoothstep(0.1, 1.0, depthAt)) * (1.0 - 0.6 * uMood.x);
+    }
+#endif
 #if defined(GW_SEE) && defined(GW_REFL)
     clearK *= 0.25;   // (the Drowned Library: its real floor is drawn under the water and seen through it)
 #endif
@@ -81111,9 +81132,13 @@ void main() {
   // chandeliers keep their own colour; the water's own colour is a deep, rich teal
   {
     float rlum = dot(rimg, vec3(0.2126, 0.7152, 0.0722));
-    rimg = mix(rimg * vec3(0.3, 0.62, 0.64), rimg, smoothstep(0.32, 0.95, rlum));
+    rimg = mix(rimg * mix(vec3(0.3, 0.62, 0.64), vec3(0.14, 0.34, 0.48), uMood.x), rimg, smoothstep(0.32 + 0.14 * uMood.x, 0.95 + 0.15 * uMood.x, rlum));
     reflK *= 0.78;
     body = mix(vec3(dot(body, vec3(0.2126, 0.7152, 0.0722))), body, 1.35) * 0.9;
+    // (the art round) at night a deep, dark teal under a strong mirror, the lights' images bright in it
+    body = mix(body, (uDeep * 1.2 + uShallow * 0.12) * vec3(0.6, 1.0, 1.0), 0.9 * uMood.x);
+    reflK = mix(reflK, min(0.95, reflK * 1.3 + 0.1), uMood.x);
+    rimg *= 1.0 + 0.3 * uMood.x;
   }
 #endif
   // ... and what the mirror leaves dark at night \u2014 the far shore's own shadow, a cliff under no star \u2014 takes the lake's
@@ -81341,17 +81366,32 @@ void main() {
   pool *= 0.55 * (1.0 - 0.65 * uLushDay);
 #endif
 #ifdef GW_LIBW
-  pool *= 0.5;   // (a soft warm glow round the raft's lantern, not a sheet)
-  // (the Drowned Library) the chandeliers' candlelight and the desk's green lamp pool on the water; the windows'
-  // coloured light lies on it where it falls
-  vec3 libWin = gwLibWin(P, vec3(0.0, 1.0, 0.0)) * 0.34 + gwLibLamps(P, vec3(0.0, 1.0, 0.0)) * 0.06;
+  // (a soft warm glow round the raft's lantern, not a sheet; the art round: at night a small pool close round the raft,
+  // its wide reach left to the deep dark water)
+  pool *= 0.5 * mix(1.0, 0.35 * (1.0 - smoothstep(1.2, 5.0, length(xz - uRaft.xy))), uMood.x);
+  // (the Drowned Library) the windows' coloured light lies on the water where it falls; (the art round) the
+  // chandeliers' candlelight and the desk's green lamp lie on it in pools under them, gathered close (their light laid
+  // as a wide wash over the whole hall turned the night water pale and milky)
+  vec3 libWin = gwLibWin(P, vec3(0.0, 1.0, 0.0)) * uLibWater.w;
+  vec3 libPool = vec3(0.0);
+  for (int i = 0; i < GLL_N; i++) {
+    vec4 la = uLibLampA[i];
+    if (la.w <= 0.0) continue;
+    vec2 dl = P.xz - la.xz;
+    float q = dot(dl, dl) / (la.w * la.w * (la.w < 5.0 ? 4.0 : 0.17));
+    libPool += uLibLampC[i] * (1.0 / (1.0 + q * q));
+  }
+  // (warm light on teal water: its own glints are warm, what the water gives back of it a deep gold-green)
+  libPool *= vec3(0.7, 0.88, 0.72) * 0.011;
 #endif
   // ---- warm light owns the water it touches: inside a light pool the lake's cold cast drains
   // to grey before the pool is added, so the lantern reads amber on slate/indigo water
   // (amber + blue would otherwise mix to rose)
   float poolK = clamp(dot(pool, vec3(0.2126, 0.7152, 0.0722)) * 20.0, 0.0, 0.92);
 #ifdef GW_LIBW
-  poolK *= 0.1;   // (the Drowned Library: its teal water keeps its colour under the lantern's and chandeliers' pools)
+  // (the Drowned Library: its teal water keeps its colour under the lantern's and chandeliers' pools; the art round: at
+  // night, round the raft, the lantern's small pool reads amber on the dark water)
+  poolK *= mix(0.1, 0.5, uMood.x);
 #endif
 #ifdef GW_LUSH
   // (LAKE 2, the art pass: a lush water's own green-teal is no cold cast: amber over it turns olive-gold, never rose, so the pool keeps
@@ -81485,14 +81525,22 @@ void main() {
   }
 #endif
 #ifdef GW_LIBW
-  // (the Drowned Library) at night its water keeps a deep teal: the warm lights' spill is held back on it
+  // (the Drowned Library) at night its water keeps a deep teal: the warm lights' spill is held back on it; (the art
+  // round) then the lamps' pools are laid on it
   col = mix(col, col * vec3(0.55, 1.0, 1.04), 0.6 * uMood.x);
+#ifndef GW_LOW
+  col += libPool * (0.75 + 0.6 * caus) * (1.0 - fa * 0.5);
+#else
+  col += libPool;
+#endif
 #endif
 #if defined(GW_SEE) && defined(GW_REFL)
   // (the Drowned Library, medium and best: clear water) the floor and what lies on it are drawn under the water and seen
   // through it where it does not mirror; the water's own colour stands in for that share (premultiplied: the water is
   // drawn over them with its alpha the share it keeps)
   float seeK = uGlass.w * (1.0 - reflK) * (1.0 - clamp(fa, 0.0, 1.0)) * (1.0 - 0.55 * smoothstep(35.0, 110.0, camD));
+  // (the art round) at night the floor shows through only faintly, most under the lamps
+  seeK *= mix(1.0, min(1.0, uLibUnder.w + 8.0 * dot(libPool, vec3(0.2126, 0.7152, 0.0722))), uMood.x);
   gl_FragColor = vec4(max(col - body * seeK, 0.0), 1.0 - seeK);
 #else
   gl_FragColor = vec4(max(col, 0.0), 1.0);
@@ -82437,6 +82485,7 @@ function $ae(e) {
       // water drawn over the floor under it (GW_SEE, with GW_REFL; on low the shader keeps its alpha at 1)
       {
         let hall = !!Gt.glass && !!lakeLookOf(e.data, ue())?.hall;
+        Gt.below = hall && u ? glassBelowAt : null;
         if (hall) {
           Object.assign(g, glassLibU());
           !p.fragmentShader.includes("// <gwLibW>") ||
@@ -82493,6 +82542,11 @@ function $ae(e) {
           if (((cn[Nn + 1] = Math.round(Dn((Bn + 16) / 32, 0, 1) * 255)), u && Gt.lush)) {
             let ln = OO(Gt.lush, an, pt, Bn, pn);
             (cn[Nn + 2] = Math.round(ln.dapple * 255)), (cn[Nn + 3] = Math.round(ln.weed * 255));
+          } else if (u && Gt.below) {
+            // (the Drowned Library, the art round) the low setting's picture of what lies on its floor (glassBelowAt)
+            let ln = Gt.below(an, pt);
+            (cn[Nn + 2] = Math.round(Dn(ln[0], 0, 1) * 255)),
+              (cn[Nn + 3] = Math.round(Dn(ln[1], 0, 1) * 255));
           } else if (u) {
             let ln = Gt.face ? WI(an, pt, { fromShore: () => Bn, notch: Xt }) : null;
             (cn[Nn + 2] = ln ? Math.round(ln.seam * (1 - nt) * 255) : 0),
@@ -84908,6 +84962,121 @@ function gwGreenhouseLamp(gh, { group, halos, anchor, keep, rimC, low = !1, art 
     },
   };
 }
+// What lies on the hall's floor under the water (the art round; glassLibrary draws it on medium and best, and on low the
+// water's own picture of its floor is baked from it, glassBelowAt): fallen columns (x, z, turn, length, in two pieces),
+// sunken bookcases (x, z, turn, length, height, how far toppled), stacks of fallen books standing on the floor (x, z,
+// books, turn, lean) and fallen stones (x, z, size, turn), more of them in the nave where the raft fishes. The same
+// every time, whatever the setting.
+var glassSunkNow = null;
+function glassSunk() {
+  if (glassSunkNow) return glassSunkNow;
+  let H = glassHall,
+    rnd = Dr(55731),
+    foot = (c, x, z) => {
+      let ca = Math.cos(c.yaw),
+        sa = Math.sin(c.yaw),
+        dx = x - c.x,
+        dz = z - c.z,
+        u = dx * ca - dz * sa,
+        v = dx * sa + dz * ca;
+      return Math.hypot(Math.max(0, Math.abs(u) - c.w / 2), Math.max(0, Math.abs(v) - c.d / 2));
+    },
+    clear = (x, z, r) =>
+      Math.abs(x) < H.box.x1 - 1 - r &&
+      z > H.box.z0 + 1 + r &&
+      z < H.box.z1 - 1 - r &&
+      !H.cases.some((c) => foot(c, x, z) < r + 0.3) &&
+      !H.piers.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + r + 0.2) &&
+      Math.hypot(x - H.stair.x, z - H.stair.z) > H.stair.r + 1.2 + r &&
+      Math.hypot((x - H.desk.x) / 1.15, z - H.desk.z) > 5 + r,
+    columns = [
+      [-5.5, -22, 0.5, 8, 0],
+      [7, 6.5, -0.9, 6.5, 1],
+      [-9.5, 33, 1.25, 7.5, 0],
+      [26, -45, 0.2, 6, 1],
+      [-27, -55, 1.4, 7, 0],
+      [5.5, -55, 2.2, 5.5, 0],
+      [27, 44, 0.8, 6.5, 1],
+      [50, 22, 0.3, 4.5, 0],
+      [-8.5, -1.5, 1.05, 6, 1],
+      [9.5, -31, 0.35, 7, 0],
+      [-4, 25.5, 1.5, 5, 1],
+      [4.5, 37, 0.6, 6, 0],
+      [-6, -42, 1.7, 6.5, 1],
+    ],
+    cases = [
+      [-3.5, -52, 0.3, 6, 5, 1.45],
+      [4.5, -24, -0.4, 5, 5, 1.2],
+      [-22, 44, 1.2, 6, 5, 1.5],
+      [8, 31, 0.6, 5, 4.5, 1.35],
+      [-6, 4, 1.4, 5.5, 4, 0],
+      [52, 37, 0.1, 5, 4, 1.4],
+      [30, 18, 1, 5, 4.5, 1.3],
+      [5.5, -9.5, 0.15, 5, 4.5, 0],
+      [-4.5, -30, -0.25, 5.5, 4, 0.5],
+      [6.5, 15, -0.5, 5, 4, 0],
+      [-6.5, -15.5, 0.6, 4.5, 3.5, 1.5],
+    ],
+    stacks = [],
+    stones = [];
+  // stacks of books, most in the nave, a few along the aisles
+  for (let tries = 0; stacks.length < 120 && tries < 3000; tries++) {
+    let nave = stacks.length < 84,
+      x = nave ? (rnd() - 0.5) * 32 : (rnd() < 0.5 ? -1 : 1) * (19.5 + rnd() * 14.5),
+      z = H.box.z0 + 3 + rnd() * (H.box.z1 - H.box.z0 - 6);
+    if (!clear(x, z, 0.4) || stacks.some((s) => Math.hypot(s[0] - x, s[1] - z) < 1.1)) continue;
+    stacks.push([x, z, 4 + ((rnd() * 11) | 0), rnd() * 6.3, rnd() < 0.3 ? (rnd() - 0.5) * 0.5 : 0]);
+    // a second and a third beside it now and then
+    for (let k = 0; k < 2 && rnd() < 0.45; k++) {
+      let a = rnd() * 6.3,
+        x2 = x + Math.cos(a) * 0.55,
+        z2 = z + Math.sin(a) * 0.55;
+      clear(x2, z2, 0.3) && stacks.push([x2, z2, 2 + ((rnd() * 7) | 0), rnd() * 6.3, (rnd() - 0.5) * 0.4]);
+    }
+  }
+  // fallen stones: off the arcades' piers, and round the fallen columns
+  for (let tries = 0; stones.length < 48 && tries < 2000; tries++) {
+    let p = rnd() < 0.6 ? H.piers[(rnd() * H.piers.length) | 0] : null,
+      c = p ? null : columns[(rnd() * columns.length) | 0],
+      a = rnd() * 6.3,
+      d = p ? p.r + 1 + rnd() * 2.5 : 1 + rnd() * 2.5,
+      x = (p ? p.x : c[0]) + Math.cos(a) * d,
+      z = (p ? p.z : c[1]) + Math.sin(a) * d,
+      s = 0.45 + rnd() * 0.9;
+    clear(x, z, s * 0.6) && stones.push([x, z, s, rnd() * 6.3]);
+  }
+  return (glassSunkNow = { columns, cases, stacks, stones });
+}
+// (the art round) The low setting's picture of the floor under the water (the water's uDepthTex B and A, baked once):
+// B, the signed distance to the edge of what lies on the floor (0.5 at its edge, more inside it, a metre a half-step),
+// so the water draws its shapes with clean edges and an outline; A, how near the top it comes (0 the floor, 1 four
+// metres up from it).
+function glassBelowAt(x, z) {
+  let S = glassSunk(),
+    sd = 9,
+    top = 0,
+    hit = (d, h) => {
+      d < sd && ((sd = d), (top = d < 0.3 ? h : top));
+    },
+    box = (cx, cz, yaw, hw, hd, h) => {
+      let ca = Math.cos(yaw),
+        sa = Math.sin(yaw),
+        dx = x - cx,
+        dz = z - cz,
+        u = Math.abs(dx * ca - dz * sa) - hw,
+        v = Math.abs(dx * sa + dz * ca) - hd;
+      hit(Math.hypot(Math.max(0, u), Math.max(0, v)) + Math.min(0, Math.max(u, v)), h);
+    };
+  for (let [cx, cz, a, len] of S.columns) box(cx, cz, a - Math.PI / 2, len / 2, 0.85, 1.7);
+  // (a toppled case lies on its back, its top toward its front)
+  for (let [cx, cz, a, w, h, tilt] of S.cases)
+    tilt > 0.9
+      ? box(cx + Math.sin(a) * (h / 2 - 0.3), cz + Math.cos(a) * (h / 2 - 0.3), a, w / 2, h / 2, 1.3)
+      : box(cx, cz, a, w / 2, 0.7, h * Math.cos(tilt));
+  for (let [cx, cz, n] of S.stacks) hit(Math.hypot(x - cx, z - cz) - 0.3, n * 0.09);
+  for (let [cx, cz, s] of S.stones) hit(Math.hypot(x - cx, z - cz) - s * 0.55, s * 0.8);
+  return [Math.max(0, Math.min(1, 0.5 - sd * 0.5)), Math.min(1, top / 4)];
+}
 // ---- Glasswater's Drowned Library, its scene (decisions.md, "Glasswater's Drowned Library, as built") ---------------
 // The hall drawn from its layout (glassHall): stone walls and compound piers, the arcades, the galleries with their
 // balustrades, the clerestory, the rib-vaulted ceiling, the rose window at the north end over the great door and the
@@ -84939,8 +85108,10 @@ uniform vec4 uLibWinC[${GW_LIB_MAX_W}];   // the light through it (rgb), its kin
 uniform vec3 uLibSun;                     // toward the light outside
 uniform vec4 uLibLampA[${GW_LIB_L}];       // a lamp: where, its reach (0: out)
 uniform vec3 uLibLampC[${GW_LIB_L}];       // its colour times its strength
-uniform vec4 uLibWater;                   // below the water: how fast it darkens (per metre), how much
+uniform vec4 uLibWater;                   // below the water: how fast it darkens (per metre), how much; (w) the windows' light on it
 uniform vec3 uLibWaterC;                  // the water's colour seen deep
+uniform vec4 uLibUnder;                   // (the art round) below the water: its haze, the light coming down, its web
+uniform float uLibT;                      // of caustics (by the hour); the time
 float gwLibH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 vec3 gwGlassHue(vec2 uv, float kind) {
   float h;
@@ -84990,10 +85161,26 @@ vec3 gwLibLamps(vec3 P, vec3 N) {
   return acc;
 }
 vec3 gwLibUnder(vec3 c, vec3 P) {
-  // the water takes the red first, then the green and blue, and lays its own teal over what lies deep
+  // the water takes the red first, then the green and blue, and lays its own teal over what lies deep; (the art round)
+  // over the whole way the eye looks through it, so the floor near below is clear and far off fades into the teal
   float d = max(-P.y - 0.05, 0.0) * uLibWater.x / 0.3;
-  vec3 T = exp(-d * vec3(0.42, 0.11, 0.095));
-  return c * mix(vec3(1.0), T, uLibWater.y) + uLibWaterC * (1.0 - exp(-d * 0.35)) * uLibWater.y;
+  d *= clamp(length(cameraPosition - P) / max(cameraPosition.y - P.y, 0.1), 1.0, 4.0) * 0.55;
+  vec3 T = exp(-d * vec3(0.46, 0.1, 0.085));
+  return c * mix(vec3(1.0), T, uLibWater.y) + uLibWaterC * (1.0 - exp(-d * 0.28)) * uLibWater.y * uLibUnder.x;
+}
+// (the art round) the light's web on what lies under the water, moving with the water above it (the same web every
+// 2 pi of q: it holds its fineness anywhere in the hall)
+float gwLibCaus(vec2 q, float t) {
+  vec2 p = mod(q, 6.28318) - 250.0;
+  vec2 i = p;
+  float c = 1.0;
+  for (int n = 0; n < 3; n++) {
+    float tt = t * (1.0 - (3.5 / float(n + 1)));
+    i = p + vec2(cos(tt - i.x) + sin(tt + i.y), sin(tt - i.y) + cos(tt + i.x));
+    c += 1.0 / length(vec2(p.x / (sin(i.x + tt) / 0.005), p.y / (cos(i.y + tt) / 0.005)));
+  }
+  c = 1.17 - pow(c / 3.0, 1.4);
+  return clamp(pow(abs(c), 8.0), 0.0, 1.0);
 }
 `;
 }
@@ -85011,6 +85198,8 @@ function glassLibU() {
       uLibLampC: { value: Array.from({ length: GW_LIB_L }, () => new He(0, 0, 0)) },
       uLibWater: { value: new Ko(0.3, 0.9, 1, 0) },
       uLibWaterC: { value: new He(0.02, 0.12, 0.13) },
+      uLibUnder: { value: new Ko(1, 3.2, 0, 1) },
+      uLibT: { value: 0 },
     })
   );
 }
@@ -85039,10 +85228,14 @@ function glassLibLit(mat, nw, nl, self = 0) {
         /(#include <opaque_fragment>)(?![\s\S]*#include <opaque_fragment>)/,
         `{ vec3 gwN = inverseTransformDirection(normal, viewMatrix);
   outgoingLight += diffuseColor.rgb * (gwLibWin(gwLibW, gwN) + gwLibLamps(gwLibW, gwN));
-  // under the water, the teal light that comes down through it, most on what faces up
-  if (gwLibW.y < -0.1) outgoingLight += diffuseColor.rgb * uLibWaterC * 3.2 * (0.35 + 0.65 * max(gwN.y, 0.0));${
-    self > 0 ? `\n  outgoingLight += diffuseColor.rgb * ${self.toFixed(3)} * uLibWater.z;` : ""
-  }
+  // under the water, the teal light that comes down through it, most on what faces up, and (the art round) by day its
+  // web of caustics, so what lies below keeps its shape
+  if (gwLibW.y < -0.1) {
+    float gwUp = max(gwN.y, 0.0);
+    outgoingLight += diffuseColor.rgb * uLibWaterC * uLibUnder.y * (0.2 + 0.8 * gwUp);
+    if (uLibUnder.z > 0.0)
+      outgoingLight += diffuseColor.rgb * vec3(0.72, 1.0, 0.9) * (uLibUnder.z * gwUp * exp(gwLibW.y * 0.1)) * gwLibCaus(gwLibW.xz * 0.9, uLibT * 0.45);
+  }${self > 0 ? `\n  outgoingLight += diffuseColor.rgb * ${self.toFixed(3)} * uLibWater.z;` : ""}
   outgoingLight = gwLibUnder(outgoingLight, gwLibW); }
 $1`,
       );
@@ -85296,6 +85489,60 @@ function glassSpinesTex(keep) {
       { repeat: !0 },
     ),
   );
+}
+// The books afloat (glassLibrary, the art round): a shut book, one lying open and one open with a board lifted and its
+// pages fanned, each in a book's own frame (x across its boards, its spine at -x; z along it; y up from its foot), with
+// aPage on each corner: 0 its cover (the instance's colour), 1 its paper, more a little shaded paper (the page edges,
+// the gutter). `t` a shut book's thickness, `half` an open leaf's block of pages.
+const GLASS_BOOK = { w: 0.4, l: 0.56, t: 0.12, b: 0.016, o: 0.014, half: 0.034 };
+function glassFloatBookGeos() {
+  let { w, l, t, b, o, half } = GLASS_BOOK,
+    C = [0, 0, 0],
+    E = [1.3, 0, 0],
+    make = (fill) => {
+      let bt = glassBatch();
+      fill(bt);
+      let g = bt.build(),
+        c = g.getAttribute("color"),
+        a = new Float32Array(c.count);
+      for (let i = 0; i < c.count; i++) a[i] = c.getX(i);
+      g.deleteAttribute("color");
+      g.setAttribute("aPage", new Kn(a, 1));
+      return g;
+    },
+    // a leaf of an open book: its board and its block of pages from the spine (x = 0) out to `side`, turned up by `a`
+    // about the spine; its paper shaded toward the gutter
+    leaf = (bt, a, side, pages = half) => {
+      bt.push(co(0, 0, 0, 0, 0, side * a));
+      bt.box((side * (w + o)) / 2, b / 2, 0, w + o, b, l + 2 * o, C, 0, 0, 0, "b");
+      bt.box((side * w) / 2, b + pages / 2, 0, w, pages, l, E, 0, 0, 0, "tb");
+      let y = b + pages,
+        q = (x0, x1, k) => {
+          let a0 = Math.min(x0, x1),
+            a1 = Math.max(x0, x1);
+          bt.quad([a0, y, l / 2], [a1, y, l / 2], [a1, y, -l / 2], [a0, y, -l / 2], [k, 0, 0]);
+        };
+      q(0, side * w * 0.2, 1.42), q(side * w * 0.2, side * w * 0.55, 1.12), q(side * w * 0.55, side * w, 1);
+      bt.pop();
+    };
+  let closed = make((bt) => {
+      bt.box(0, b / 2, 0, w + o, b, l + 2 * o, C, 0, 0, 0, "b");
+      bt.box(0, t - b / 2, 0, w + o, b, l + 2 * o, C, 0, 0, 0, "b");
+      bt.box(-(w + o) / 2 - b / 2, t / 2, 0, b, t, l + 2 * o, C, 0, 0, 0, "tb");
+      bt.box(-o / 2, t / 2, 0, w, t - 2 * b, l, E, 0, 0, 0, "tbl");
+    }),
+    open = make((bt) => {
+      leaf(bt, 0.13, 1), leaf(bt, 0.13, -1);
+    }),
+    fanned = make((bt) => {
+      leaf(bt, 0.05, -1), leaf(bt, 0.66, 1);
+      for (let [k, a] of [0.15, 0.29, 0.42, 0.55].entries()) {
+        bt.push(co(0, 0, 0, 0, 0, a));
+        bt.box(w * 0.47, b + half * 0.4 + k * 0.004, 0, w * 0.94, 0.005, l - 0.03, [1 + k * 0.05, 0, 0]);
+        bt.pop();
+      }
+    });
+  return { closed, open, fanned };
 }
 function glassLibrary({ game, group, halos, anchor, keep, tier = "high", rimC = 0x9aa8b8, keyDir = null }) {
   let H = glassHall,
@@ -85882,8 +86129,10 @@ function glassLibrary({ game, group, halos, anchor, keep, tier = "high", rimC = 
           zm = z + c / 2;
         if (!inWater(xm, zm) || Math.hypot(xm - s.x, zm - s.z) < s.r + 0.2) continue;
         let p = (px, pz) => [px, floorY(px, pz), pz],
-          tile = (Math.floor(xm / c) + Math.floor(zm / c)) & 1,
-          col = ko(tile ? S.floor : S.floor2, 0.85 + 0.25 * Gs(xm * 0.7, 0, zm * 0.7));
+          // (the art round: each flagstone its own shade, darker, no longer a checker that read as a pool's tiles)
+          tile =
+            Math.abs(Math.sin(Math.floor(xm / c) * 12.9898 + Math.floor(zm / c) * 78.233) * 43758.5453) % 1,
+          col = ko(Jn(S.floor, S.floor2, tile), 0.72 + 0.16 * tile + 0.22 * Gs(xm * 0.35, 0, zm * 0.35));
         st.quad(p(x, z + c), p(x + c, z + c), p(x + c, z), p(x, z), col);
       }
     // the stairwell: its wall going down, and the broken stair turning down it
@@ -86084,18 +86333,12 @@ function glassLibrary({ game, group, halos, anchor, keep, tier = "high", rimC = 
     };
   for (let c of H.cases) caseOf(c, co(c.x, 0, c.z, 0, c.yaw, 0).multiply(co(0, 0, 0, c.lean, 0, 0)));
   // ---- the ruins under the water (medium and best) and the books afloat and in heaps ---------------------------------
+  // (the art round: glassSunk, shared with the low setting's picture of its floor; more of it, and stacks of fallen
+  // books and stones, so the clear water shows the sunken hall below wherever the raft goes)
   if (!low) {
+    let S = glassSunk();
     // fallen columns on the floor, some in two pieces
-    for (let [x, z, a, len, br] of [
-      [-5.5, -22, 0.5, 8, 0],
-      [7, 6.5, -0.9, 6.5, 1],
-      [-9.5, 33, 1.25, 7.5, 0],
-      [26, -45, 0.2, 6, 1],
-      [-27, -55, 1.4, 7, 0],
-      [5.5, -55, 2.2, 5.5, 0],
-      [27, 44, 0.8, 6.5, 1],
-      [50, 22, 0.3, 4.5, 0],
-    ]) {
+    for (let [x, z, a, len, br] of S.columns) {
       let y = floorY(x, z) + 0.85,
         pieces = br ? 2 : 1;
       for (let k = 0; k < pieces; k++) {
@@ -86110,15 +86353,7 @@ function glassLibrary({ game, group, halos, anchor, keep, tier = "high", rimC = 
       }
     }
     // sunken bookcases, toppled on the floor or standing under the water, their glass gone
-    for (let [x, z, yaw, w, h, tilt] of [
-      [-3.5, -52, 0.3, 6, 5, 1.45],
-      [4.5, -24, -0.4, 5, 5, 1.2],
-      [-22, 44, 1.2, 6, 5, 1.5],
-      [8, 31, 0.6, 5, 4.5, 1.35],
-      [-6, 4, 1.4, 5.5, 4, 0],
-      [52, 37, 0.1, 5, 4, 1.4],
-      [30, 18, 1.0, 5, 4.5, 1.3],
-    ]) {
+    for (let [x, z, yaw, w, h, tilt] of S.cases) {
       let y = floorY(x, z);
       caseOf(
         { x, z, w, d: 1.2, h, yaw, lean: 0, kind: "stack", open: 0, ladder: 0 },
@@ -86126,6 +86361,40 @@ function glassLibrary({ game, group, halos, anchor, keep, tier = "high", rimC = 
         !0,
       );
     }
+    // stacks of books standing on the floor, some leaning (fewer on medium)
+    for (let [x, z, n, yaw, lean] of best ? S.stacks : S.stacks.slice(0, 70)) {
+      let y = floorY(x, z);
+      bk.push(co(x, y, z, lean * 0.6, yaw, lean));
+      for (let k = 0; k < n; k++)
+        bk.box(
+          (rnd() - 0.5) * 0.05,
+          0.045 + k * 0.09,
+          (rnd() - 0.5) * 0.05,
+          0.34 + rnd() * 0.08,
+          0.085,
+          0.25 + rnd() * 0.06,
+          bookC(),
+          0,
+          (rnd() - 0.5) * 0.5,
+          0,
+          "b",
+        );
+      bk.pop();
+    }
+    // fallen stones
+    for (let [x, z, s, yaw] of S.stones)
+      st.box(
+        x,
+        floorY(x, z) + s * 0.3,
+        z,
+        s * 1.2,
+        s * 0.75,
+        s,
+        ko(stoneAt(x, -4, z), 0.85),
+        rnd() * 0.4,
+        yaw,
+        rnd() * 0.3,
+      );
     // books lying on the floor
     let fb = best ? 320 : 140;
     for (let i = 0; i < fb; i++) {
@@ -86491,18 +86760,16 @@ function glassLibrary({ game, group, halos, anchor, keep, tier = "high", rimC = 
     (crystalMesh.frustumCulled = !1),
     Ws(crystalMesh, { cast: !1 }),
     lib.add(crystalMesh);
-  // ---- the books afloat: closed and open, in drifts by the cases, in the Reading Room, the Stacks and round the desk;
-  // they bob on the water and part round the raft -----------------------------------------------------------------------
-  let openGeo = (() => {
-      let a = new Eo(0.3, 0.025, 0.42),
-        b = new Eo(0.3, 0.025, 0.42);
-      a.applyMatrix4(co(-0.145, 0.025, 0, 0, 0, -0.22)), b.applyMatrix4(co(0.145, 0.025, 0, 0, 0, 0.22));
-      let g = mo([a, b]);
-      a.dispose(), b.dispose();
-      return keepGeo(g);
-    })(),
-    closedGeo = keepGeo(new Eo(0.46, 0.09, 0.34)),
-    nFloat = best ? 1100 : low ? 180 : 520,
+  // ---- the books afloat (the art round: real books, in drifts) -------------------------------------------------------
+  // Each is a book (glassFloatBookGeos): two boards and a spine in its cover's colour round a block of pages, shut,
+  // lying open, or open with one board lifted and its pages fanned. They gather in drifts: dense in the middle and
+  // thinning out, piled up to seven high there (an open one now and then on top), leaning on one another; along the
+  // nave's cases and its open water, by the raft's set-out, round the desk, in the Reading Room's shallows, down the
+  // Stacks and in the Undercroft, with a few strays between. They sit low, a third of a shut book under the water, each
+  // with a soft shade on the water round it and a pale line where the water meets it; they ride the water, turn a little
+  // and part round the raft.
+  let bookGeo = Object.fromEntries(Object.entries(glassFloatBookGeos()).map(([k, g]) => [k, keepGeo(g)])),
+    nFloat = best ? 1100 : low ? 240 : 560,
     floats = [],
     footD = (c, x, z) => {
       let ca = Math.cos(c.yaw),
@@ -86524,51 +86791,141 @@ function glassLibrary({ game, group, halos, anchor, keep, tier = "high", rimC = 
       !H.piers.some((p) => Math.hypot(p.x - x, p.z - z) < 2.1) &&
       !H.undercroft.cols.some((p) => Math.hypot(p.x - x, p.z - z) < 1.4) &&
       !(x > 24 && x < 36 && z > -66 && z < -45),
-    drift = (cx, cz, r, n) => {
-      for (let i = 0, tries = 0; i < n && tries < n * 12; tries++) {
-        let a = rnd() * 6.3,
-          d = Math.sqrt(rnd()) * r,
-          x = cx + Math.cos(a) * d,
-          z = cz + Math.sin(a) * d;
+    // the wet covers: darker and duller than the dry books on the shelves
+    WET = [
+      0x7a2a24, 0x5a2030, 0x8a4a2a, 0x5c3a22, 0x3a5a36, 0x2e4a3a, 0x2a3e5e, 0x3a5a6a, 0xa07a48, 0xb06a58,
+      0x6a5a3a, 0x4a2e44, 0x8a7a5e, 0xb89058, 0x803a2c, 0x46624e,
+    ].map(X),
+    wetC = () => vary(WET[(rnd() * WET.length) | 0], 0.2),
+    // a peaked spread from -1 to 1, most of it near 0
+    spread = () => (rnd() + rnd() + rnd() - 1.5) / 1.5,
+    // (`drop`: how far the foot of its pile lies under the water; `lift`: how far its own foot is above that)
+    put = (x, z, kind, o = {}) => {
+      let f = {
+        hx: x,
+        hz: z,
+        kind,
+        yaw: rnd() * 6.3,
+        spin: (rnd() - 0.5) * 0.05,
+        ph: rnd() * 6.3,
+        s: 0.88 + rnd() * 0.3,
+        sy: kind === "closed" ? 0.7 + rnd() * 0.8 : 1,
+        lift: 0,
+        tx: 0,
+        tz: 0,
+        shade: !0,
+        c: wetC(),
+        ox: 0,
+        oz: 0,
+        ...o,
+      };
+      f.drop ??= kind === "closed" ? GLASS_BOOK.t * f.sy * f.s * 0.42 : 0.028 * f.s;
+      floats.push(f);
+      return f;
+    },
+    // a drift: `n` books round (cx, cz), `rx` by `rz` m across turned by `ang`, piled where it is thick (`heap`)
+    drift = (cx, cz, rx, rz, ang, n, heap = 0.5) => {
+      let ca = Math.cos(ang),
+        sa = Math.sin(ang),
+        here = [];
+      for (let i = 0, tries = 0; i < n && tries < n * 14; tries++) {
+        let u = spread(),
+          v = spread(),
+          x = cx + u * rx * ca - v * rz * sa,
+          z = cz + u * rx * sa + v * rz * ca,
+          d = Math.min(1, Math.hypot(u, v));
         if (!floatOk(x, z)) continue;
-        let pile = rnd() < 0.42 ? 2 + ((rnd() * (best ? 6 : 4)) | 0) : 1,
+        // books already lying here: this one rests on their edge, leaning
+        let under = Math.min(2, here.filter((p) => Math.hypot(p[0] - x, p[1] - z) < 0.34).length),
+          pile = rnd() < heap * (1 - d) ? 2 + ((rnd() * (best ? 6 : low ? 3 : 4)) | 0) : 1,
           yaw = rnd() * 6.3,
           ph = rnd() * 6.3,
-          spin = (rnd() - 0.5) * 0.08;
-        for (let k = 0; k < pile; k++)
-          floats.push({
-            hx: x + (rnd() - 0.5) * 0.12 * k,
-            hz: z + (rnd() - 0.5) * 0.12 * k,
-            yaw: yaw + (rnd() - 0.5) * 0.7 * k,
-            open: pile === 1 && rnd() < 0.3,
-            spin,
-            ph,
-            s: 0.85 + rnd() * 0.35,
-            lift: k * 0.085,
-            ox: 0,
-            oz: 0,
-          });
+          lift = under * GLASS_BOOK.t * 0.45,
+          drop;
+        here.push([x, z]);
+        for (let k = 0; k < pile; k++) {
+          let top = k === pile - 1,
+            r = rnd(),
+            kind =
+              !top || r > (pile > 1 ? 0.16 : 0.3)
+                ? "closed"
+                : r < (pile > 1 ? 0.09 : 0.17)
+                  ? "open"
+                  : "fanned",
+            f = {
+              yaw: yaw + (rnd() - 0.5) * 0.9 * Math.min(k, 1) + (rnd() - 0.5) * 0.25 * k,
+              ph,
+              lift,
+              shade: k === 0,
+              tx: under || k ? (rnd() - 0.5) * (under ? 0.5 : 0.12) : 0,
+              tz: under || k ? (rnd() - 0.5) * (under ? 0.5 : 0.12) : 0,
+              drop,
+            };
+          let b = put(x + (rnd() - 0.5) * 0.08 * k, z + (rnd() - 0.5) * 0.08 * k, kind, f);
+          drop = b.drop;
+          lift += kind === "closed" ? GLASS_BOOK.t * b.sy * b.s : GLASS_BOOK.half * 2 * b.s;
+        }
         i += pile;
       }
     };
-  // drifts: in front of both faces of every case in the nave, along both sides of the nave's open water, in the
-  // Reading Room, down the Stacks' aisles, round the desk and under the rose window
-  for (let c of H.cases)
-    if (c.kind === "island")
-      for (let f of [-1, 1]) drift(c.x - Math.sign(c.x) * 2, c.z + f * 2.6, 2.8, Math.round(nFloat * 0.018));
-  for (let z = -62; z <= 54; z += 7)
-    for (let x of [-4.6, 4.6]) drift(x + (rnd() - 0.5) * 2, z, 2.2, Math.round(nFloat * 0.009));
-  drift((H.reading.x0 + H.reading.x1) / 2, (H.reading.z0 + H.reading.z1) / 2, 12, Math.round(nFloat * 0.12));
-  drift(-30.6, -5, 22, Math.round(nFloat * 0.08));
-  drift(-22.5, -5, 20, Math.round(nFloat * 0.04));
-  drift(H.desk.x, H.desk.z - 1, 9, Math.round(nFloat * 0.05));
-  drift(0, -40, 12, Math.round(nFloat * 0.05));
-  drift(51, 30, 9, Math.round(nFloat * 0.03));
-  while (floats.length < nFloat) {
-    let n0 = floats.length;
-    drift(B.x0 + rnd() * (B.x1 - B.x0), B.z0 + rnd() * (B.z1 - B.z0), 4, 3);
-    if (floats.length === n0 && rnd() < 0.02) break;
+  // (cx, cz, rx, rz, turn, share of the books, how piled; on low, with fewer books, the nave's and the desk's drifts,
+  // the first 24, keep more of them)
+  [
+    // the nave by the raft's set-out (the first picture's drifts to either side), by its middle cases' faces, and on
+    // up to the rose window
+    [-5.2, -3.2, 2.9, 1.7, 0.35, 0.055, 0.6],
+    [5.6, -5.4, 2.6, 1.5, -0.45, 0.05, 0.6],
+    [-10.2, -9, 2.2, 1, 0.05, 0.03, 0.5],
+    [10.2, -15, 2.2, 1, -0.05, 0.025, 0.5],
+    [-2.5, -19, 1.6, 1, 0.8, 0.02, 0.4],
+    [6.5, -25, 1.8, 1.1, -0.3, 0.02, 0.4],
+    [-9.8, -37, 2.2, 1.1, 0.1, 0.025, 0.5],
+    [10.2, -43.4, 2, 1, 0, 0.02, 0.4],
+    [-3, -46, 2, 1.4, 0.5, 0.025, 0.5],
+    [4, -55, 2.4, 1.4, -0.2, 0.025, 0.5],
+    [-10.3, -56.8, 1.8, 0.9, 0, 0.015, 0.4],
+    [10, -63.5, 1.6, 1, 0, 0.012, 0.3],
+    // the desk's end of the nave: before it (the third picture's), either side of the raft over it (the fourth), round
+    // its island, by the south cases
+    [-5.8, 29, 2.7, 1.6, -0.3, 0.05, 0.6],
+    [5.8, 28, 2.6, 1.5, 0.35, 0.045, 0.6],
+    [-4.6, 10, 2.2, 1.4, 0.2, 0.035, 0.5],
+    [5.4, 12, 2.2, 1.3, -0.3, 0.03, 0.5],
+    [-5.8, 17, 1.4, 1, 1.2, 0.015, 0.4],
+    [5.6, 22.5, 1.4, 1, -1, 0.015, 0.4],
+    [1.2, 13.8, 1.6, 0.8, 0, 0.012, 0.3],
+    [-10, 19.2, 2, 1, 0, 0.02, 0.5],
+    [10.2, 12.8, 2, 1, 0, 0.02, 0.4],
+    [-10, 40.8, 1.8, 1, 0, 0.015, 0.4],
+    [10, 47.4, 1.8, 1, 0, 0.015, 0.4],
+    [-6, 38, 1.8, 1.2, 0.4, 0.015, 0.4],
+    // the Reading Room's shallows
+    [27, -10, 5, 3, 0.3, 0.07, 0.5],
+    [24, 6, 3, 2, -0.5, 0.04, 0.5],
+    [30, -22, 3, 1.6, 0.2, 0.03, 0.4],
+    // the Stacks: a heap against the middle row (the second picture's), smaller ones down both aisles
+    [-28.9, -19, 1, 2.4, 0, 0.03, 0.7],
+    [-31.5, -8, 1.3, 1.8, 0.1, 0.015, 0.4],
+    [-30.5, 4, 1.2, 1.6, 0, 0.012, 0.3],
+    [-31, 15, 1.2, 2, 0, 0.012, 0.3],
+    [-22.4, -14, 1.2, 2.5, 0, 0.02, 0.4],
+    [-22.4, 8, 1.1, 2, 0, 0.015, 0.4],
+    // the aisles' ends and the Undercroft
+    [27, -45, 3, 2, 0.4, 0.02, 0.4],
+    [26, 34, 3, 2, -0.3, 0.02, 0.4],
+    [-27, -52, 3, 2, 0.2, 0.02, 0.4],
+    [-26, 46, 3, 2, 0, 0.02, 0.4],
+    [51, 26, 3, 2, 0.5, 0.025, 0.4],
+  ].forEach(([cx, cz, rx, rz, ang, k, heap], i) =>
+    drift(cx, cz, rx, rz, ang, Math.max(2, Math.round(nFloat * k * (low ? (i < 24 ? 1.3 : 0.45) : 1))), heap),
+  );
+  // a few strays between the drifts, alone
+  for (let tries = 0; floats.length < nFloat && tries < 4000; tries++) {
+    let x = B.x0 + rnd() * (B.x1 - B.x0),
+      z = B.z0 + rnd() * (B.z1 - B.z0);
+    floatOk(x, z) && put(x, z, rnd() < 0.8 ? "closed" : rnd() < 0.5 ? "open" : "fanned");
   }
+  floats.length > nFloat && (floats.length = nFloat);
   let floatMat = keep.mat(
       glassLibLit(
         el(
@@ -86580,20 +86937,90 @@ function glassLibrary({ game, group, halos, anchor, keep, tier = "high", rimC = 
         0.3,
       ),
     ),
-    fClosed = floats.filter((f) => !f.open),
-    fOpen = floats.filter((f) => f.open),
-    floatMeshes = [
-      [new Xi(closedGeo, floatMat, Math.max(1, fClosed.length)), fClosed],
-      [new Xi(openGeo, floatMat, Math.max(1, fOpen.length)), fOpen],
-    ];
-  for (let [m, list] of floatMeshes) {
-    list.forEach((f, i) =>
-      m.setColorAt(i, cTmp.setRGB(...(f.open ? Jn(bookC(), X(0xe6dcc0), 0.55) : bookC()))),
-    );
-    (m.count = list.length), (m.name = "floatingBooks"), (m.frustumCulled = !1);
-    m.instanceMatrix.setUsage(fa);
-    Ws(m, { cast: !1 }), lib.add(m);
+    floatMeshes = ["closed", "open", "fanned"].map((kind) => {
+      let list = floats.filter((f) => f.kind === kind),
+        m = new Xi(bookGeo[kind], floatMat, Math.max(1, list.length));
+      list.forEach((f, i) => m.setColorAt(i, cTmp.setRGB(...f.c)));
+      (m.count = list.length), (m.name = "floatingBooks"), (m.frustumCulled = !1);
+      m.instanceMatrix.setUsage(fa);
+      Ws(m, { cast: !1 }), lib.add(m);
+      return [m, list];
+    });
+  {
+    // the paper: the pages' block and the open leaves are paper-coloured whatever the cover (aPage), its edges and the
+    // gutter a little shaded
+    let prev = floatMat.onBeforeCompile,
+      key = floatMat.customProgramCacheKey?.bind(floatMat);
+    floatMat.onBeforeCompile = (sh, r) => {
+      prev?.call(floatMat, sh, r);
+      sh.vertexShader = sh.vertexShader
+        .replace("#include <common>", "#include <common>\nattribute float aPage;\nvarying float vPage;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPage = aPage;");
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying float vPage;")
+        .replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.46, 0.39, 0.26) * (1.0 - max(vPage - 1.0, 0.0)), clamp(vPage, 0.0, 1.0));`,
+        );
+    };
+    floatMat.customProgramCacheKey = () => `${key ? key() : ""}|gwPage`;
   }
+  // the shade each lays on the water round it, and the pale line where the water meets it (one quad each, under the
+  // book, turned with it; not on low)
+  let bookShadeList = low ? [] : floats.filter((f) => f.shade),
+    bookShadeTex = keep.tex(
+      hk(
+        128,
+        128,
+        (x, Wd, Hd) => {
+          let g = x.createImageData(Wd, Hd),
+            fw = 0.3,
+            fh = 0.3;
+          for (let j = 0; j < Hd; j++)
+            for (let i = 0; i < Wd; i++) {
+              let u = Math.abs((i + 0.5) / Wd - 0.5),
+                v = Math.abs((j + 0.5) / Hd - 0.5),
+                // the distance outside the book's foot (a rounded box), in the quad's own units
+                ex = Math.max(0, u - fw),
+                ey = Math.max(0, v - fh),
+                out = Math.hypot(ex, ey) - Math.min(0, Math.max(u - fw, v - fh)),
+                line = Math.max(0, 1 - Math.abs(out - 0.012) / 0.016),
+                dark = out < 0 ? 0.55 : 0.55 * Math.pow(Math.max(0, 1 - out / 0.19), 1.5),
+                a = Math.min(1, dark + line * 0.85),
+                p = (j * Wd + i) * 4,
+                lt = a > 0 ? (line * 0.85) / a : 0;
+              (g.data[p] = 205 * lt + 4 * (1 - lt)),
+                (g.data[p + 1] = 232 * lt + 22 * (1 - lt)),
+                (g.data[p + 2] = 228 * lt + 22 * (1 - lt)),
+                (g.data[p + 3] = 255 * a);
+            }
+          x.putImageData(g, 0, 0);
+        },
+        { srgb: !0 },
+      ),
+    ),
+    bookShadeMat = keep.mat(
+      new ua({
+        map: bookShadeTex,
+        transparent: !0,
+        depthWrite: !1,
+        fog: !0,
+        toneMapped: !1,
+        color: 0xffffff,
+      }),
+    ),
+    bookShade = new Xi(
+      keepGeo(new Ka(1, 1).rotateX(-Math.PI / 2)),
+      bookShadeMat,
+      Math.max(1, bookShadeList.length),
+    );
+  (bookShade.count = bookShadeList.length),
+    (bookShade.name = "floatingBookShade"),
+    (bookShade.frustumCulled = !1),
+    (bookShade.renderOrder = -9);
+  bookShade.instanceMatrix.setUsage(fa);
+  (bookShade.visible = !low), Ws(bookShade, { cast: !1, receive: !1, reflect: !1 }), lib.add(bookShade);
   // ---- the windows' glass: the rose and the lancets, each its colours and its leading, glowing with the light
   // outside (brightest where the light falls on it) --------------------------------------------------------------------
   let winGeo = (() => {
@@ -86955,6 +87382,10 @@ void main() {
         lay: 1.25,
         water: [0.012, 0.13, 0.12],
         self: 1,
+        // (the art round) under the water: its haze, the light coming down, its caustics; how much of the floor shows
+        // through the water away from the lamps
+        under: [0.5, 3.6, 8, 1],
+        onWater: 1,
       },
       dusk: {
         glow: [0.3, 0.85],
@@ -86964,6 +87395,8 @@ void main() {
         lay: 1.3,
         water: [0.012, 0.07, 0.07],
         self: 0.85,
+        under: [0.7, 5, 3, 1],
+        onWater: 0.5,
       },
       night: {
         glow: [0.035, 0.1],
@@ -86973,6 +87406,8 @@ void main() {
         lay: 0.7,
         water: [0.004, 0.045, 0.05],
         self: 0.3,
+        under: [0.8, 2.6, 0, 0.25],
+        onWater: 1,
       },
     },
     cur = {
@@ -86983,6 +87418,8 @@ void main() {
       lay: 0.6,
       water: [0.012, 0.13, 0.12],
       self: 1,
+      under: [0.5, 3.6, 8, 1],
+      onWater: 1,
     },
     sunDir = U.uLibSun.value.clone(),
     sunCol = new Vt(1, 0.95, 0.85),
@@ -86999,6 +87436,9 @@ void main() {
     fe = new Ai(),
     fs = new He(),
     fp = new He(),
+    fq2 = new ea(),
+    fs2 = new He(),
+    yUp = new He(0, 1, 0),
     hourOf = () => {
       // (the intro film holds its own hour: game.introHour, { phase, p, desk })
       if (game?.introHour) return { phase: game.introHour.phase, p: game.introHour.p };
@@ -87036,8 +87476,8 @@ void main() {
     sunDir.lerp(sun.dir, e).normalize(),
       sunCol.lerp(tmpC.setRGB(...sun.col), e),
       (sunK += (sun.k - sunK) * e);
-    for (let k of ["glow", "tint", "water"]) cur[k] = cur[k].map((v, i) => v + (want[k][i] - v) * e);
-    for (let k of ["beam", "hue", "lay", "self"]) cur[k] += (want[k] - cur[k]) * e;
+    for (let k of ["glow", "tint", "water", "under"]) cur[k] = cur[k].map((v, i) => v + (want[k][i] - v) * e);
+    for (let k of ["beam", "hue", "lay", "self", "onWater"]) cur[k] += (want[k] - cur[k]) * e;
     U.uLibSun.value.copy(sunDir), keyDir && keyDir.copy(sunDir);
     // the windows' light on surfaces: the windows facing the light whose light falls nearest the raft
     if (nw > 0) {
@@ -87176,11 +87616,19 @@ void main() {
     let wDim = 1 - GLASS_DIM.water * glassHallDim;
     U.uLibWaterC.value.set(cur.water[0] * wDim, cur.water[1] * wDim, cur.water[2] * wDim);
     U.uLibWater.value.z = cur.self * wDim;
-    // the books afloat: drifting a little, riding the water, parting round the raft
+    // (the art round) the windows' light laid on the water: at dusk less of it, so the Stacks' water keeps its teal
+    // under the low amber light, its shafts' pools on it
+    U.uLibWater.value.w = 0.34 * cur.onWater;
+    U.uLibUnder.value.set(cur.under[0], cur.under[1], cur.under[2], cur.under[3]), (U.uLibT.value = time);
+    // the books afloat: drifting a little, riding the water low, parting round the raft; each pile's shade under it,
+    // its pale line dimmer as the light goes
     let wh =
-      game?.water && !game.water.isStub && typeof game.water.getHeight == "function"
-        ? game.water.getHeight.bind(game.water)
-        : null;
+        game?.water && !game.water.isStub && typeof game.water.getHeight == "function"
+          ? game.water.getHeight.bind(game.water)
+          : null,
+      si = 0,
+      BK = GLASS_BOOK;
+    bookShadeMat.color.setScalar(0.3 + 0.7 * Math.min(1, cur.self));
     for (let [m, list] of floatMeshes) {
       for (let i = 0; i < list.length; i++) {
         let f = list[i],
@@ -87202,18 +87650,25 @@ void main() {
         (f.ox += (tx - f.ox) * k), (f.oz += (tz - f.oz) * k);
         let x = px + f.ox,
           z = pz + f.oz,
-          y = wh ? Number(wh(x, z)) || 0 : 0;
+          y = wh ? Number(wh(x, z)) || 0 : 0,
+          yaw = f.yaw + time * f.spin + f.ox * 0.2;
         fe.set(
-          Math.sin(time * 0.9 + f.ph) * 0.06,
-          f.yaw + time * f.spin + f.ox * 0.2,
-          Math.cos(time * 0.8 + f.ph) * 0.06,
+          f.tx + Math.sin(time * 0.9 + f.ph) * 0.045,
+          yaw,
+          f.tz + Math.cos(time * 0.8 + f.ph) * 0.045,
           "YXZ",
         );
-        fq.setFromEuler(fe), fs.setScalar(f.s);
-        m.setMatrixAt(i, fm.compose(fp.set(x, y + 0.025 + (f.lift || 0), z), fq, fs));
+        fq.setFromEuler(fe), fs.set(f.s, f.s * f.sy, f.s);
+        m.setMatrixAt(i, fm.compose(fp.set(x, y - f.drop + f.lift, z), fq, fs));
+        if (f.shade && si < bookShadeList.length) {
+          let wide = f.kind === "closed" ? BK.w + BK.o + BK.b : 2 * (BK.w + BK.o);
+          fq2.setFromAxisAngle(yUp, yaw), fs2.set((wide * f.s) / 0.6, 1, ((BK.l + 2 * BK.o) * f.s) / 0.6);
+          bookShade.setMatrixAt(si++, fm.compose(fp.set(x, y + 0.03, z), fq2, fs2));
+        }
       }
       m.instanceMatrix.needsUpdate = !0;
     }
+    bookShade.instanceMatrix.needsUpdate = !0;
   }
   // ---- the camera stays in the hall: from the point it looks at toward where it would be, it stops at the last point
   // still in the hall's air (under the vaults, inside the walls, through an arcade's arch or the Undercroft's) --------

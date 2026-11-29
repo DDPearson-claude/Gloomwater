@@ -1466,6 +1466,75 @@ concept pictures the designer approved. Glasswater stays closed to players, as t
   quality setting built and freed). With the fish builder's: 23 of 23 pass (every Glasswater scenario, "lake kits" and
   the two "home" ones), and the smoke test.
 
+## Glasswater's library, its art round, built 29 November 2026
+
+One more art round on the Drowned Library, approved by the designer, on three gaps between the game and the four
+concept pictures: the night water read flat, milky and pale; the books afloat read as flat chips; and the clear water
+showed little of the sunken hall below. Only the look changed: the water, the books, what lies under the water and the
+light on the water. The hall's layout, the places, the fish, the Dimming and its timings, the chandeliers' ids and
+`glassChandelier`, the tackle and the hunt are as they were; there is no Scrivener and no Sleeper, and Glasswater stays
+closed to players.
+
+- **The night water** (the water's `GW_LIBW` branch, every setting). It was pale because the chandeliers' and the desk
+  lamp's light was laid on the water as a wide wash over the whole hall (each lamp's full reach), and the night's teal
+  tint went over that. Now their light lies on the water in pools under them, about 4 m across under a chandelier and
+  wider round the desk's green lamp so it shows round its island, what the water gives back of it a deep gold-green;
+  the teal tint goes on before the pools, so they keep their warmth. The water's own colour at night is a deep
+  blue-teal (`PP.glasswater`'s night water 0x0e4452 and deep 0x02121e, and the water's body taken most of the way to
+  its deep colour); its mirror is stronger, and what it shows of the dim hall is darker and bluer while the lamps',
+  candles' and windows' images keep their colour; the lantern's pool is small, close round the raft and amber; and the
+  floor shows through only faintly, more under the lamps' pools. On the desk view at night the water before the raft
+  went from (24, 45, 45) to (9, 26, 33) (the picture's: (6, 31, 46)); seen from above, from (36, 65, 67) to (12, 32, 43) (the picture's: (6, 37, 50)). At dusk the windows' light is laid on the water at half its strength (by the hour,
+  `uLibWater.w`), so the Stacks' water keeps its teal under the amber shafts, their pools on it. The day's water is
+  unchanged.
+- **The books afloat** (`glassFloatBookGeos`; glassLibrary's books afloat). Each is a book, 0.4 by 0.56 m: shut (two
+  boards and a spine in its cover's colour round a block of pages set in at the head, the tail and the fore-edge, 0.12
+  m thick, from 0.7 to 1.5 times that), lying open (its two leaves turned up from the spine, the paper shaded toward
+  the gutter), or open with one board lifted and four pages fanned under it. The paper is marked on the corners
+  (`aPage`), so each kind is one draw call whatever its cover's colour; the covers are wet colours, darker and duller
+  than the shelves'. They gather in 38 drifts: in the nave either side of the first picture's raft, along the
+  nave's cases and its open water up to the rose window, before the desk and round its island (the third picture's),
+  either side of the raft over it (the fourth's), in the Reading Room's shallows, down the Stacks (a heap against the
+  middle row, the second picture's) and at the aisles' ends and in the Undercroft. Each is dense in the middle and
+  thins out, piled up to seven high there (best; four on medium, three on low), now and then an open or fanned one on
+  top, books leaning on the ones already lying there; a few strays lie between. They sit low, a shut book about two
+  fifths under the water, and on medium and best each pile lays a soft shade on the water round its foot with a pale
+  line where the water meets it (one instanced quad each). They ride the water, turn a little and part round the raft
+  as before. Best 1,100 (as before), medium 560 (520), low 240 (180), low's mostly in the nave's and the desk's drifts.
+- **The depth** (`glassSunk`, the library's light under the water in `glassLibLit` and `gwLibUnder`). More lies on the
+  floor: 13 fallen columns (8), 11 sunken bookcases (7; two more standing upright near the top, in the nave by its
+  middle cases and by the desk, one leaning, one toppled), 121 stacks of fallen books standing on it (70 on medium) and
+  48 fallen stones off the piers and round the columns, the flagstones each their own shade and darker (they were a
+  checker that read as a pool's tiles). Under the water the light coming down lies most on what faces up, and by day
+  and at dusk a web of caustics moves over it (`gwLibCaus`, tileable, so it is as fine anywhere in the hall), so what
+  lies below keeps its shape; the water's haze is laid over it by the whole way the eye looks through the water (its
+  depth times how slant the look is), so near below the raft it is clear and far off it fades into the teal, the red
+  going first. By the hour (`uLibUnder`: haze, light coming down, caustics, and how much shows at night away from the
+  lamps): day 0.5, 3.6, 8; dusk 0.7, 5, 3; night 0.8, 2.6, none, a quarter. Low draws no floor: its water now draws a
+  picture of it, baked once into the depth texture's spare channels (`glassBelowAt`: each sunken thing's edge as a
+  signed distance, and how near the top it comes), so each case, column, stack and stone is a clean shape with a dark
+  outline, lighter the nearer the top, on flagstones, with a cheap web of light (two crossed waves) moving over it by
+  day, and faint at night.
+- **Settings.** Best draws it all. Medium: fewer books afloat (560) and lower piles, 70 stacks on the floor. Low: 240
+  books (piles of three), no shades, no floor drawn but the baked picture of it. The night water's colour, pools and
+  lantern are the same on every setting, its mirror on medium and best (low has none).
+- **Speed** (`tools/scenery-shots.mjs --speed --lake glasswater --quality <q>`, 480x270, 60 frames, no graphics card,
+  the machine shared; this round's build and the last one's measured one after the other). At the set-out spot, the
+  Nave by day, the Stacks at dusk and the desk at night: low 77, 90, 88 and 86 ms a frame before, 75, 85, 85 and 91
+  after (the same within the machine's noise; one more draw call, the third kind of book, and 6,500 more triangles);
+  medium 223, 319, 371 and 348 before, 258, 341, 382 and 370 after (the four more sunken cases with their books, the
+  stacks and the caustics); best 375, 537, 600 and 623 before, 407, 591, 642 and 654 after (73,000 more triangles).
+- **Pictures** (`tools/scenery-shots.mjs`, two new Glasswater views): `close-night`, the water and a drift of books
+  close by the raft at night, and `depth-day`, looking down from over the raft into the clear water by day.
+- **Mossmere and Sporewood are unchanged.** All of it runs only for the hall: the water's changes are inside its
+  `GW_LIBW` branch (on low with `GW_LOW`), the floor's picture is baked only for a look with `hall` (`glassBelowAt`),
+  and the books, what lies under the water and its light are glassLibrary's. Their scenery shots (Mossmere's 26 views,
+  Sporewood's 25, as the last round), before (this round's starting commit) and after: the same scenes in every view;
+  the pixels differ only by the shots' own timing (the camera's settle, the angler's pose in the rod's close view, a
+  cast, rings and drifting motes), as much as they did the last round.
+- **Scenarios.** Every Glasswater scenario passes, 20 of 20, "Glasswater's Drowned Library" among them (each setting
+  built and freed, with 240, 560 and 1,100 books afloat), and the smoke test.
+
 ## Glasswater's light, the Dimming and its tackle, built 29 November 2026
 
 Step 3 of the Glasswater plan ("The light"), built as Sporewood's step 3 was (its drift, Drift Float, seedfall, Seed
