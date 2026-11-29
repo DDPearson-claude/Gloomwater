@@ -3033,6 +3033,137 @@ const withGlassParts =
     loop.fitted = { ...loop.fitted, ...fit };
   };
 
+// ---- the lakes' films (Sporewood's and Glasswater's) ---------------------------------------------------------------
+const LAKE_FILM_LINES = {
+  sporewood: [
+    "Beneath the royal gardens, the fungi kept growing.",
+    "A seed-keeper planted his best seeds on a mossy islet.",
+    "By morning, the islet had gone. It is seen still, never twice in the same place.",
+  ],
+  glasswater: [
+    "Here the kingdom shelved its light, like books.",
+    "One lamp in the ledger never went out.",
+    "On the darkest nights, it still moves below.",
+  ],
+};
+
+// Records every film that plays from now on (window.__lake): its lines and beats in order, its skip and its end, the
+// film's id, its stage's props as they are shown, and, every few frames while it plays, anything in the scene that
+// would be the Scrivener or a fish (a fish model, its shadow or proxy). Needs VIRTUAL_CLOCK (window.__onFrame).
+async function recordLakeFilms(session) {
+  await session.eval(() => {
+    const g = window.__gw;
+    const rec = (window.__lake = { films: [], cur: null, frames: 0, odd: [], props: {} });
+    const odd = () => {
+      const out = [];
+      const walk = (o) => {
+        if (!o.visible) return;
+        if (/scrivener|^fish[:-]|flank/i.test(o.name || "")) out.push(o.name);
+        for (const c of o.children) walk(c);
+      };
+      return walk(g.render.scene), out;
+    };
+    g.bus.on("intro:start", () => {
+      rec.cur = {
+        id: g.data.INTRO.id,
+        water: g.data.INTRO.water ?? null,
+        lines: [],
+        beats: [],
+        skip: null,
+        done: null,
+      };
+      rec.films.push(rec.cur);
+    });
+    g.bus.on("intro:line", (e) => rec.cur && e && e.i != null && rec.cur.lines.push([e.i, e.text]));
+    g.bus.on("intro:beat", (e) => rec.cur && e?.id && rec.cur.beats.push(e.id));
+    g.bus.on("intro:skip", (e) => rec.cur && (rec.cur.skip = { ...e }));
+    g.bus.on("intro:done", (e) => rec.cur && ((rec.cur.done = { ...e }), (rec.cur = null)));
+    let n = 0;
+    const prev = window.__onFrame;
+    window.__onFrame = (t) => {
+      prev?.(t);
+      if (!rec.cur || n++ % 5) return;
+      rec.frames++, rec.odd.push(...odd());
+      const p = g.intro.stage?.stats?.()?.props || {};
+      for (const k of Object.keys(p)) rec.props[k] = (rec.props[k] || 0) + 1;
+    };
+  });
+}
+
+// From home: the chart, `water` picked on it, Sail and Tow, the tow's chart tapped through, until the lake's film
+// plays (returns "film") or the barge has arrived on that water with no film (returns "home"; the sail goes on into
+// the evening there).
+async function towWithFilm(session, water, timeoutMs = 240_000) {
+  const end = Date.now() + timeoutMs * SLOW;
+  const seen = [];
+  let picked = false;
+  while (Date.now() < end) {
+    const act = await session.eval(
+      ([w, murkButton, pick]) => {
+        const g = window.__gw;
+        const button = (text) =>
+          [...document.querySelectorAll("button")].find(
+            (b) => b.getBoundingClientRect().width > 0 && b.textContent.trim().replace(/\s+/g, " ") === text,
+          );
+        if (g.flow === "intro") return "film";
+        const loop = g.progression.loop.state();
+        // (a sail to another lake is a tow, then the evening there: arrived once the barge is there and the tow done)
+        if (
+          (g.flow === "home" || g.flow === "playing") &&
+          !g.game.towing?.() &&
+          loop?.barge?.water === w &&
+          g.world.getZone?.()?.id === w
+        )
+          return "home";
+        const murk = document.querySelector(murkButton);
+        if (murk) return murk.click(), "hear Murk";
+        if (button("Got it")) return button("Got it").click(), "close guide";
+        if (button("Sold")) return button("Sold").click(), "close tally";
+        if (button("Tow")) return button("Tow").click(), "agree to the tow";
+        if (document.querySelector(".gw-tow")) return document.querySelector(".gw-tow").click(), "tap tow";
+        if (g.game.towing?.()) return "wait (towing)";
+        const hit = (kind) => pick && document.querySelector(`.gw-chart-hit[data-id="${kind}:${w}"]`);
+        if (hit("water")) return hit("water").click(), `pick ${w}`;
+        if (hit("sheet")) return hit("sheet").click(), `turn to ${w}`;
+        // Sail only from the chart, with the water picked on it (home has a Sail of its own, for its own lake)
+        const chart = document.querySelector(".gw-m-chart");
+        if (chart && pick) return "wait for the chart";
+        if (chart && button("Sail")) return button("Sail").click(), "sail";
+        if (g.flow === "home" && !g.ui?.isBlocking?.() && button("Chart"))
+          return button("Chart").click(), "open chart";
+        return "wait";
+      },
+      [water, MURK_BOX_BUTTON, !picked],
+    );
+    act.startsWith("pick ") && (picked = true);
+    act === "sail" && (picked = false);
+    if (!act.startsWith("wait") && seen[seen.length - 1] !== act) seen.push(act);
+    if (act === "film" || act === "home") return { act, seen: seen.join(" > ") };
+    await session.pause(300);
+  }
+  throw new Error(
+    `the tow to ${water} did not end: ${seen.join(" > ")}; ${JSON.stringify(await session.state())}`,
+  );
+}
+
+// The state a lake's film leaves: where the barge is, the film's record, the flow and whether a tow or film runs.
+const lakeAfter = (session) =>
+  session.eval(() => {
+    const g = window.__gw,
+      loop = g.progression.loop.state();
+    return {
+      flow: g.flow,
+      zone: g.world.getZone?.()?.id ?? null,
+      barge: loop?.barge?.water ?? null,
+      films: loop?.films ?? null,
+      towing: g.game.towing?.() ?? null,
+      film: g.intro.isActive(),
+      home: (({ visible, x, z }) => ({ visible, x: +x.toFixed(2), z: +z.toFixed(2) }))(g.actors.home.stats()),
+      mooring: g.world.getMooring?.()?.hull ?? null,
+      evenings: loop?.eveningsAt ?? null,
+    };
+  });
+
 const SCENARIOS = [
   {
     name: "gear: on the water with the lead: no float, the line slants in, the Tip Bell on every rod, the depth word, the tip answers, a real press strikes and lands",
@@ -19006,6 +19137,182 @@ const SCENARIOS = [
       await closeTackle(session);
       check(drawn.glow && drawn.ghost && drawn.cod && !drawn.cork, `the picture: ${JSON.stringify(drawn)}`);
       return `${want.join(", ")}; ${chips.leader}`;
+    },
+  },
+  {
+    name: "Sporewood's film on a first arrival: the tow brings the barge, the film plays in the tow's dark (the neck, the Mother Cap's seedfall, the islet far off and gone) with its three lines in order, a skip at its end hands back to the tow, the barge is home in Sporewood before its first evening, and the next tows there play no film",
+    fixture: "legend-sold",
+    editSave: (save) => {
+      save.meta.loop.maps.lakes.includes("sporewood") || save.meta.loop.maps.lakes.push("sporewood");
+    },
+    debug: true,
+    open: { init: [[VIRTUAL_CLOCK, 15]] },
+    timeoutMs: 900_000,
+    async run(session, { browser, page }) {
+      await session.toHome();
+      await recordLakeFilms(session);
+      const before = await lakeAfter(session);
+      check(before.barge === "mossmere" && !before.films?.sporewood, `before: ${JSON.stringify(before)}`);
+      const tow = await towWithFilm(session, "sporewood");
+      check(tow.act === "film", `the tow to Sporewood played no film: ${tow.seen}`);
+      const due = await session.eval(() => window.__gw.progression.loop.state().films?.sporewood ?? null);
+      check(due === "due", `the film is ${due} while it plays`);
+      await session.waitFor(
+        "the film's last line",
+        300_000,
+        () => window.__lake.films[0]?.lines.some(([i]) => i === 2) || !!window.__lake.films[0]?.done,
+      );
+      await session.eval(() => document.querySelector(".gw-intro-skip")?.click());
+      await session.waitFor(
+        "home in Sporewood",
+        120_000,
+        () =>
+          !!window.__lake.films[0]?.done &&
+          window.__gw.flow === "home" &&
+          !window.__gw.game.towing?.() &&
+          window.__gw.world.getZone?.()?.id === "sporewood",
+      );
+      const r = await session.eval(() => window.__lake);
+      const f = r.films[0];
+      const after = await lakeAfter(session);
+      check(
+        r.films.length === 1 && f.id === "sporewood_seeds",
+        `films: ${JSON.stringify(r.films.map((x) => x.id))}`,
+      );
+      check(
+        sameJson(
+          f.lines.map(([, t]) => t),
+          LAKE_FILM_LINES.sporewood,
+        ),
+        `its lines: ${JSON.stringify(f.lines)}`,
+      );
+      check(f.beats.join(" ") === "neck cap islet", `its beats: ${f.beats}`);
+      check(f.skip?.mode === "finish" && f.done?.skipped && !f.done.error, `its end: ${JSON.stringify(f)}`);
+      check(r.odd.length === 0, `seen in the film: ${r.odd}`);
+      check(r.props.seedfall > 0 && r.props.islet > 0, `the film's props shown: ${JSON.stringify(r.props)}`);
+      check(
+        after.flow === "home" &&
+          after.barge === "sporewood" &&
+          after.films?.sporewood === "skipped" &&
+          after.home.visible &&
+          Math.hypot(after.home.x - after.mooring.x, after.home.z - after.mooring.z) < 0.05 &&
+          after.evenings?.sporewood === 0,
+        `after the film: ${JSON.stringify(after)}`,
+      );
+      // never again: the sail goes on into Sporewood's first evening; home, back to Mossmere, home again and to
+      // Sporewood once more, and a reload at home there
+      const evening = async (what) => {
+        await session.waitFor(what, 120_000, () => window.__gw.flow === "playing");
+        await session.waitUntilFree();
+        await session.goHomeAndTally();
+      };
+      await evening("Sporewood's first evening");
+      check(
+        (await towWithFilm(session, "mossmere")).act === "home",
+        "the tow back to Mossmere played a film",
+      );
+      await evening("Mossmere's evening");
+      check(
+        (await towWithFilm(session, "sporewood")).act === "home",
+        "the second tow to Sporewood played a film",
+      );
+      await evening("Sporewood's evening");
+      const saved = await session.saved();
+      const again = await GameSession.open(browser, { page, save: saved, viewport: VIEWPORT });
+      try {
+        await again.boot();
+        await again.toHome();
+        await again.pause(1500);
+        const flow = await again.eval(() => ({ flow: window.__gw.flow, film: window.__gw.intro.isActive() }));
+        check(flow.flow === "home" && !flow.film, `after a reload: ${JSON.stringify(flow)}`);
+        await again.collectGameErrors();
+        check(!again.errors.length, `the reload: ${again.errors.join("; ")}`);
+      } finally {
+        await again.close();
+      }
+      const films = (await session.eval(() => window.__lake)).films.length;
+      check(films === 1, `${films} films played in all`);
+      return `${tow.seen}; lines ${f.lines.length}, beats ${f.beats.join(" > ")}, skipped at its end; home in Sporewood; no film on the next tows or a reload`;
+    },
+  },
+  {
+    name: "Glasswater's film on a first arrival (the debug path from Sporewood): the doors, the hall, the ledger and the light below, its three lines in order, no Scrivener and no fish shape, a skip in the middle goes home to Glasswater; it never plays again, nor for a save already there",
+    fixture: "sporewood-crossed",
+    debug: true,
+    open: { init: [[VIRTUAL_CLOCK, 15]] },
+    timeoutMs: 900_000,
+    async run(session, { browser, page }) {
+      await session.toHome();
+      await recordLakeFilms(session);
+      await session.eval(() => window.__gw.debug.loop.glasswater());
+      await session.waitFor("Glasswater's film", 30_000, () => window.__gw.flow === "intro");
+      // the light below shows in its last beat: let it play to the last line, then skip
+      await session.waitFor(
+        "the film's last line",
+        300_000,
+        () => window.__lake.films[0]?.lines.some(([i]) => i === 2) || !!window.__lake.films[0]?.done,
+      );
+      await session.pause(1500);
+      await session.eval(() => document.querySelector(".gw-intro-skip")?.click());
+      await session.waitFor(
+        "home in Glasswater",
+        60_000,
+        () => !!window.__lake.films[0]?.done && window.__gw.flow === "home",
+      );
+      const r = await session.eval(() => window.__lake);
+      const f = r.films[0];
+      const after = await lakeAfter(session);
+      check(
+        r.films.length === 1 && f.id === "glasswater_ledger",
+        `films: ${JSON.stringify(r.films.map((x) => x.id))}`,
+      );
+      check(
+        sameJson(
+          f.lines.map(([, t]) => t),
+          LAKE_FILM_LINES.glasswater,
+        ),
+        `its lines: ${JSON.stringify(f.lines)}`,
+      );
+      check(f.beats.join(" ") === "doors hall ledger below", `its beats: ${f.beats}`);
+      check(f.done?.skipped && !f.done.error, `its end: ${JSON.stringify(f.done)}`);
+      check(r.frames > 20 && r.odd.length === 0, `seen in the film (${r.frames} looks): ${r.odd}`);
+      check(
+        r.props.doors > 0 && r.props.glow > 0 && r.props.hour > 0,
+        `the film's props: ${JSON.stringify(r.props)}`,
+      );
+      check(
+        after.flow === "home" && after.zone === "glasswater" && after.films?.glasswater === "skipped",
+        `after the film: ${JSON.stringify(after)}`,
+      );
+      // never again: the debug path again plays nothing
+      await session.eval(() => window.__gw.debug.loop.glasswater());
+      await session.pause(2000);
+      check((await session.eval(() => window.__gw.flow)) === "home", "the film played again");
+      // a save already there (the fixture made before the films) never sees it, nor Sporewood's
+      for (const name of ["glasswater-crossed", "sporewood-crossed"]) {
+        const other = await GameSession.open(browser, {
+          page,
+          save: JSON.stringify(readFixture(name)),
+          viewport: VIEWPORT,
+        });
+        try {
+          await other.boot();
+          await other.toHome();
+          await other.pause(2000);
+          const s = await other.eval(() => ({
+            flow: window.__gw.flow,
+            film: window.__gw.intro.isActive(),
+            films: window.__gw.progression.loop.state().films,
+          }));
+          check(
+            s.flow === "home" && !s.film && !s.films?.glasswater && !s.films?.sporewood,
+            `${name}: ${JSON.stringify(s)}`,
+          );
+        } finally {
+          await other.close();
+        }
+      }
+      return `lines ${f.lines.length}, beats ${f.beats.join(" > ")}, ${r.frames} looks with no Scrivener or fish; home in Glasswater; not again, nor for saves already there`;
     },
   },
 ];

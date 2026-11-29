@@ -30413,7 +30413,9 @@ Ic(vg, {
   FORMATION_BY_ID: () => Qte,
   FOUND_RELICS: () => Iee,
   GLOOM_TAB: () => xP,
-  INTRO: () => yg,
+  INTRO: () => introFilmNow(),
+  // The lakes' own films (Sporewood's and Glasswater's), played once on a save's first arrival (introFilms).
+  INTRO_FILMS: () => introFilms,
   JOURNAL_PERKS: () => see,
   KEPT_CONDS: () => Ree,
   LB_PER_KG: () => ik,
@@ -52874,6 +52876,481 @@ wo.tow.legs.glasswater = {
   crossings: [{ kind: "locks", at: 0.55 }],
 };
 wo.tow.glideIn.glasswater = { d: 14, line: 3, astern: !0 };
+// ---- The lakes' films (the designer's, 28 November 2026; decisions.md "three intro films") ---------------------------
+// Played once each, on a save's first arrival at the lake, by Mossmere's film system (its director, word band, veil,
+// skip and music), each on a stage of its own (lakeFilmStage). Times in seconds; camera keys and props in the world's
+// metres (anchor "W"). The film begins and ends in the dark: the tow's dip hands over to it and takes it back.
+var introFilmBase = (o) => ({
+  phase: 1,
+  words: {
+    band: { landscape: [0.86, 0.95], portrait: [0.9, 0.97] },
+    size: { desktop: 19, phone: 18 },
+    minSize: 16,
+    maxLines: 2,
+    maxChars: 60,
+  },
+  // (dark from the start: the tow's dip or the debug path's cut hands it over dark)
+  veil: [
+    [0, 1],
+    [0.6, 1],
+    [1.5, 0],
+  ],
+  swapAt: 0,
+  lineFade: 0.4,
+  skip: {
+    guard: 0.5,
+    showAt: 0.6,
+    target: 44,
+    keys: ["Escape", "Enter", "NumpadEnter", "Space"],
+    word: "Skip",
+    wordFade: 0.3,
+    wordOut: 0.15,
+    poke: 2,
+    veilIn: 0.25,
+    veilOut: 0.35,
+    finish: 0.5,
+    finishFrom: o.finishFrom,
+    soundFade: 0.25,
+    after: 0.6,
+  },
+  stillFade: 0.5,
+  calm: { cutDip: 0.3 },
+  ...o,
+  clock: { maxDt: 0.1, valve: Math.round(o.length * 1.4), valveDt: 0.25 },
+});
+var introFilmOn = null,
+  introFilms = {
+    // Sporewood: the barge towed through the mossy neck into the giant mushroom forest; the Mother Cap sighs and its
+    // seed pods fall; far off, a mossy islet (the hunt's islet art, small and far) glides across the water and is gone.
+    sporewood: introFilmBase({
+      id: "sporewood_seeds",
+      water: "sporewood",
+      length: 24.5,
+      beats: [
+        { id: "neck", t0: 0, t1: 8.4 },
+        { id: "cap", t0: 8.4, t1: 15.6 },
+        { id: "islet", t0: 15.6, t1: 24.5 },
+      ],
+      text: [
+        "Beneath the royal gardens, the fungi kept growing.",
+        "A seed-keeper planted his best seeds on a mossy islet.",
+        "By morning, the islet had gone. It is seen still, never twice in the same place.",
+      ],
+      lines: [
+        { i: 0, at: 2, out: 8.2 },
+        { i: 1, at: 9.4, out: 15.3 },
+        { i: 2, at: 16.4, out: 23.9 },
+      ],
+      cut: { at: 8.4, kind: "hard", reduced: "dip" },
+      finishFrom: "islet",
+      cameras: {
+        portraitBelow: 0.9,
+        takes: [
+          {
+            // low on the east water, looking back into the neck under the great leaning cap: the barge comes through
+            id: "neck",
+            from: 0,
+            to: 8.4,
+            keys: [
+              { t: 0, pos: ["W", 16.6, 1.45, -2.6], look: ["W", -2, 3.5, 6], fov: 48, portrait: { fov: 66 } },
+              {
+                t: 8.4,
+                pos: ["W", 15.6, 1.55, -1.6],
+                look: ["W", 2.5, 3.1, 7.2],
+                fov: 48,
+                portrait: { fov: 66 },
+              },
+            ],
+          },
+          {
+            // on the Mother's Cup, looking up under the Mother Cap as it sighs and its pods fall
+            id: "cap",
+            from: 8.4,
+            to: 15.6,
+            keys: [
+              { t: 8.4, pos: ["W", 37, 1.4, 1], look: ["W", 50, 11, 7], fov: 52, portrait: { fov: 68 } },
+              {
+                t: 15.6,
+                pos: ["W", 38.5, 1.3, 0.2],
+                look: ["W", 50, 9.5, 7.5],
+                fov: 50,
+                portrait: { fov: 66 },
+              },
+            ],
+          },
+          {
+            // across the west water in the evening mist: far off, the islet
+            id: "islet",
+            from: 15.6,
+            to: 24.5,
+            keys: [
+              {
+                t: 15.6,
+                pos: ["W", 26, 3.6, 24],
+                look: ["W", 12, 0.4, -4],
+                fov: 40,
+                portrait: { fov: 58 },
+              },
+              {
+                t: 24.5,
+                pos: ["W", 25.4, 3.5, 23],
+                look: ["W", 12, 0.3, -4.5],
+                fov: 38,
+                portrait: { fov: 56 },
+              },
+            ],
+          },
+        ],
+      },
+      moods: [
+        { from: 0, night: 0, warm: 0.3, dusk: 0.25, mist: 0.3 },
+        { from: 8.4, night: 0.1, warm: 0.1, dusk: 0.85, mist: 0.4 },
+        { from: 15.6, night: 0.7, warm: 0, dusk: 0.3, mist: 1.6 },
+      ],
+      stills: [
+        { beat: "neck", t: 6.5 },
+        { beat: "cap", t: 13 },
+        { beat: "islet", t: 20 },
+      ],
+      set: {
+        // the ink between the beats, and dark again at the end for the tow's dip
+        card: [
+          [0, 0],
+          [8.1, 0],
+          [8.4, 1],
+          [8.6, 1],
+          [9.4, 0],
+          [15.3, 0],
+          [15.6, 1],
+          [15.8, 1],
+          [16.6, 0],
+          [23.6, 0],
+          [24.4, 1],
+        ],
+        // the barge (the game's own) towed through the neck by Murk's tender, his lamp lit
+        murk: {
+          drift: [0, 8.4],
+          from: ["W", -22, 0, 3.5],
+          to: ["W", -1, 0, 7],
+          // then waits back in the neck's west end, out of the cap's and the islet's sight
+          hold: ["W", -24, 0, 3.2],
+          yaw: -1.736,
+          tender: [0, 9.5],
+          face: null,
+          lamp: [[0, 1]],
+          spark: -1,
+          windows: [0, 0.01],
+          dark: 1,
+        },
+        props: [
+          { kind: "towline", bow: 5.6 },
+          { kind: "seedfall", at: 9, until: 7, center: [48, 6] },
+          {
+            kind: "islet",
+            path: [
+              [15.6, 8, 4],
+              [21.6, 17.5, 0],
+              [24.5, 19.5, -1],
+            ],
+            sink: [20.2, 22.6],
+            scale: 5.5,
+            rafts: 9,
+            depth: 2.2,
+            yaw: 0.6,
+          },
+        ],
+        colors: { ink: 659980, inkTop: 2307615 },
+      },
+      sound: {
+        titleFade: 0.3,
+        skipFade: 0.25,
+        bus: "music",
+        peakDb: -6,
+        voices: 12,
+        wet: 0.5,
+        endRing: 3.2,
+        marks: [
+          {
+            id: "drone",
+            t: 0,
+            to: 8.4,
+            what: "bowed drone",
+            notes: [41, 48],
+            db: -20,
+            swell: 1.6,
+            cents: 5,
+            lowpass: 520,
+          },
+          { id: "oars", t: 0.8, what: "the tow's oars: tow_oars", sfx: "tow_oars", volume: 0.55 },
+          {
+            id: "glass",
+            t: 1.6,
+            to: 8,
+            what: "glass chord",
+            notes: [65, 72, 77],
+            db: -22,
+            attack: 0.9,
+            partials: [1, 2.76, 5.4],
+          },
+          { id: "creak", t: 4.2, what: "the tow's creak: tow_creak", sfx: "tow_creak", volume: 0.45 },
+          { id: "deep", t: 8.4, to: 16, what: "sub drone", notes: [29, 36], db: -22 },
+          {
+            id: "sigh",
+            t: 9,
+            what: "the Mother Cap sighs: seedfall_sigh",
+            sfx: "seedfall_sigh",
+            volume: 0.8,
+          },
+          { id: "sigh2", t: 11.2, what: "and again", sfx: "seedfall_sigh", volume: 0.65 },
+          { id: "sigh3", t: 13.4, what: "and again", sfx: "seedfall_sigh", volume: 0.5 },
+          {
+            id: "harp",
+            t: 16.4,
+            what: "solo harp, slow, over the far water",
+            notes: [65, 69, 72, 70],
+            beat: 1.4,
+            db: -16,
+            decay: 1.4,
+          },
+          { id: "lift", t: 21.2, what: "the islet goes down: mist_lift", sfx: "mist_lift", volume: 0.45 },
+        ],
+        into: "calm",
+      },
+    }),
+    // Glasswater: the great doors open on the flooded library; the rose window's beams and the six chandeliers; the
+    // old ledger open on the Scrivener's desk, his chair empty (he is not drawn); a pale light deep below the stacks.
+    glasswater: introFilmBase({
+      id: "glasswater_ledger",
+      water: "glasswater",
+      length: 24.6,
+      beats: [
+        { id: "doors", t0: 0, t1: 6.6 },
+        { id: "hall", t0: 6.6, t1: 12.4 },
+        { id: "ledger", t0: 12.4, t1: 18 },
+        { id: "below", t0: 18, t1: 24.6 },
+      ],
+      text: [
+        "Here the kingdom shelved its light, like books.",
+        "One lamp in the ledger never went out.",
+        "On the darkest nights, it still moves below.",
+      ],
+      lines: [
+        { i: 0, at: 2.6, out: 11.8 },
+        { i: 1, at: 13.2, out: 17.7 },
+        { i: 2, at: 18.9, out: 24.1 },
+      ],
+      cut: { at: 6.6, kind: "hard", reduced: "dip" },
+      finishFrom: "below",
+      cameras: {
+        portraitBelow: 0.9,
+        takes: [
+          {
+            // in the great door's dark passage, as its doors swing in on the hall; then through
+            id: "doors",
+            from: 0,
+            to: 6.6,
+            keys: [
+              { t: 0, pos: ["W", 0, 3.2, -75.4], look: ["W", 0, 5.2, -40], fov: 52, portrait: { fov: 70 } },
+              { t: 3.4, pos: ["W", 0, 3.3, -73.6], look: ["W", 0, 5.6, -40], fov: 52, portrait: { fov: 70 } },
+              { t: 6.6, pos: ["W", 0, 3.6, -64], look: ["W", 0, 6.8, -30], fov: 54, portrait: { fov: 72 } },
+            ],
+          },
+          {
+            // down the nave from the south, the chandeliers in their two rows and the rose window at the far end
+            id: "hall",
+            from: 6.6,
+            to: 12.4,
+            keys: [
+              { t: 6.6, pos: ["W", 4, 2.8, 14], look: ["W", 0, 17, -60], fov: 54, portrait: { fov: 70 } },
+              { t: 12.4, pos: ["W", 2.6, 3, 6], look: ["W", 0, 17.5, -60], fov: 54, portrait: { fov: 70 } },
+            ],
+          },
+          {
+            // close on the desk: the open ledger, the green lamp, the empty chair
+            id: "ledger",
+            from: 12.4,
+            to: 18,
+            keys: [
+              {
+                t: 12.4,
+                pos: ["W", 1.75, 2.95, 22.95],
+                look: ["W", 0.75, 1.45, 20.1],
+                fov: 44,
+                portrait: { fov: 60 },
+              },
+              {
+                t: 18,
+                pos: ["W", 1.55, 2.85, 22.65],
+                look: ["W", 0.75, 1.45, 20.1],
+                fov: 43,
+                portrait: { fov: 59 },
+              },
+            ],
+          },
+          {
+            // low in the Stacks' aisle at night: deep under the water, a pale light moves
+            id: "below",
+            from: 18,
+            to: 24.6,
+            keys: [
+              { t: 18, pos: ["W", -22, 2.2, 32], look: ["W", -22, -2, 4], fov: 46, portrait: { fov: 62 } },
+              {
+                t: 24.6,
+                pos: ["W", -22, 2, 30.5],
+                look: ["W", -22, -2.2, 4],
+                fov: 44,
+                portrait: { fov: 60 },
+              },
+            ],
+          },
+        ],
+      },
+      moods: [
+        { from: 0, night: 0, warm: 0.3, dusk: 0 },
+        { from: 6.6, night: 0.05, warm: 0.2, dusk: 0.25 },
+        { from: 12.4, night: 1, warm: 0, dusk: 0, mist: 0.3 },
+        { from: 18, night: 1, warm: 0, dusk: 0, mist: 0.4 },
+      ],
+      stills: [
+        { beat: "doors", t: 5.4 },
+        { beat: "hall", t: 11 },
+        { beat: "ledger", t: 16.5 },
+        { beat: "below", t: 21.5 },
+      ],
+      set: {
+        card: [
+          [0, 0],
+          [6.3, 0],
+          [6.6, 1],
+          [6.8, 1],
+          [7.6, 0],
+          [12.1, 0],
+          [12.4, 1],
+          [12.6, 1],
+          [13.4, 0],
+          [17.7, 0],
+          [18, 1],
+          [18.2, 1],
+          [19, 0],
+          [23.7, 0],
+          [24.5, 1],
+        ],
+        // the hidden places' mist is cleared while the film shows them (the desk is found only by sailing to it)
+        clearMist: !0,
+        props: [
+          {
+            kind: "hour",
+            keys: [
+              [0, "calm", 0.3],
+              [6.6, "calm", 0.35],
+              [12.4, "gloomtide", 0.2],
+              [18, "gloomtide", 0.5],
+            ],
+            desk: [12.4, 18],
+            warm: !0,
+            // the chandeliers lit for the hall and the night below; out for the ledger, the desk lamp alone
+            lamps: [
+              [6.6, 12.4],
+              [18, 24.6],
+            ],
+          },
+          {
+            kind: "doors",
+            x: 0,
+            z: -70,
+            hw: 4.5,
+            h: 9,
+            arch: 5,
+            open: [1, 5.2],
+            ajar: 0.05,
+            angle: 1.75,
+            dir: 1,
+            gone: 6.6,
+          },
+          // the old ledger, open on the desk over the desk's own (only while the film shows it)
+          { kind: "book", at: [0.1, 1.822, 20.235], w: 1, d: 0.66, yaw: 0, bow: 0.035, show: [12.4, 18] },
+          {
+            kind: "glow",
+            path: [
+              [18, -21.2, -4.5, 12],
+              [24.6, -22.8, -4.5, -2],
+            ],
+            k: [
+              [18.4, 0],
+              [19.6, 0.75],
+              [21.8, 1],
+              [23.4, 0.6],
+              [24.4, 0],
+            ],
+            size: 6,
+            color: 12572415,
+            core: 15397631,
+            water: { y: 1.4, intensity: 2.2, radius: 6.5, streak: 0.5 },
+          },
+        ],
+        colors: { ink: 397850, inkTop: 1454141 },
+      },
+      sound: {
+        titleFade: 0.3,
+        skipFade: 0.25,
+        bus: "music",
+        peakDb: -6,
+        voices: 12,
+        wet: 0.5,
+        endRing: 3.2,
+        marks: [
+          { id: "doors", t: 1.1, what: "the great doors: gate_open", sfx: "gate_open", volume: 0.6 },
+          {
+            id: "bell",
+            t: 1.6,
+            what: "one great bell, far in the hall",
+            notes: [45],
+            db: -18,
+            decay: 7,
+            partials: [1, 2, 2.4, 3, 4.5],
+          },
+          {
+            id: "glass",
+            t: 2.6,
+            to: 12,
+            what: "glass chord",
+            notes: [62, 69, 76],
+            db: -20,
+            attack: 0.8,
+            partials: [1, 2.76, 5.4],
+          },
+          { id: "lit", t: 7.2, what: "the chandeliers lit: flame_catch", sfx: "flame_catch", volume: 0.5 },
+          {
+            id: "drone",
+            t: 12.4,
+            to: 18,
+            what: "bowed drone",
+            notes: [38, 45],
+            db: -20,
+            swell: 1.4,
+            cents: 6,
+            lowpass: 420,
+          },
+          {
+            id: "harp",
+            t: 13.2,
+            what: "solo harp: four notes over the ledger",
+            notes: [62, 65, 69, 67],
+            beat: 1.1,
+            db: -16,
+            decay: 1.3,
+          },
+          { id: "deep", t: 18, to: 24.6, what: "sub drone under the water", notes: [26, 33], db: -20 },
+          { id: "spark", t: 19.6, what: "a tiny tick as the light shows", lowpass: 6e3, over: 0.8, db: -24 },
+        ],
+        into: "calm",
+      },
+    }),
+  };
+// The film playing now: a lake's (introFilmOn, while it plays) or Mossmere's.
+function introFilmNow() {
+  return introFilmOn || yg;
+}
 // Its words: the tackle's names in its own world (glass, light, ledgers and cold), their lines on Murk's shelf, the
 // places' lines (the Ledgers' shows once it is found) and Murk's lines for arriving and the first evenings.
 Object.assign(Ca.gearItems, {
@@ -62019,6 +62496,9 @@ function uI(e) {
       begun: !1,
       resume: !1,
       clock: 0,
+      // a first arrival's film (introFilms) is due at this water, and once it has played the barge needs no glide in
+      film: !1,
+      filmed: !1,
     },
     p = (C) => {
       g.marks.push({ what: C, phase: g.phase, sim: Math.round(g.clock * 1e3) / 1e3 }),
@@ -62085,7 +62565,12 @@ function uI(e) {
   }
   function T() {
     let C = c();
-    if ((i(() => C?.towBarge?.(g.water)), g.opening)) {
+    if (
+      ((g.filmed = !1),
+      i(() => C?.towBarge?.(g.water)),
+      (g.film = !g.opening && i(() => t.game?.lakeFilmDue?.(g.water), !1) === !0),
+      g.opening)
+    ) {
       i(() => f()?.landingBeat?.("tow"));
       let Y = t.state?.meta?.loop;
       Y &&
@@ -62209,7 +62694,7 @@ function uI(e) {
     let C = g.M,
       Y = a(),
       le = () => be();
-    if (!C || g.reduced || !Y?.glideHome) {
+    if (!C || g.reduced || g.filmed || !Y?.glideHome) {
       if (C?.raft)
         try {
           t.player?.teleport?.({ x: C.raft.x, z: C.raft.z }, C.raft.yaw);
@@ -62349,7 +62834,7 @@ function uI(e) {
     if (!g.phase) return;
     let Y = Math.max(0, Math.min(0.25, dr(C, 0))),
       le = d();
-    if (t.flow !== "home" && g.phase !== "backClear") {
+    if (t.flow !== "home" && g.phase !== "backClear" && g.phase !== "film") {
       Se();
       return;
     }
@@ -62406,7 +62891,25 @@ function uI(e) {
         break;
       }
       case "dipHold":
-        g.frames >= 2 && w("dipClear");
+        if (g.frames >= 2) {
+          // the lake's film, in the dark between the leg and the glide (its own veil takes over the dip, and gives
+          // it back dark at its end)
+          let ee =
+            g.film &&
+            !g.filmed &&
+            i(
+              () =>
+                t.game?.playLakeFilm?.(g.water, {
+                  onEnd: () => {
+                    (g.filmed = !0), i(() => d()?.dip?.(1)), g.phase === "film" && w("dipClear");
+                  },
+                }),
+              !1,
+            ) === !0;
+          ee ? (i(() => le?.dip?.(0)), w("film")) : w("dipClear");
+        }
+        break;
+      case "film":
         break;
       case "dipClear": {
         let ee = Math.max(0.01, Ye.dip / 2);
@@ -69358,11 +69861,13 @@ function sporeDriftFx(e) {
     swirl.scale.set(drift.swirl * 1.25, 1, drift.swirl * 1.25);
   }
   function update(dt = 0.016, { show = !1 } = {}) {
+    // (the intro film's seedfall, e.introSeedfall: { tau, center }, plays its own sigh and pods here)
     let flow = e.flow,
+      film = e.introSeedfall || null,
       on =
         e.data?.LOOP_ENABLED === !0 &&
         zone() === "sporewood" &&
-        (flow === "playing" || flow === "home") &&
+        (flow === "playing" || flow === "home" || !!film) &&
         !show;
     st.on = on;
     band.visible = swirl.visible = glows.points.visible = on;
@@ -69419,9 +69924,15 @@ function sporeDriftFx(e) {
     }
     // The seedfall: the Cap's glow and the pods, by the time clue's clock.
     let run = e.state?.run,
-      hunt = run ? huntEvening(run) : null,
-      set = hunt && seeds ? seedfallPods("sporewood", run.evening) : null,
-      t = set ? huntClock(run, hunt.time) : null,
+      hunt = film ? huntTimeOf("sporewood") : run ? huntEvening(run) : null,
+      set = film
+        ? hunt && seeds
+          ? seedfallPods("sporewood", 2)
+          : null
+        : hunt && seeds
+          ? seedfallPods("sporewood", run.evening)
+          : null,
+      t = set ? (film ? hunt.time.at + film.tau : huntClock(run, hunt.time)) : null,
       tau = t == null ? -1 : t - hunt.time.at,
       sighs = set ? hunt.time.strokes * hunt.time.strokeGap : 0,
       taken = Array.isArray(run?.midnight?.podsTaken) ? run.midnight.podsTaken : [],
@@ -69475,7 +69986,7 @@ function sporeDriftFx(e) {
     // The Cap's breath: spores falling like snow around the raft while it sighs, centred a little towards the camera so
     // most of them fall in its frame (fewer on the lower settings, and none within the camera's last metres, where they
     // would be faded out and yet drawn large).
-    let raft = e.player?.position,
+    let raft = film?.center ? { x: film.center[0], z: film.center[1] } : e.player?.position,
       cam = e.render?.camera?.position,
       sl = glow * (0.8 + 0.2 * night),
       snowShown = Math.min(nSnow, os(DRIFT_FX.snow[q], DRIFT_FX.snow.low)),
@@ -71725,7 +72236,9 @@ function $oe(e, t, n, o = 0.5, a = {}) {
 function introMurkAt(e, t, f, a) {
   let u = e.set.murk,
     k = a.murk || (a.murk = {});
-  if (((k.on = !!u && f && t >= u.drift[0] && t < u.drift[1]), !u)) return k;
+  // (with `hold`, the barge waits there, out of the later beats' sight, until the film ends)
+  if (((k.on = !!u && f && t >= u.drift[0] && (t < u.drift[1] || !!u.hold)), !u)) return k;
+  k.hold = !!u.hold && t >= u.drift[1];
   let p = Uh((t - u.drift[0]) / (u.drift[1] - u.drift[0])),
     q = Math.hypot(u.to[1] - u.from[1], u.to[3] - u.from[3]);
   return (
@@ -72679,6 +73192,629 @@ function F9(e) {
     }),
   };
 }
+// ---- The lakes' films (introFilms: Sporewood's and Glasswater's) -----------------------------------------------------
+// The same film system as Mossmere's (the director, its word band, its music): a lake's film has its own stage, built
+// from its set's props on the lake as the game draws it. Camera keys are in the world's own metres (anchor "W").
+// Each prop is { kind, ... }:
+// - "islet": the hunt's islet art (makeMossRaft, makeMeadowOnRaft), a mossy islet seen far off: `path` [[t, x, z], ...]
+//   it glides along, `sink` [t0, t1] it goes down over, `scale` and `rafts` (how many moss rafts make it).
+// - "seedfall": the Mother Cap's sigh and its pods (sporeDriftFx's own), its first sigh at `at`.
+// - "towline": a line from Murk's tender to the barge's bow while the barge is in (set.murk).
+// - "doors": two door leaves in a doorway (`x`, `z`, half-width `hw`, `h` at the jambs, `arch` above), opening
+//   inward (`dir`) over `open` [t0, t1] by `angle`.
+// - "glow": a pale light deep under the water (`path` [[t, x, y, z], ...], `k` [[t, k], ...]), with its light on the
+//   water (`water`: y, intensity, radius). A light only, with no shape.
+// - "hour": the library's hour held for the film (`keys` [[t, phase, p], ...]; `desk` [t0, t1] its green lamp lit).
+function lakeFilmProp(e, p, colors, low) {
+  let waterY = (x, z) => {
+    try {
+      return e.water && !e.water.isStub ? Number(e.water.getHeight?.(x, z)) || 0 : 0;
+    } catch {
+      return 0;
+    }
+  };
+  if (p.kind === "islet") {
+    let group = new fo(),
+      rafts = [],
+      n = Math.max(1, p.rafts ?? 6),
+      sc = p.scale ?? 5;
+    group.name = "intro:islet";
+    // a low mound: moss rafts in two rings round a raised middle, the meadow (grass, caps and a sapling) bedded in
+    // its top so only its green shows
+    for (let i = 0; i < n; i++) {
+      let ring = i === 0 ? 0 : i <= Math.ceil((n - 1) / 2) ? 1 : 2,
+        a = (i / n) * Math.PI * 2 + 0.7 * ring,
+        r = ring === 0 ? 0 : sc * (ring === 1 ? 0.22 : 0.42),
+        m = makeMossRaft({ low });
+      m.group.scale.setScalar(sc * (ring === 0 ? 1.15 : ring === 1 ? 1 : 0.85)),
+        m.group.position.set(
+          Math.cos(a) * r,
+          sc * (ring === 0 ? 0.11 : ring === 1 ? 0.06 : 0),
+          Math.sin(a) * r,
+        ),
+        group.add(m.group),
+        rafts.push(m);
+    }
+    let meadow = makeMeadowOnRaft({ low });
+    meadow.group.scale.setScalar(sc * 1.15),
+      meadow.group.position.set(0, 0.02 * sc, 0),
+      group.add(meadow.group);
+    group.visible = !1;
+    let st = { x: 0, z: 0, k: 0 };
+    return {
+      kind: "islet",
+      object: group,
+      at(t, dt, mood) {
+        let path = p.path,
+          on = t >= path[0][0] && t <= path.at(-1)[0];
+        if (((group.visible = on), !on)) return;
+        let i = 0;
+        for (; i < path.length - 2 && t >= path[i + 1][0]; ) i++;
+        let a = path[i],
+          b = path[i + 1] || a,
+          u = b[0] > a[0] ? Uh((t - a[0]) / (b[0] - a[0])) : 0,
+          s = Ps(p.sink[0], p.sink[1], t);
+        (st.x = yl(a[1], b[1], u)), (st.z = yl(a[2], b[2], u)), (st.k = s);
+        group.position.set(st.x, waterY(st.x, st.z) - s * (p.depth ?? 1.6) * sc * 0.4, st.z),
+          (group.rotation.y = (p.yaw ?? 0) + 0.05 * t);
+        for (let m of rafts) {
+          let y = m.group.position.y;
+          m.update(dt, { night: mood?.night ?? 0 }), (m.group.position.y = y);
+        }
+        meadow.update?.(dt, { night: mood?.night ?? 0 });
+      },
+      state: () =>
+        group.visible ? { x: +st.x.toFixed(1), z: +st.z.toFixed(1), sink: +st.k.toFixed(2) } : null,
+      dispose() {
+        for (let m of rafts) m.dispose?.();
+        meadow.dispose?.();
+      },
+    };
+  }
+  if (p.kind === "seedfall")
+    return {
+      kind: "seedfall",
+      at(t) {
+        let tau = t - p.at;
+        e.introSeedfall = tau > -1.6 && tau < (p.until ?? 8) ? { tau, center: p.center || null } : null;
+      },
+      state: () => (e.introSeedfall ? { tau: +e.introSeedfall.tau.toFixed(2) } : null),
+      off() {
+        e.introSeedfall = null;
+      },
+    };
+  if (p.kind === "hour")
+    return {
+      kind: "hour",
+      at(t) {
+        let k = p.keys[0];
+        for (let q of p.keys) t >= q[0] && (k = q);
+        e.introHour = {
+          phase: k[1],
+          p: k[2] ?? 0.5,
+          desk: !!p.desk && t >= p.desk[0] && t < p.desk[1],
+          lamps: (p.lamps || []).some(([a, b]) => t >= a && t < b),
+          warm: !!p.warm,
+        };
+      },
+      state: () => (e.introHour ? { ...e.introHour } : null),
+      off() {
+        e.introHour = null;
+      },
+    };
+  if (p.kind === "towline") {
+    let geo = new Xn(0.025, 0.025, 1, 5, 1, !0);
+    geo.rotateX(Math.PI / 2);
+    let mat = new ua({ color: p.color ?? 4074032, fog: !0 }),
+      mesh = new An(geo, mat);
+    return (
+      (mesh.name = "intro:towline"),
+      (mesh.visible = !1),
+      (mesh.frustumCulled = !1),
+      {
+        kind: "towline",
+        object: mesh,
+        geometries: [geo],
+        materials: [mat],
+        pose(q) {
+          if (!q?.murk || !q.hull) return void (mesh.visible = !1);
+          let s = -Math.sin(q.hull.yaw),
+            c = -Math.cos(q.hull.yaw),
+            bx = q.hull.x + s * (p.bow ?? 5.6),
+            bz = q.hull.z + c * (p.bow ?? 5.6),
+            dx = q.murk.x - bx,
+            dz = q.murk.z - bz,
+            L = Math.max(0.05, Math.hypot(dx, dz));
+          (mesh.visible = !0),
+            mesh.position.set((bx + q.murk.x) / 2, 0.55, (bz + q.murk.z) / 2),
+            mesh.scale.set(1, 1, L),
+            mesh.lookAt(q.murk.x, 0.45, q.murk.z);
+        },
+      }
+    );
+  }
+  if (p.kind === "doors") {
+    let group = new fo(),
+      leaves = [],
+      geos = [],
+      wood = sa({ color: 16777215, vertexColors: !0, rim: 0.15, side: ca }),
+      hw = p.hw ?? 4.5,
+      h = p.h ?? 9,
+      arch = p.arch ?? 5;
+    group.name = "intro:doors";
+    for (let side of [-1, 1]) {
+      // a leaf from its hinge (x = 0, at the jamb) to the doorway's middle, its top following the arch
+      let sh = new lr(),
+        steps = 10;
+      sh.moveTo(0, -1.5);
+      for (let i = 0; i <= steps; i++) {
+        let u = i / steps,
+          x = hw * u,
+          y = h + arch * glassArch(1 - u);
+        i === 0 ? sh.lineTo(0, h) : sh.lineTo(x, y);
+      }
+      sh.lineTo(hw, -1.5), sh.lineTo(0, -1.5);
+      let g = new h0(sh, { depth: 0.32, bevelEnabled: !1, curveSegments: 4 });
+      g.translate(0, 0, -0.16);
+      let parts = [
+        zn(g, (x, y) => new Vt(p.wood ?? 4467762).multiplyScalar(0.75 + 0.25 * Math.sin(x * 9) ** 2)),
+      ];
+      // iron straps across it, and a ring
+      for (let y of [1, h * 0.45, h - 0.6])
+        parts.push(zn(Wn(new Eo(hw * 0.92, 0.22, 0.42), { p: [hw * 0.48, y, 0] }), p.iron ?? 2236962));
+      parts.push(zn(Wn(new aa(0.32, 0.05, 5, 12), { p: [hw * 0.82, h * 0.42, 0.24] }), p.iron ?? 2236962));
+      let geo = mo(parts.map((q) => (q.deleteAttribute?.("uv"), q)));
+      parts.forEach((q) => q.dispose());
+      let pivot = new fo(),
+        mesh = new An(geo, wood);
+      side < 0 ? (mesh.scale.x = 1) : (mesh.scale.x = -1), (mesh.name = "intro:door-leaf");
+      pivot.position.set((p.x ?? 0) + side * hw, 0, p.z ?? 0),
+        pivot.add(mesh),
+        group.add(pivot),
+        leaves.push({ pivot, side }),
+        geos.push(geo);
+    }
+    // the left leaf hangs on the left jamb and reaches right; the right leaf the other way
+    for (let l of leaves) l.pivot.children[0].scale.x = l.side < 0 ? 1 : -1;
+    group.visible = !1;
+    return {
+      kind: "doors",
+      object: group,
+      geometries: geos,
+      materials: [wood],
+      at(t) {
+        let on = t < (p.gone ?? 1e9);
+        if (((group.visible = on), !on)) return;
+        let k = Ps(p.open[0], p.open[1], t),
+          a0 = p.ajar ?? 0,
+          ang = a0 + ((p.angle ?? 1.6) - a0) * k;
+        for (let l of leaves) l.pivot.rotation.y = -l.side * (p.dir ?? 1) * ang;
+      },
+      state: () => (group.visible ? { open: +leaves[0].pivot.rotation.y.toFixed(2) } : null),
+    };
+  }
+  if (p.kind === "book") {
+    // an old ledger lying open: two pages of ruled paper written in a faded brown hand (columns of figures down each
+    // page's right side), bowed up from the gutter, on worn leather boards with the page edges showing
+    let W = p.w ?? 1,
+      D = p.d ?? 0.64,
+      rng = jc(p.seed ?? 41017),
+      tex = null,
+      mats = [],
+      geos = [];
+    try {
+      if (typeof document < "u") {
+        let cv = document.createElement("canvas");
+        (cv.width = 1024), (cv.height = 640);
+        let g = cv.getContext("2d"),
+          pw = 512;
+        for (let side = 0; side < 2; side++) {
+          let x0 = side * pw,
+            grad = g.createLinearGradient(x0, 0, x0 + pw, 0);
+          grad.addColorStop(0, side ? "#b9a57e" : "#e2d3ac"),
+            grad.addColorStop(side ? 0.12 : 0.88, "#e6d8b2"),
+            grad.addColorStop(1, side ? "#e2d3ac" : "#b9a57e"),
+            (g.fillStyle = grad),
+            g.fillRect(x0, 0, pw, 640);
+          // foxing: a few faint brown spots
+          for (let i = 0; i < 26; i++)
+            (g.fillStyle = `rgba(120,80,40,${0.04 + 0.08 * rng()})`),
+              g.beginPath(),
+              g.arc(x0 + rng() * pw, rng() * 640, 3 + rng() * 16, 0, 6.283),
+              g.fill();
+          // the ruling: faint blue lines, a red margin, a column for the figures
+          let m0 = x0 + 52,
+            m1 = x0 + pw - 50,
+            col = m1 - 118;
+          g.strokeStyle = "rgba(70,96,150,0.42)";
+          g.lineWidth = 2;
+          for (let y = 92; y < 610; y += 26) g.beginPath(), g.moveTo(m0 - 20, y), g.lineTo(m1, y), g.stroke();
+          (g.strokeStyle = "rgba(170,50,40,0.55)"),
+            g.beginPath(),
+            g.moveTo(m0, 40),
+            g.lineTo(m0, 618),
+            g.moveTo(col, 66),
+            g.lineTo(col, 618),
+            g.stroke();
+          // the hand: a heading, then a line of words on each rule and a figure in the column
+          let ink = (a) => `rgba(52,34,20,${a})`,
+            word = (x, y, w, h = 9) => {
+              g.beginPath(), g.moveTo(x, y);
+              for (let u = 0; u <= w; u += 3)
+                g.lineTo(x + u, y - Math.abs(Math.sin(u * 0.55 + rng() * 0.8)) * h * (0.5 + 0.5 * rng()));
+              g.stroke();
+            };
+          (g.lineCap = "round"), (g.strokeStyle = ink(0.85)), (g.lineWidth = 3.2);
+          word(m0 + 60, 70, 150, 13), word(m0 + 225, 70, 90, 13);
+          for (let y = 114, n = 0; y < 610; y += 26, n++) {
+            if (rng() < 0.12) continue;
+            (g.strokeStyle = ink(0.55 + 0.35 * rng())), (g.lineWidth = 2 + rng());
+            let x = m0 + 10;
+            for (; x < col - 40; ) {
+              let w = 18 + rng() * 52;
+              if (x + w > col - 14) break;
+              word(x, y - 4, w), (x += w + 10 + rng() * 8);
+            }
+            // a figure: three or four strokes
+            let fx = col + 18;
+            for (let k = 0, nk = 2 + Math.floor(rng() * 3); k < nk; k++) word(fx + k * 18, y - 4, 10, 12);
+          }
+          // a blot of ink, and a ribbon down the left page
+          (g.fillStyle = ink(0.7)),
+            g.beginPath(),
+            g.arc(x0 + 120 + rng() * 260, 300 + rng() * 200, 7, 0, 6.283),
+            g.fill();
+        }
+        (g.fillStyle = "rgba(60,40,24,0.35)"), g.fillRect(pw - 6, 0, 12, 640);
+        (tex = new Br(cv)), (tex.colorSpace = ts), (tex.anisotropy = 4);
+      }
+    } catch {
+      tex = null;
+    }
+    // the pages: one sheet across both, bowed: down into the gutter, up to a crest, gently down to the edges
+    let pg = new Ka(W, D, 32, 1);
+    pg.rotateX(-Math.PI / 2);
+    let pos = pg.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      let u = Math.abs(pos.getX(i)) / (W / 2),
+        crest = Math.sin(Math.min(1, u / 0.28) * Math.PI * 0.5);
+      pos.setY(i, (p.bow ?? 0.035) * crest * (1 - 0.45 * Math.max(0, (u - 0.28) / 0.72)));
+    }
+    pg.computeVertexNormals(), geos.push(pg);
+    let pmat = sa({ color: 16777215, map: tex, side: ca, rim: 0.05 }),
+      board = sa({ color: 16777215, vertexColors: !0, rim: 0.1 }),
+      group = new fo(),
+      pages = new An(pg, pmat),
+      parts = [
+        zn(Wn(new Eo(W + 0.06, 0.018, D + 0.06), { p: [0, -0.012, 0] }), p.leather ?? 4859679),
+        zn(Wn(new Eo(W * 0.48, 0.012, D - 0.01), { p: [-W * 0.25, -0.002, 0] }), 13419166),
+        zn(Wn(new Eo(W * 0.48, 0.012, D - 0.01), { p: [W * 0.25, -0.002, 0] }), 13419166),
+        zn(Wn(new Eo(0.05, 0.012, D + 0.07), { p: [0, -0.016, 0] }), 3478039),
+      ],
+      bgeo = mo(parts.map((q) => (q.deleteAttribute?.("uv"), q)));
+    parts.forEach((q) => q.dispose()), geos.push(bgeo), mats.push(pmat, board);
+    tex && mats.push({ dispose: () => tex.dispose() });
+    let boards = new An(bgeo, board);
+    (pages.name = "intro:ledger-pages"), (boards.name = "intro:ledger-boards"), (pages.position.y = 0.004);
+    (group.name = "intro:ledger"), group.add(boards, pages), (group.visible = !1);
+    let at = p.at || [0, 0, 0];
+    group.position.set(at[0], at[1], at[2]), (group.rotation.y = p.yaw ?? 0);
+    return {
+      kind: "book",
+      object: group,
+      geometries: geos,
+      materials: mats,
+      at(t) {
+        group.visible = !p.show || (t >= p.show[0] && t < p.show[1]);
+      },
+      state: () => (group.visible ? { pages: 2 } : null),
+    };
+  }
+  if (p.kind === "glow") {
+    let group = new fo(),
+      wide = Js({ color: p.color ?? 12572415, size: 1, opacity: 1, falloff: 1.4 }),
+      halo = Js({ color: p.color ?? 12572415, size: 1, opacity: 1, falloff: 2.6 }),
+      core = Js({ color: p.core ?? 15335423, size: 1, opacity: 1, falloff: 1.6 });
+    for (let s of [wide, halo, core])
+      (s.material.depthTest = !1), (s.material.fog = !1), (s.renderOrder = 880), (s.frustumCulled = !1);
+    (group.name = "intro:deep-light"), group.add(wide, halo, core), (group.visible = !1);
+    let st = { x: 0, y: 0, z: 0, k: 0 };
+    return {
+      kind: "glow",
+      object: group,
+      materials: [wide.material, halo.material, core.material],
+      at(t) {
+        let path = p.path,
+          k = H9(p.k, t);
+        if (((group.visible = k > 0.003), !group.visible)) return void (st.k = 0);
+        let i = 0;
+        for (; i < path.length - 2 && t >= path[i + 1][0]; ) i++;
+        let a = path[i],
+          b = path[i + 1] || a,
+          u = b[0] > a[0] ? Ps(a[0], b[0], t) : 0,
+          w = 1 + 0.06 * Math.sin(t * 2.3) + 0.04 * Math.sin(t * 5.1 + 1);
+        (st.x = yl(a[1], b[1], u)), (st.y = yl(a[2], b[2], u)), (st.z = yl(a[3], b[3], u)), (st.k = k);
+        group.position.set(st.x, st.y, st.z),
+          wide.scale.setScalar((p.size ?? 5) * 2.4 * w),
+          halo.scale.setScalar((p.size ?? 5) * w),
+          core.scale.setScalar((p.size ?? 5) * 0.22 * w),
+          (wide.material.opacity = 0.22 * k),
+          (halo.material.opacity = 0.85 * k),
+          (core.material.opacity = 0.75 * k);
+      },
+      light() {
+        return st.k > 0.003 && p.water
+          ? {
+              x: st.x,
+              y: p.water.y ?? 1.2,
+              z: st.z,
+              color: p.water.color ?? p.color ?? 12572415,
+              intensity: (p.water.intensity ?? 2) * st.k,
+              radius: p.water.radius ?? 6,
+              streak: p.water.streak ?? 0.6,
+            }
+          : null;
+      },
+      state: () => (st.k > 0.003 ? { x: +st.x.toFixed(1), y: +st.y.toFixed(1), z: +st.z.toFixed(1) } : null),
+    };
+  }
+  return null;
+}
+function lakeFilmStage(e) {
+  let t = () => e.data?.INTRO || null,
+    a = (x) => !!x && !x.isStub,
+    n = {
+      built: !1,
+      live: !1,
+      t: -1,
+      take: null,
+      w: 0,
+      mood: "",
+      barge: !1,
+      lit: !1,
+      step: 0,
+      buildMs: 0,
+      steps: 1,
+    },
+    o = { pos: [0, 0, 0], look: [0, 0, 0], fov: 45, w: 1 },
+    anchors = {},
+    st = {},
+    r = null,
+    d = { x: 0, y: 1, z: 0, color: 16777215, intensity: 0, radius: 6, streak: 1 },
+    film = null,
+    hidden = null;
+  // the player's raft and Wick (and the tow's line, mid-tow) are not in a lake's film: hidden while it plays
+  function hideActors(on) {
+    if (on && !hidden) {
+      let A = a(e.actors) ? e.actors : null,
+        line = e.render?.scene?.getObjectByName?.("tow:line");
+      hidden = [A?.raft, A?.wick, line].filter((x) => x && x.isObject3D && x.visible);
+      for (let x of hidden) x.visible = !1;
+    } else if (!on && hidden) {
+      for (let x of hidden) x.visible = !0;
+      hidden = null;
+    }
+  }
+  function build() {
+    film = t();
+    let set = film.set || {},
+      colors = set.colors || {},
+      low = String(e.render?.quality || "medium") === "low",
+      group = new fo(),
+      card = S9(colors);
+    (group.name = "intro:lake-set"),
+      (group.visible = !1),
+      (card.uniforms.uDist.value = 1),
+      group.add(card.mesh);
+    let props = (set.props || []).map((q) => lakeFilmProp(e, q, colors, low)).filter(Boolean);
+    for (let q of props) q.object && group.add(q.object);
+    r = {
+      group,
+      card,
+      props,
+      geometries: [...card.geometries, ...props.flatMap((q) => q.geometries || [])],
+      materials: [...card.materials, ...props.flatMap((q) => q.materials || [])],
+      warm: [card.mesh, ...props.map((q) => q.object).filter(Boolean)],
+    };
+    n.steps = 3 + r.warm.length;
+  }
+  // the barge and Murk's tender are the game's own: shown a moment to compile if this save has not drawn them yet
+  function warmActors() {
+    let se = e.actors,
+      ne = e.render;
+    if (!a(se) || typeof ne.warmPrograms != "function") return;
+    for (let he of [se.home?.object3d, se.merchant?.object3d]) {
+      if (!he || he.visible) continue;
+      he.visible = !0;
+      try {
+        ne.warmPrograms(he);
+      } finally {
+        he.visible = !1;
+      }
+    }
+  }
+  function step() {
+    let se = typeof performance < "u" ? performance.now() : 0;
+    if (n.step === 0) build();
+    else {
+      let k = n.step - 1;
+      try {
+        k === r.warm.length
+          ? warmActors()
+          : k < r.warm.length &&
+            typeof e.render?.warmPrograms == "function" &&
+            ((r.group.visible = !0),
+            r.props.forEach((q) => q.object && (q.object.visible = !0)),
+            e.render.warmPrograms(r.warm[k]));
+      } catch {
+      } finally {
+        r && ((r.group.visible = !1), r.props.forEach((q) => q.object && (q.object.visible = !1)));
+      }
+    }
+    return n.step++, typeof performance < "u" && (n.buildMs += performance.now() - se), n.step >= n.steps;
+  }
+  function prebuild() {
+    return n.built
+      ? !0
+      : t()
+        ? typeof document < "u" && e.render?.scene?.isScene
+          ? (step() && (n.built = !0), n.built)
+          : ((n.built = !0), !0)
+        : !1;
+  }
+  function mood(se) {
+    let ne = se ? `${se.night}|${se.warm}|${se.dusk ?? 0}|${se.mist ?? 0}` : "";
+    if (ne === n.mood) return;
+    n.mood = ne;
+    try {
+      a(e.world) &&
+        e.world.setIntroMood?.(
+          se ? { night: se.night, warm: se.warm, dusk: se.dusk ?? 0, mist: se.mist ?? 0, instant: !0 } : !1,
+        );
+    } catch {}
+  }
+  function camera(se) {
+    let ne = e.render;
+    if (!a(ne) || typeof ne.setIntroCamera != "function") return null;
+    let he = ne.camera,
+      X = he && he.aspect > 0 ? he.aspect : 16 / 9,
+      _ = qoe(t(), se, X);
+    return _
+      ? ((o.pos = ry(_.pos, anchors)),
+        (o.look = ry(_.look, anchors)),
+        (o.fov = _.fov),
+        (o.w = _.w),
+        (n.take = _.take),
+        (n.w = _.w),
+        ne.setIntroCamera(o),
+        _)
+      : ((n.take = null), (n.w = 0), ne.setIntroCamera(null), null);
+  }
+  function setTime(se, ne = {}) {
+    if (!n.live || !t() || !r) return;
+    let f = t(),
+      set = f.set || {},
+      prev = n.t,
+      dt = prev >= 0 ? Math.max(0, Math.min(0.1, se - prev)) : 0;
+    (se = Math.max(0, Math.min(Number(se) || 0, f.length))), mood(introMoodAt(f, se));
+    let cam = camera(se);
+    if (ne.seek)
+      try {
+        e.render?.snapCamera?.();
+      } catch {}
+    let on = se >= (f.swapAt ?? 0) && se < f.length;
+    (r.group.visible = on), (e.introClearMist = !!set.clearMist), hideActors(!0);
+    // the ink between the beats
+    let k = set.card ? H9(set.card, se) : 0,
+      U = r.card.uniforms,
+      he = e.render?.camera,
+      ie = he && he.aspect > 0 ? he.aspect : 16 / 9;
+    (r.card.mesh.visible = on && k > 0.001),
+      (U.uOpacity.value = k),
+      (U.uAspect.value = ie),
+      (U.uSurface.value = 0),
+      (U.uT.value = se),
+      U.uOpen.value.set(0.5, 0.5, 0, 0.16);
+    // the barge and Murk's tender (the game's own)
+    let mk = introMurkAt(f, se, on, st),
+      pose = null;
+    if (a(e.actors) && typeof e.actors.setIntroBarge == "function")
+      if (mk?.on && set.murk) {
+        (pose = introBargePose(
+          mk.hold ? { ...set.murk, from: set.murk.hold, to: set.murk.hold } : set.murk,
+          anchors,
+          mk.k,
+        )),
+          (pose.lamp = mk.lamp),
+          (pose.windows = mk.windows);
+        e.actors.setIntroBarge(pose), (n.barge = !0);
+      } else n.barge && (e.actors.setIntroBarge(null), (n.barge = !1));
+    // the props, and the one light on the water a glow may lay
+    let m = introMoodAt(f, se),
+      wl = null;
+    for (let q of r.props) {
+      try {
+        q.at?.(se, dt, m), q.pose?.(pose), !wl && q.light && (wl = q.light());
+      } catch (X) {
+        e.errors?.push?.(`intro.prop ${q.kind}: ${X?.message || X}`);
+      }
+    }
+    if (a(e.world) && typeof e.world.setIntroWaterLight == "function")
+      wl
+        ? (Object.assign(d, wl), e.world.setIntroWaterLight(d), (n.lit = !0))
+        : n.lit && (e.world.setIntroWaterLight(null), (n.lit = !1));
+    n.t = se;
+  }
+  function enter() {
+    if (n.live) return;
+    for (let se = 64; !prebuild() && se-- > 0; );
+    r && ((r.group.visible = !1), e.render?.scene?.add?.(r.group)), (n.live = !0), (n.t = -1);
+  }
+  function exit() {
+    try {
+      a(e.render) && e.render.setIntroCamera?.(null);
+    } catch {}
+    try {
+      n.barge && a(e.actors) && e.actors.setIntroBarge?.(null);
+    } catch {}
+    try {
+      a(e.world) && (e.world.setIntroMood?.(!1), e.world.setIntroWaterLight?.(null));
+    } catch {}
+    (e.introClearMist = null), hideActors(!1);
+    for (let q of r?.props || [])
+      try {
+        q.off?.();
+      } catch {}
+    try {
+      r && ((r.group.visible = !1), r.group.parent?.remove(r.group));
+    } catch {}
+    (n.live = !1), (n.barge = !1), (n.lit = !1), (n.mood = ""), (n.take = null), (n.w = 0);
+  }
+  function dispose() {
+    exit();
+    if (r) {
+      for (let q of r.props)
+        try {
+          q.dispose?.();
+        } catch {}
+      for (let g of r.geometries) g.dispose?.();
+      for (let m of r.materials) m.dispose?.();
+    }
+    (r = null), (n.built = !1), (n.step = 0), (n.buildMs = 0);
+  }
+  // what of the set is out now: each prop's own state (the islet's place, the doors' swing, the deep light's place)
+  function shown() {
+    let out = {};
+    for (let q of r?.props || []) {
+      let s = q.state?.();
+      s && (out[q.kind] = s);
+    }
+    return out;
+  }
+  return {
+    prebuild,
+    enter,
+    setTime,
+    exit,
+    dispose,
+    get ready() {
+      return n.built;
+    },
+    stats: () => ({
+      built: n.built,
+      live: n.live,
+      t: n.t,
+      take: n.take,
+      w: n.w,
+      film: film?.id ?? null,
+      barge: n.barge,
+      props: shown(),
+      steps: [n.step, n.steps],
+      buildMs: +n.buildMs.toFixed(1),
+      geometries: r ? r.geometries.length : 0,
+    }),
+  };
+}
 var er = (e, t) => (typeof e == "number" && Number.isFinite(e) ? e : t),
   B9 = 48,
   Fu = (e, t, n) => (e < t ? t : e > n ? n : e);
@@ -72821,13 +73957,25 @@ function Z9(e, t = {}) {
         a(w, v);
       }
     },
-    r = null;
+    r = null,
+    rFilm = null;
+  // The stage of the film playing (data.INTRO): Mossmere's own (F9), or a lake's (lakeFilmStage) for a lake's film.
   function l() {
-    if (r) return r;
+    let w = n();
+    if (r && rFilm === w) return r;
+    if (r) {
+      try {
+        r.dispose?.();
+      } catch (y) {
+        a("stage.dispose", y);
+      }
+      r = null;
+    }
+    rFilm = w;
     try {
-      r = (t.createStage || F9)(e);
-    } catch (w) {
-      a("createStage", w), (r = null);
+      r = (t.createStage || (w?.water ? lakeFilmStage : F9))(e);
+    } catch (y) {
+      a("createStage", y), (r = null);
     }
     return r;
   }
@@ -76171,8 +77319,9 @@ uniform float uBloomClamp;`,
       Me.lerp(oe.set(Number(Ht.pos[0]) || 0, Number(Ht.pos[1]) || 0, Number(Ht.pos[2]) || 0), Qt),
       Ae.lerp(oe.set(Number(Ht.look[0]) || 0, Number(Ht.look[1]) || 0, Number(Ht.look[2]) || 0), Qt),
       Number.isFinite(Ht.fov) && (dn = ja(pi, Ht.fov, Qt))),
-      // (Glasswater's Drowned Library) indoors the camera never passes the hall's walls or vaults
-      e.world?.indoorClamp?.(Me, Ae),
+      // (Glasswater's Drowned Library) indoors the camera never passes the hall's walls or vaults (but a film's own
+      // camera, wholly on, goes where it is set: Glasswater's begins in the great door's passage)
+      (Ht && Qt >= 0.999) || e.world?.indoorClamp?.(Me, Ae),
       u.position.copy(Me),
       u.up.set(0, 1, 0),
       u.lookAt(Ae),
@@ -84720,6 +85869,8 @@ function glassLibrary({ game, group, halos, anchor, keep, tier = "high", rimC = 
     deskInfo = {
       mat: shadeMat,
       lit: new Vt(0x5cff8c).multiplyScalar(1.6),
+      // (the film's: a deeper green, so the glass reads green against its warm pool)
+      litFilm: new Vt(0x2fc463).multiplyScalar(1.1),
       dark: new Vt(0x1c3a24),
       halo: halos ? halos.add(L.x, L.y - 0.04, L.z, [0, 0, 0], 3.2, 2.6) : -1,
       light: anchor(L.x, L.y - 0.15, L.z, 0x6cff9a, 0, 6),
@@ -85365,6 +86516,8 @@ void main() {
     fs = new He(),
     fp = new He(),
     hourOf = () => {
+      // (the intro film holds its own hour: game.introHour, { phase, p, desk })
+      if (game?.introHour) return { phase: game.introHour.phase, p: game.introHour.p };
       let run = game?.state?.run,
         phase = run?.phase || "calm",
         len = Number(game?.data?.BALANCE?.phases?.[phase]) || 60;
@@ -85391,7 +86544,8 @@ void main() {
       night = phase === "gloomtide" || phase === "night",
       dusk = phase === "dusk",
       want = night ? HOURS.night : dusk ? HOURS.dusk : HOURS.day,
-      e = first ? 1 : 1 - Math.exp(-dt * 1.1),
+      film = !!game?.introHour,
+      e = first || film ? 1 : 1 - Math.exp(-dt * 1.1),
       rx = raft && Number.isFinite(raft.x) ? raft.x : 0,
       rz = raft && Number.isFinite(raft.z) ? raft.z : -40;
     first = !1;
@@ -85419,7 +86573,7 @@ void main() {
     }
     // the chandeliers: each eases to its want (lit at dusk and after dark, while glassChandelier says so); a little
     // flicker in their candles
-    let hourK = night ? 1 : dusk ? Math.min(1, p / 0.3) : 0,
+    let hourK = film ? (game.introHour.lamps ? 1 : 0) : night ? 1 : dusk ? Math.min(1, p / 0.3) : 0,
       lamps = [];
     // The Dimming (glassDimmingNow): which are out now. One going out gutters first (its candles flicker for
     // GLASS_DIM.gutter seconds), then fades slowly; one lighting again comes up as at dusk.
@@ -85430,13 +86584,15 @@ void main() {
     for (let c of glassHall.chandeliers) glassDimOut[c.i] = !!dimNow && dimNow.out.includes(c.id);
     let dimSum = 0;
     for (let ch of chs) {
-      let out = glassDimOut[ch.c.i];
+      let out = !film && glassDimOut[ch.c.i];
       out && !ch.out && (ch.gutterT = time), (ch.out = out);
-      // (a snap ends any guttering: the chandelier is as it should be now)
+      // (a snap ends any guttering: the chandelier is as it should be now; a film's chandeliers are as its hour says)
       snapNext && (ch.gutterT = -99);
       let guttering = out && time - (ch.gutterT ?? -99) < GLASS_DIM.gutter,
         want = hourK * (glassChandelierOn[ch.c.i] && (!out || guttering) ? 1 : 0);
-      ch.k += (want - ch.k) * (snapNext ? 1 : 1 - Math.exp(-dt * (want > ch.k ? 0.9 : out ? 0.4 : 0.55)));
+      ch.k = film
+        ? want
+        : ch.k + (want - ch.k) * (snapNext ? 1 : 1 - Math.exp(-dt * (want > ch.k ? 0.9 : out ? 0.4 : 0.55)));
       ch.k < 1e-3 && (ch.k = 0);
       ch.d =
         (ch.d ?? 0) + ((out ? 1 : 0) - (ch.d ?? 0)) * (snapNext ? 1 : 1 - Math.exp(-dt * (out ? 0.4 : 0.9)));
@@ -85470,24 +86626,31 @@ void main() {
     snapNext = !1;
     // the desk's green lamp
     if (deskInfo) {
-      let want = glassDeskLampLit(game) ? 1 : 0;
-      deskInfo.k += (want - deskInfo.k) * (1 - Math.exp(-dt * 1.5));
-      let k = deskInfo.k;
-      deskInfo.mat.color.copy(deskInfo.dark).lerp(deskInfo.lit, k);
-      deskInfo.light && (deskInfo.light.intensity = 1.3 * k);
+      let want = (film ? game.introHour.desk : glassDeskLampLit(game)) ? 1 : 0;
+      deskInfo.k = film ? want : deskInfo.k + (want - deskInfo.k) * (1 - Math.exp(-dt * 1.5));
+      let k = deskInfo.k,
+        // (a film may light it as a banker's lamp is seen at night: the green glass glowing, a warm pool under it)
+        warm = film && game.introHour.warm;
+      deskInfo.mat.color.copy(deskInfo.dark).lerp(warm ? deskInfo.litFilm : deskInfo.lit, k);
+      deskInfo.light &&
+        ((deskInfo.light.intensity = (warm ? 2.6 : 1.3) * k),
+        deskInfo.light.color?.set?.(warm ? 0xffc27a : 0x6cff9a),
+        (deskInfo.light.distance = warm ? 7 : 6));
       halos && deskInfo.halo >= 0 && halos.setColor(deskInfo.halo, 0.12 * k, 0.6 * k, 0.24 * k);
       lamps.push({
         x: deskInfo.at.x,
         y: deskInfo.at.y,
         z: deskInfo.at.z,
-        r: 3.4,
-        c: [0.3 * 2.2 * k, 1.0 * 2.2 * k, 0.5 * 2.2 * k],
+        r: warm ? 4.2 : 3.4,
+        c: warm
+          ? [1.05 * 2.4 * k, 0.72 * 2.4 * k, 0.36 * 2.4 * k]
+          : [0.3 * 2.2 * k, 1.0 * 2.2 * k, 0.5 * 2.2 * k],
         k,
       });
     }
     // the Undercroft's two candles
     for (let ul of uLamps) {
-      ul.k += (hourK - ul.k) * (1 - Math.exp(-dt * 0.9));
+      ul.k = film ? hourK : ul.k + (hourK - ul.k) * (1 - Math.exp(-dt * 0.9));
       let f = ul.k * (0.9 + 0.1 * Math.sin(time * 8.1 + ul.x));
       halos && ul.halo >= 0 && halos.setColor(ul.halo, 1.1 * f, 0.7 * f, 0.32 * f);
       lamps.push({
@@ -93629,10 +94792,12 @@ $1`,
             (!!ve && Ak(ve.cuts, zt[12], zt[14], je.x, je.z, 1)) ||
             (!!gwLib && Ak(gwLib.cuts, zt[12], zt[14], je.x, je.z, 1)));
       }
-      let st = _.hold ? 0 : Math.max(_.block ? 1 : 0, _.want || 0),
+      // (none while a lake's film plays: its cameras are set by hand, and the raft is hidden)
+      let film = e.flow === "intro" && !!e.data?.INTRO?.water,
+        st = _.hold || film ? 0 : Math.max(_.block ? 1 : 0, _.want || 0),
         xt = _.u.uCutK.value,
         Mt = Math.max(0, H) / 0.35;
-      _.u.uCutK.value = xt < st ? Math.min(st, xt + Mt) : Math.max(st, xt - Mt);
+      _.u.uCutK.value = film ? 0 : xt < st ? Math.min(st, xt + Mt) : Math.max(st, xt - Mt);
     }
     let we = e.water?.getHeight,
       te = typeof we == "function" && !e.water.isStub;
@@ -96051,7 +97216,8 @@ uniform float uK; uniform vec3 uGlowCol; varying float vGlowW;`,
         (De.target = Lie({ lifted: De.lifted, inside: De.inside, insideK: x })),
           (De.op = rA(De.op, De.target, ht, M)),
           (De.glow = De.lifted ? Math.min(1, De.glow + ht / 0.6) : 0);
-      (j.u.uOp.value[re] = De.op),
+      // (the intro film clears the mist from every place it shows: e.introClearMist)
+      (j.u.uOp.value[re] = e.introClearMist ? 0 : De.op),
         (j.u.uLift.value[re] = De.lift ? My(De.lift.dur > 0 ? De.lift.t / De.lift.dur : 1) : 0),
         wt && (wt.material.uniforms.uK.value[re] = De.glow);
     }
@@ -96910,7 +98076,7 @@ function qie(e) {
       We = 0,
       at = 0,
       ct = e.state?.run;
-    if (Me) (De = oe.night), (We = oe.warm);
+    if (Me) (De = oe.night), (We = oe.warm), (at = oe.dusk || 0);
     else if (e.data?.LOOP_ENABLED === !0 && e.flow === "home")
       (De = 0.88 * (1 - Pa(0, 0.9, 0.5))), (We = 0.6);
     else if (e.flow === "title" || e.flow === "boot" || !ct) (De = 0.16), (We = 0.14);
@@ -97563,7 +98729,18 @@ function qie(e) {
         let We = Math.min(0.1, re || 0);
         if ((k(We), F(We), !c)) return;
         let at = Ze();
-        if ((c.update(We, De || 0, at, S), (x -= We), x <= 0 && ((x = 0.3), mt(at), Rt()), u))
+        // (the pooled lamps follow the raft; in a lake's film, the camera: the raft is hidden and far off)
+        if (
+          (c.update(We, De || 0, at, S),
+          (x -= We),
+          x <= 0 &&
+            ((x = 0.3),
+            mt(
+              e.flow === "intro" && e.data?.INTRO?.water && e.render?.camera ? e.render.camera.position : at,
+            ),
+            Rt()),
+          u)
+        )
           try {
             sn(We, De || 0);
           } catch (ct) {
@@ -97658,6 +98835,7 @@ function qie(e) {
                   night: Dn(Number(re.night) || 0),
                   warm: Dn(Number(re.warm) || 0),
                   mist: Dn(Number(re.mist) || 0, 0, 3),
+                  dusk: Dn(Number(re.dusk) || 0),
                 }
               : { night: 0, warm: 0.35 }),
           Me && re?.instant === !0 && (Re(ge), (A.night = ge.night), (A.warm = ge.warm), (A.dusk = ge.dusk));
@@ -121113,9 +122291,12 @@ function GH(e, t, n) {
   kl(t.bait) || (t.bait = {});
   let c = kl(t.bait[n]) ? t.bait[n] : (t.bait[n] = {});
   for (let [f, u] of Object.entries(i.bait)) c[f] = Math.max(0, I0(c[f])) + u;
+  // A lake with a film of its own (introFilms) shows it on this first arrival (loop.films: "due", then "seen" or
+  // "skipped").
   return (
     kl(t.eveningsAt) || (t.eveningsAt = {}),
     (t.eveningsAt[n] = 0),
+    introFilms[n] && (kl(t.films) || (t.films = {}), t.films[n] || (t.films[n] = "due")),
     { from: o, to: n, add: Dy(), carry: lc(t) }
   );
 }
@@ -125321,6 +126502,8 @@ function yF(e) {
     // Each set-aside lake's own kit and purse, by lake (changeLakeKit). The lake the barge is in keeps its kit in
     // the live fields above, so it is never in here.
     kits: {},
+    // The lakes' films (introFilms), by lake: "due" from the first arrival, then "seen" or "skipped".
+    films: {},
   };
 }
 // The plain starting rig: the starting bait under the Cork Float, on the Plain Knot and the Mere Hook.
@@ -202178,7 +203361,78 @@ function mj(e, { reported: t = !1 } = {}) {
   } catch (o) {
     _a("intro.stop", o);
   }
-  Bi.on && gj({ skipped: !0, error: !0, replay: n, mode: null });
+  Bi.on && gj({ skipped: !0, error: !0, replay: n, mode: null }),
+    lakeFilm.on && lakeFilmEnd({ skipped: !0, error: !0 });
+}
+// ---- The lakes' films (introFilms) -----------------------------------------------------------------------------------
+// Each is played once, on a save's first arrival at its lake (loop.films[water] "due", set by the tow that brings the
+// barge there for the first time): in the tow's dark dip, before its glide in (which the film stands for), or at home
+// for the debug path to Glasswater. Seen or skipped, it is never due again; a save that had arrived before has no
+// record and never sees it. The game's flow is "intro" while one plays, so it is skipped as Mossmere's is.
+// debug.intro("lake", water) replays one from home or the title and writes nothing.
+var lakeFilm = { on: null, onEnd: null, replay: !1, from: null };
+function lakeFilmDue(water) {
+  let loop = $t.state?.meta?.loop;
+  return !!introFilms[water] && loop?.films?.[water] === "due";
+}
+function playLakeFilm(water, { onEnd = null, replay = !1, show = !1 } = {}) {
+  let film = introFilms[water];
+  if (!film || !$t.intro || lakeFilm.on || Bi.on || $t.intro.isActive()) return !1;
+  if (!(replay ? $t.flow === "home" || $t.flow === "title" : $t.flow === "home" && lakeFilmDue(water)))
+    return !1;
+  try {
+    $t.ui.closeAll?.();
+  } catch (o) {
+    _a("ui.closeAll", o);
+  }
+  Object.assign(lakeFilm, { on: water, onEnd, replay: !!replay, from: $t.flow }),
+    (introFilmOn = film),
+    (Bi.wall = 0),
+    (Bi.idle = 0),
+    Z0("intro"),
+    ($t.cinematic = !0);
+  // under the film's first dark: the lake shown, as the tow's dip shows it (the debug path and a replay)
+  let under = () => {
+      if (!show || pj() === water) return;
+      A4(water, null);
+      try {
+        li?.moorMurk?.();
+      } catch (o) {
+        _a("lake film moor", o);
+      }
+    },
+    ok = !1;
+  try {
+    ok = $t.intro.start({ replay: !!replay, underInk: under }) === !0;
+  } catch (o) {
+    _a("intro.start", o);
+  }
+  return ok || lakeFilmEnd({ error: !0 }), ok;
+}
+function lakeFilmEnd(e = {}) {
+  let water = lakeFilm.on;
+  if (!water) return;
+  let { onEnd, replay, from } = lakeFilm,
+    loop = $t.state?.meta?.loop;
+  Object.assign(lakeFilm, { on: null, onEnd: null, replay: !1, from: null }), (introFilmOn = null);
+  !replay &&
+    loop &&
+    typeof loop == "object" &&
+    (Ln(loop.films) || (loop.films = {}), (loop.films[water] = e.skipped ? "skipped" : "seen"));
+  ($t.cinematic = !1), $t.flow === "intro" && Z0(from === "title" ? "title" : "home");
+  if (from === "title")
+    try {
+      $t.ui.showTitle?.();
+    } catch (o) {
+      _a("showTitle", o);
+    }
+  replay || Ba.save();
+  if (onEnd)
+    try {
+      onEnd(e);
+    } catch (o) {
+      _a("lake film end", o);
+    }
 }
 function Gpe(e) {
   if ($t.flow === "intro") {
@@ -202193,13 +203447,16 @@ function Gpe(e) {
       let t = ci(() => $t.intro.state.hold, !1) === !0,
         n = ci(() => document.hidden, !1) === !0;
       !t && !n && (Bi.wall += Math.min(0.25, e)),
-        Bi.wall > (Number(X0?.clock?.valve) || 25) + 2 &&
+        Bi.wall > (Number($t.data?.INTRO?.clock?.valve ?? X0?.clock?.valve) || 25) + 2 &&
           mj(new Error(`the cut scene was still playing after ${Bi.wall.toFixed(1)} s; handed over`));
       return;
     }
     (Bi.idle += Math.min(0.25, e)),
       Bi.idle > 1.5 &&
-        (_a("intro", new Error("the cut scene ended without its hand-off; back to the title")), Gb());
+        (lakeFilm.on
+          ? (_a("intro", new Error("the lake's film ended without its hand-off; back home")),
+            lakeFilmEnd({ error: !0 }))
+          : (_a("intro", new Error("the cut scene ended without its hand-off; back to the title")), Gb()));
   }
 }
 Object.assign(Ba, {
@@ -202267,6 +203524,8 @@ Object.assign(Ba, {
   skipIntro() {
     return $t.flow === "intro" && !!$t.intro && $t.intro.skip() === !0;
   },
+  lakeFilmDue,
+  playLakeFilm,
 });
 var ij = () => (Array.isArray(X0?.skip?.keys) ? X0.skip.keys : ["Escape", "Enter", "NumpadEnter", "Space"]),
   yp = null,
@@ -202546,7 +203805,8 @@ if (cl && yg) {
   } catch (e) {
     _a("create(intro)", e), ($t.intro = null);
   }
-  $t.intro && $t.bus.on("intro:done", gj);
+  $t.intro &&
+    ($t.bus.on("intro:done", gj), $t.bus.on("intro:done", (e) => lakeFilm.on && lakeFilmEnd(e || {})));
 }
 $t.bus.on("zone:change", ({ zone: e } = {}) => {
   e && (Ra.zone = e);
@@ -202968,6 +204228,8 @@ cl &&
         pending: n.pending(),
         flow: $t.flow,
         seen: !!$t.state.meta.intro?.seen,
+        film: $t.data?.INTRO?.id ?? null,
+        lake: lakeFilm.on,
         stage: of(() => n.stage?.stats?.()),
         view: of(() => Fb()?.debug()),
         back: Bi.back ? { ...Bi.back, grade: !!Bi.back.grade } : null,
@@ -202981,6 +204243,9 @@ cl &&
       }
       case "seek":
         return n.isActive() || Ba.replayIntro({}), n.seek(Number(t) || 0), Fb()?.sync(), o();
+      // a lake's film (introFilms) replayed from home or the title, its lake shown under its first dark; nothing written
+      case "lake":
+        return playLakeFilm(t, { replay: !0, show: !0 }), o();
       case "resume":
         return n.resume(), o();
       case "skip":
@@ -203035,7 +204300,8 @@ ms &&
       for (let p of wo.waters.glasswater.places) $t.debug.loop.own(p.id);
       t.chartPick = { water: "glasswater", place: null };
       let r = Cd()?.towBarge?.("glasswater") ?? null;
-      return Ba.save(), li?.syncPlaces(), r;
+      // the first arrival's film, at home, with the lake shown under its first dark
+      return Ba.save(), li?.syncPlaces(), $t.flow === "home" && playLakeFilm("glasswater", { show: !0 }), r;
     },
     homeState: () => ({
       flow: $t.flow,
