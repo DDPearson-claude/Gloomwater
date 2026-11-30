@@ -49,6 +49,7 @@ export class GameSession {
   // gesture: false to reach the page without a user gesture. Playwright's page.evaluate counts as one, which
   // unlocks sound and full screen; a session that must see the page as a controller-only player does (no tap or
   // key yet) sends its calls through the DevTools protocol instead, and must not use page.click or keyboard.
+  // touch: true for a touch screen (fingers are sent with GameSession.touch).
   static async open(
     browser,
     {
@@ -59,10 +60,11 @@ export class GameSession {
       scale = 1,
       init = [],
       gesture = true,
+      touch = false,
     } = {},
   ) {
     const session = new GameSession();
-    session.context = await browser.newContext({ viewport, deviceScaleFactor: scale });
+    session.context = await browser.newContext({ viewport, deviceScaleFactor: scale, hasTouch: touch });
     for (const script of init)
       await (Array.isArray(script)
         ? session.context.addInitScript(script[0], script[1])
@@ -123,6 +125,20 @@ export class GameSession {
     if (r.exceptionDetails)
       throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text || "page error");
     return r.result.value;
+  }
+
+  // Fingers on a touch screen (a session opened with touch: true): `points` is every finger down after this step,
+  // each { id, x, y } in CSS pixels; a finger left out of a "move" is lifted, and "end" lifts every finger. Fingers
+  // that land in one call land together.
+  async touch(type, points = []) {
+    this.touchCdp ||= await this.context.newCDPSession(this.page);
+    await this.touchCdp.send("Input.dispatchTouchEvent", {
+      type: { start: "touchStart", move: "touchMove", end: "touchEnd" }[type],
+      touchPoints:
+        type === "end"
+          ? []
+          : points.map((p) => ({ x: p.x, y: p.y, id: p.id, radiusX: 2, radiusY: 2, force: 1 })),
+    });
   }
 
   async waitFor(what, timeoutMs, fn, arg) {

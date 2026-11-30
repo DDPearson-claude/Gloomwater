@@ -48206,7 +48206,8 @@ Ca.guide = {
       "Nobody knows what it is yet. Catch fish, sell them for clams, and spend clams on better gear. You'll need all of it to land the big one.",
     chart:
       "This is your chart of the lake. Press SAIL to head out and fish. Later, Murk sells maps to new spots, each with its own fish.",
-    cast: "Sail with WASD to reeds, lily pads or stones, where fish gather. To cast, press on the water and let go as the swinging aim reaches your spot.",
+    // (free look, decisions.md "Free look") its third sentence teaches looking round, one line for each device
+    cast: "Sail with WASD to reeds, lily pads or stones, where fish gather. To cast, press on the water and let go as the swinging aim reaches your spot. To look around, hold the right mouse button and drag, and roll the wheel to zoom.",
     bite: "Wait through small twitches. When the float goes right under, press once: stop the swinging needle in the bright notch for a clean strike, and the fish holds better.",
     fight:
       "Hooked! The fight plays out by itself, so just watch. Better rods and lines land big fish more often.",
@@ -48218,11 +48219,11 @@ Ca.guide = {
     away: "That one got away! Big fish can break free, and some are too big for your gear. Better line and lures will hold them.",
   },
   touch: {
-    cast: "Sail with the stick, bottom left, to reeds, lilies or stones, where fish gather. To cast, press on the water and let go as the swinging aim reaches your spot.",
+    cast: "Sail with the stick, bottom left, to reeds, lilies or stones, where fish gather. To cast, press on the water and let go as the swinging aim reaches your spot. To look around, drag with two fingers, and pinch to zoom.",
   },
   // While a controller is in use: its buttons by the letters on it.
   pad: {
-    cast: "Sail with the left stick to reeds, lily pads or stones, where fish gather. To cast, press A and let go as the swinging aim reaches your spot.",
+    cast: "Sail with the left stick to reeds, lily pads or stones, where fish gather. To cast, press A and let go as the swinging aim reaches your spot. To look around, push the right stick, and hold RT or LT to zoom.",
     bite: "Wait through small twitches. When the float goes right under, press A once: stop the swinging needle in the bright notch for a clean strike, and the fish holds better.",
     home: "Your hold is full. Press B to sail home and sell your catch to Murk. Next time, hold B to head back early.",
   },
@@ -49199,7 +49200,7 @@ Ca.hunts = {
       birdTaken: "A bird went under, and it didn't come back up. This is when it feeds.",
       // The Odds sheet's line under her row, once she is landed.
       odds: "The {name} bites only in the few minutes after the old bell strikes midnight.",
-      holdFull: "Your hold is full. You can still fish and let them go. The old bell strikes midnight soon.",
+      holdFull: "Your hold is full, so sail home and sell your catch to Murk before you cast again. The old bell strikes midnight soon.",
       bites: "She feeds just after the old bell strikes midnight, in deep water.",
       feeds: "feeds just after the old bell strikes midnight",
     },
@@ -51647,7 +51648,7 @@ Ca.hunts.sporewood = {
   time: {
     first: "The Mother Cap sighs, and its seed pods fall. Watch where the drift carries them.",
     strikes: "The Mother Cap sighs. Its seed pods fall like snow.",
-    holdFull: "Your hold is full. You can still fish and let them go. The Mother Cap sighs at dusk.",
+    holdFull: "Your hold is full, so sail home and sell your catch to Murk before you cast again. The Mother Cap sighs at dusk.",
     still: "The last pods sink, and the drift goes quiet.",
   },
 };
@@ -57276,7 +57277,7 @@ Ca.hunts.glasswater = {
     first: "The chandeliers begin to go out, one at a time. Watch which one goes out last.",
     strikes: "One by one, the chandeliers begin to go out.",
     last: "The last chandelier goes out, and the hall is very still.",
-    holdFull: "Your hold is full. You can still fish and let them go. The chandeliers go out after dark.",
+    holdFull: "Your hold is full, so sail home and sell your catch to Murk before you cast again. The chandeliers go out after dark.",
     still: "The chandeliers light again, one by one.",
   },
 };
@@ -73601,7 +73602,9 @@ var Nu = (e, t = 0) => (typeof e == "number" && Number.isFinite(e) ? e : t),
   Pk = 2,
   iy = 3,
   // The A and B glyphs beside the focus: 24 px rings with a 13 px letter, the smallest text a handheld shows.
-  PAD_CHIP_PX = 24;
+  PAD_CHIP_PX = 24,
+  // (free look) the right stick at full tilt: radians of turn and degrees of tilt a second; the triggers' zoom power
+  PAD_LOOK = Object.freeze({ turn: 2.4, tilt: 70, zoom: 1.1 });
 function g9(e, t, n = AE, o = { x: 0, y: 0 }) {
   let a = Nu(e),
     s = -Nu(t),
@@ -74313,6 +74316,11 @@ function x9(
         rt = Math.hypot(N, _e) || 1;
       (c.x = N / rt), (c.z = _e / rt);
     }
+    // (free look) the right stick turns and tilts the camera, unless A is held (then it aims the cast, above); RT
+    // zooms in and LT zooms out
+    if (!y.aWater && (p.x || p.y)) e.render?.freeLook?.(-p.x * PAD_LOOK.turn * pe, -p.y * PAD_LOOK.tilt * pe);
+    let zoomIn = d[Qs.RT] - d[Qs.LT];
+    zoomIn && e.render?.freeLook?.(0, 0, Math.exp(-zoomIn * PAD_LOOK.zoom * pe));
     if (u[Qs.A]) {
       let lt = Nu(e.player?.heading, 0);
       (c.x = -Math.sin(lt)), (c.z = -Math.cos(lt)), (c.on = !0), (y.aWater = !0);
@@ -79995,6 +80003,8 @@ uniform float uBloomClamp;`,
     if (N === "trophy") return q.yaw;
     if (N === "title") return Xe;
     if (N === "death") return lt + (rt - Ze) * 0.045;
+    // (free look) the player's direction, once they have turned the camera since setting out
+    if (look.own && lookWater()) return look.yaw;
     if (e.data?.LOOP_ENABLED === !0) {
       let Fe = ct();
       if (Fe != null) return Fe;
@@ -80383,6 +80393,406 @@ uniform float uBloomClamp;`,
       castReturn.release = Math.max(0, castReturn.release - dt / CAST_RELEASE_S);
   }
 
+  // ---- Free look (decisions.md, "Free look"): on the water the player turns the camera all the way round the raft,
+  // tilts it up and down within limits and zooms it (freeLook, from the mouse, the controller and two fingers). The
+  // camera stays turned while the raft sails or sits still, and sailing goes into the screen wherever it faces (the
+  // rig's yaw is the player's: getYaw). A cast eases it to the usual height and distance, looking the way the cast
+  // goes. A scripted camera keeps control as before and hands back to the player's direction at the usual height and
+  // distance: the tilt and the zoom are folded into the rig's own easing (lookBake) while one is on. Until the player
+  // first turns, tilts or zooms after setting out, nothing differs from before. When the player has, the camera never
+  // goes through the scenery: it is pulled in along the line from the raft (lookSolids, lookPull).
+  const LOOK = Object.freeze({
+    low: 6, // the lowest the camera goes, in degrees above level: never under the water
+    high: 64, // the highest: never looking straight down
+    near: 0.72, // zoom, times the usual distance: a little closer
+    far: 2.1, // and a fair way farther
+    floor: 1.2, // the camera never below this height (as the rig keeps it)
+    from: 1.3, // the line the camera is pulled in along starts at the raft's deck, this high
+    clear: 0.6, // and stops this far short of the first solid point on it
+    out: 6, // metres a second the camera eases back out once the way is clear
+  });
+  const lookModes = new Set(["sail", "night", "fish", "reel"]);
+  const look = {
+    own: !1,
+    yaw: 0,
+    pitch: 0,
+    zoom: 1,
+    flow: null,
+    fishing: "idle",
+    pull: 1 / 0,
+    lift: 0,
+    rise: 0,
+    pulled: !1,
+  };
+  // On the water, in a mode free look works in, with the loop's camera (not on the title, the chart, menus or cards)
+  const lookWater = () => e.flow === "playing" && e.data?.LOOP_ENABLED === !0 && lookModes.has(N) && !Pt();
+  // A scripted camera has the screen, or is handing it back (the return after a reel only while it moves: once it rests,
+  // a look hands it over to the live rig, as sailing off does)
+  const lookScripted = () =>
+    !!Ht ||
+    Le.on ||
+    Ge.on ||
+    Ge.hold ||
+    Ge.w > 0 ||
+    q.on ||
+    q.hold ||
+    Ct.w > 0 ||
+    St.on ||
+    (castReturn.active && castReturn.elapsed < CAST_RETURN_S) ||
+    e.cinematic === !0 ||
+    e.player?.gliding === !0;
+  const lookAllowed = () => {
+    if (!lookWater() || e.paused || lookScripted()) return !1;
+    try {
+      return e.ui?.isBlocking?.() !== !0;
+    } catch {
+      return !1;
+    }
+  };
+  // The tilt kept inside the limits for the rig's own height now (which moves with the mode)
+  const lookPitchFit = (p) => Dn(p, Math.min(0, LOOK.low - pe.elev), Math.max(0, LOOK.high - pe.elev));
+  // The tilt and the zoom handed to the rig's own easing, which takes them back to the usual height and distance
+  function lookBake() {
+    (look.pitch || look.zoom !== 1) &&
+      ((pe.elev += look.pitch), (pe.dist *= look.zoom), (look.pitch = 0), (look.zoom = 1));
+  }
+  // dYaw radians (turning right is negative), dPitch degrees (up is negative: the camera goes lower), zoomBy a factor on
+  // the distance (less than 1 comes closer). Whether it was taken.
+  function freeLook(dYaw = 0, dPitch = 0, zoomBy = 1) {
+    if (!lookAllowed()) return !1;
+    look.own || ((look.own = !0), (look.pull = 1 / 0), lookSolidsWant());
+    // the camera resting after a reel eases into the live rig, which the look then turns
+    castReturn.active && ((castReturn.active = !1), (castReturn.release = castReturn.rest ? 1 : 0));
+    (dYaw = Number(dYaw) || 0), (dPitch = Number(dPitch) || 0), (zoomBy = Number(zoomBy) || 1);
+    // the player has the yaw from where the camera is now (a cast's ease toward its line stops)
+    (look.yaw = Vf(Ne + dYaw)), (Ne = look.yaw), (at.on = !1);
+    dPitch && (look.pitch = lookPitchFit(look.pitch + dPitch));
+    zoomBy !== 1 && (look.zoom = Dn(look.zoom * zoomBy, LOOK.near, lookSolids.ready ? LOOK.far : 1));
+    return !0;
+  }
+  // Each frame before the rig is placed: a new outing starts behind the raft as before; a cast hands the tilt and the
+  // zoom back and turns the camera to look along the cast; a scripted camera, or leaving the water, hands them back.
+  function lookFrame() {
+    let flow = e.flow;
+    flow === "playing" &&
+      look.flow !== "playing" &&
+      ((look.own = !1),
+      (look.pitch = 0),
+      (look.zoom = 1),
+      (look.lift = 0),
+      (look.rise = 0),
+      (look.pulled = !1));
+    look.flow = flow;
+    let fishing = Gt();
+    if (look.own && fishing === "casting" && look.fishing !== "casting") {
+      let bob = sn(),
+        raft = cn();
+      bob &&
+        raft &&
+        Math.hypot(bob.x - raft.x, bob.z - raft.z) > 0.5 &&
+        (look.yaw = Math.atan2(-(bob.x - raft.x), -(bob.z - raft.z))),
+        lookBake();
+    }
+    look.fishing = fishing;
+    (!lookWater() || lookScripted()) && lookBake();
+    look.own && (look.pitch = lookPitchFit(look.pitch));
+    look.own && lookSolidsWant();
+  }
+  // ---- what the camera may not go into: every solid piece of the water's scenery (the world's own meshes, Murk's
+  // barge and his skiff; not the sky, the mist and the places' curtains of it, light, outlines or glows, nor the reeds, grass and
+  // plants that sway in the wind, which a camera brushes through), drawn once into columns of 1 m cells, each two
+  // 32-bit words whose bit k is set where something stands between LOOK_Y0 + k / 2 and LOOK_Y0 + (k + 1) / 2 metres
+  // (1 m below the water to 31 m above it). It is built a few milliseconds a frame the first time the player looks
+  // round after the scenery is (re)built, and costs nothing after: a frame only reads a few words along one line.
+  const LOOK_Y0 = -1,
+    LOOK_DY = 0.5,
+    lookSoft = /^(fine|flora(:.*)?|river:plants)$/,
+    lookSolids = { ready: !1, grid: null, nx: 0, nz: 0, x0: 0, z0: 0, sig: "", job: null, checkT: 0 };
+  const lookSolidMaterial = (m) =>
+    !!m &&
+    !Array.isArray(m) &&
+    m.visible !== !1 &&
+    (m.isMeshToonMaterial || m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial);
+  function lookSolidMeshes() {
+    let out = [],
+      roots = [e.world?.group, e.actors?.home?.object3d, e.actors?.merchant?.object3d].filter(
+        (r) => r && r.isObject3D,
+      ),
+      add = (o) => {
+        if (!o.visible) return;
+        o.isMesh &&
+          !o.isSkinnedMesh &&
+          o.geometry?.attributes?.position &&
+          lookSolidMaterial(o.material) &&
+          !lookSoft.test(o.name) &&
+          out.push(o);
+        for (let c of o.children) add(c);
+      };
+    for (let r of roots) add(r);
+    return out;
+  }
+  // (what is drawn, and where its three roots stand: Murk's skiff, when he comes and goes, draws them again)
+  const lookSig = (list) =>
+    list.length +
+    ":" +
+    list.reduce((s, o) => s + o.geometry.id + (o.count | 0), 0) +
+    [e.world?.group, e.actors?.home?.object3d, e.actors?.merchant?.object3d]
+      .map((r) =>
+        r?.isObject3D ? `${r.visible ? 1 : 0}${Math.round(r.position.x)},${Math.round(r.position.z)}` : "-",
+      )
+      .join("|");
+  function lookSolidsWant() {
+    let ls = lookSolids;
+    if (ls.job || rt < ls.checkT) return;
+    ls.checkT = rt + 2;
+    let list = lookSolidMeshes(),
+      sig = lookSig(list);
+    // (the columns drawn before stand until the new ones are done)
+    sig !== ls.sig && ((ls.sig = sig), (ls.job = lookSolidsBuild(list)));
+  }
+  function* lookSolidsBuild(list) {
+    let half = Math.min(260, Math.max(40, Number(e.world?.getBakeHalf?.()) || 120) + 40),
+      nx = Math.ceil(half * 2),
+      grid = new Int32Array(nx * nx * 2),
+      x0 = -half,
+      z0 = -half,
+      top = LOOK_Y0 + 64 * LOOK_DY,
+      m4 = new u.matrixWorld.constructor(),
+      buf = new Float32Array(0),
+      n = 0,
+      // the bits from y0 to y1 in a column's two words (cell c: words 2c and 2c + 1)
+      span = (a, b) => (b < a ? 0 : (b >= 31 ? -1 : (1 << (b + 1)) - 1) & ~((1 << a) - 1)),
+      mark = (c, y0, y1) => {
+        let lo = Math.max(0, Math.floor((y0 - LOOK_Y0) / LOOK_DY)),
+          hi = Math.min(63, Math.floor((y1 - LOOK_Y0) / LOOK_DY));
+        if (hi < lo) return;
+        lo < 32 && (grid[c * 2] |= span(lo, Math.min(31, hi)));
+        hi >= 32 && (grid[c * 2 + 1] |= span(Math.max(0, lo - 32), hi - 32));
+      },
+      // distance in plan from (px, pz) to the triangle a, b, c (0 inside it; a wall seen from above is its edge)
+      edge = (px, pz, ax, az, bx, bz) => {
+        let dx = bx - ax,
+          dz = bz - az,
+          l = dx * dx + dz * dz,
+          t = l > 1e-9 ? Dn(((px - ax) * dx + (pz - az) * dz) / l, 0, 1) : 0;
+        return Math.hypot(px - ax - dx * t, pz - az - dz * t);
+      },
+      reach = 0.71 + 0.3;
+    for (let o of list) {
+      o.updateWorldMatrix(!0, !1);
+      let g = o.geometry,
+        pos = g.attributes.position,
+        idx = g.index,
+        count = o.isInstancedMesh ? o.count : 1;
+      g.boundingBox || g.computeBoundingBox();
+      for (let k = 0; k < count; k++) {
+        o.isInstancedMesh ? (o.getMatrixAt(k, m4), m4.premultiply(o.matrixWorld)) : m4.copy(o.matrixWorld);
+        let box = g.boundingBox.clone().applyMatrix4(m4);
+        if (box.max.y < LOOK.floor - 0.2 || box.min.y > top || box.max.x < x0 || box.min.x > -x0) continue;
+        if (box.max.z < z0 || box.min.z > -z0) continue;
+        let vn = pos.count,
+          me = m4.elements;
+        buf.length < vn * 3 && (buf = new Float32Array(vn * 3));
+        for (let v = 0; v < vn; v++) {
+          v % 20000 === 19999 && (yield);
+          let x = pos.getX(v),
+            y = pos.getY(v),
+            z = pos.getZ(v);
+          (buf[v * 3] = me[0] * x + me[4] * y + me[8] * z + me[12]),
+            (buf[v * 3 + 1] = me[1] * x + me[5] * y + me[9] * z + me[13]),
+            (buf[v * 3 + 2] = me[2] * x + me[6] * y + me[10] * z + me[14]);
+        }
+        let tris = (idx ? idx.count : vn) / 3;
+        for (let t = 0; t < tris; t++) {
+          (n += 1) % 3000 === 0 && (yield);
+          let ia = (idx ? idx.getX(t * 3) : t * 3) * 3,
+            ib = (idx ? idx.getX(t * 3 + 1) : t * 3 + 1) * 3,
+            ic = (idx ? idx.getX(t * 3 + 2) : t * 3 + 2) * 3,
+            ay = buf[ia + 1],
+            by = buf[ib + 1],
+            cy = buf[ic + 1],
+            ymax = Math.max(ay, by, cy),
+            ymin = Math.min(ay, by, cy);
+          if (ymax < LOOK.floor - 0.2 || ymin > top) continue;
+          let ax = buf[ia],
+            az = buf[ia + 2],
+            bx = buf[ib],
+            bz = buf[ib + 2],
+            cx = buf[ic],
+            cz = buf[ic + 2],
+            i0 = Math.max(0, Math.floor(Math.min(ax, bx, cx) - 0.3 - x0)),
+            i1 = Math.min(nx - 1, Math.floor(Math.max(ax, bx, cx) + 0.3 - x0)),
+            j0 = Math.max(0, Math.floor(Math.min(az, bz, cz) - 0.3 - z0)),
+            j1 = Math.min(nx - 1, Math.floor(Math.max(az, bz, cz) + 0.3 - z0));
+          if (i1 < i0 || j1 < j0) continue;
+          if (i0 === i1 && j0 === j1) {
+            mark(j0 * nx + i0, ymin, ymax);
+            continue;
+          }
+          // the plane's height over each cell (a near-upright face: its whole height)
+          let ux = bx - ax,
+            uy = by - ay,
+            uz = bz - az,
+            wx = cx - ax,
+            wy = cy - ay,
+            wz = cz - az,
+            nX = uy * wz - uz * wy,
+            nY = uz * wx - ux * wz,
+            nZ = ux * wy - uy * wx,
+            flat = Math.abs(nY) > 0.08 * Math.hypot(nX, nY, nZ),
+            area = ux * wz - uz * wx;
+          for (let j = j0; j <= j1; j++)
+            for (let i = i0; i <= i1; i++) {
+              let px = x0 + i + 0.5,
+                pz = z0 + j + 0.5,
+                inside = !1;
+              if (Math.abs(area) > 1e-9) {
+                let s1 = ((px - ax) * wz - (pz - az) * wx) / area,
+                  s2 = ((pz - az) * ux - (px - ax) * uz) / area;
+                inside = s1 >= 0 && s2 >= 0 && s1 + s2 <= 1;
+              }
+              if (
+                !inside &&
+                Math.min(
+                  edge(px, pz, ax, az, bx, bz),
+                  edge(px, pz, bx, bz, cx, cz),
+                  edge(px, pz, cx, cz, ax, az),
+                ) > reach
+              )
+                continue;
+              let y0 = ymin,
+                y1 = ymax;
+              if (flat) {
+                let lo = 1 / 0,
+                  hi = -1 / 0;
+                for (let [qx, qz] of [
+                  [px - 0.5, pz - 0.5],
+                  [px + 0.5, pz - 0.5],
+                  [px - 0.5, pz + 0.5],
+                  [px + 0.5, pz + 0.5],
+                ]) {
+                  let y = ay - (nX * (qx - ax) + nZ * (qz - az)) / nY;
+                  (lo = Math.min(lo, y)), (hi = Math.max(hi, y));
+                }
+                (y0 = Math.max(ymin, lo)), (y1 = Math.min(ymax, hi));
+              }
+              mark(j * nx + i, y0, y1);
+            }
+        }
+      }
+      yield;
+    }
+    Object.assign(lookSolids, { grid, nx, nz: nx, x0, z0, ready: !0 });
+  }
+  function lookSolidsStep() {
+    let ls = lookSolids;
+    if (!ls.job) return;
+    let end = performance.now() + 4;
+    try {
+      for (; performance.now() < end; )
+        if (ls.job.next().done) {
+          ls.job = null;
+          break;
+        }
+    } catch (err) {
+      (ls.job = null), (ls.ready = !1), console.error("[render] free look solids", err);
+    }
+  }
+  // Whether a point is inside the scenery (false where nothing was drawn, or before the columns are ready)
+  function lookSolidAt(x, y, z) {
+    let ls = lookSolids;
+    if (!ls.ready) return !1;
+    let i = Math.floor(x - ls.x0),
+      j = Math.floor(z - ls.z0),
+      k = Math.floor((y - LOOK_Y0) / LOOK_DY);
+    return i < 0 || j < 0 || i >= ls.nx || j >= ls.nz || k < 0 || k > 63
+      ? !1
+      : ((ls.grid[(j * ls.nx + i) * 2 + (k >> 5)] >>> (k & 31)) & 1) === 1;
+  }
+  // How far up the camera must go to stand clear of something low it is in (a bank or a rock by the raft): the top of
+  // that column's solid run plus a little, or 0 when it is not in anything, or in something taller (a wall: it is
+  // pulled in instead).
+  function lookLift(x, y, z) {
+    let ls = lookSolids,
+      i = Math.floor(x - ls.x0),
+      j = Math.floor(z - ls.z0),
+      k = Math.floor((y - LOOK_Y0) / LOOK_DY);
+    if (!ls.ready || i < 0 || j < 0 || i >= ls.nx || j >= ls.nz || k < 0 || k > 63) return 0;
+    let c = (j * ls.nx + i) * 2,
+      t = k;
+    for (; t <= 63 && (ls.grid[c + (t >> 5)] >>> (t & 31)) & 1; ) t++;
+    let top = LOOK_Y0 + t * LOOK_DY;
+    return t === k || t > 63 || top - y > 2.5 ? 0 : top + 0.3 - y;
+  }
+  // How far along the line from the deck (sx, sy, sz) toward (x, y, z) is clear: up to 0.6 m short of the first
+  // solid point (never under 1.5 m), or all of it. A deck that stands in the margin of something beside the raft has
+  // the line's first 1.5 m as its own.
+  function lookClear(sx, sy, sz, x, y, z) {
+    let dx = x - sx,
+      dy = y - sy,
+      dz = z - sz,
+      d = Math.hypot(dx, dy, dz);
+    for (let s = lookSolidAt(sx, sy, sz) ? 1.5 : 1; s <= d; s += 0.3) {
+      let k = s / d;
+      if (lookSolidAt(sx + dx * k, sy + dy * k, sz + dz * k)) return Math.max(1.5, s - LOOK.clear);
+    }
+    return d;
+  }
+  // The rig's place made clear of the scenery: where something low stands between it and the raft (a bank, a rock, an
+  // island), the camera rises over it, up to its highest; then it is pulled in along the line from the raft's deck,
+  // short of the first solid point; and where that leaves it in something low right by the raft, it goes up over it.
+  // Each eases back once clear.
+  function lookPull(cam, dt) {
+    let sx = G.x,
+      sy = Math.max(LOOK.from, Ve.x + LOOK.from),
+      sz = tt.x;
+    if (!lookSolids.ready)
+      return (look.pull = 1 / 0), (look.lift = 0), (look.rise = 0), (look.pulled = !1), cam;
+    // the rise: the least extra height, in 8 degree steps, that leaves three quarters of the line clear
+    let hx = cam.x - G.x,
+      hz = cam.z - tt.x,
+      h = Math.hypot(hx, hz),
+      v = cam.y - Ve.x,
+      L = Math.hypot(h, v),
+      a = Math.atan2(v, h),
+      // the camera's place at height angle e2, the same distance from the focus and the same bearing
+      posAt = (e2) => [
+        G.x + (hx / (h || 1)) * L * Math.cos(e2),
+        Ve.x + L * Math.sin(e2),
+        tt.x + (hz / (h || 1)) * L * Math.cos(e2),
+      ],
+      want = 0;
+    if (h > 0.01 && lookClear(sx, sy, sz, cam.x, cam.y, cam.z) < L * 0.45)
+      for (let e2 = a + 8 * Uf; e2 <= LOOK.high * Uf + 1e-6; e2 += 8 * Uf) {
+        let [x, y, z] = posAt(e2);
+        if (lookClear(sx, sy, sz, x, y, z) >= Math.hypot(x - sx, y - sy, z - sz) * 0.75) {
+          want = e2 - a;
+          break;
+        }
+      }
+    look.rise = want > look.rise ? Math.min(want, look.rise + 2 * dt) : Math.max(want, look.rise - 0.7 * dt);
+    if (look.rise > 1e-4 && h > 0.01) {
+      let [x, y, z] = posAt(Math.min(a + look.rise, LOOK.high * Uf));
+      cam.set(x, y, z);
+    }
+    let dx = cam.x - sx,
+      dy = cam.y - sy,
+      dz = cam.z - sz,
+      d = Math.hypot(dx, dy, dz);
+    if (!(d > 0.01)) return cam;
+    let free = lookClear(sx, sy, sz, cam.x, cam.y, cam.z);
+    look.pull = free < look.pull ? free : Math.min(free, look.pull + LOOK.out * dt);
+    look.pulled = look.pull < d - 0.01;
+    if (look.pulled) {
+      let k = look.pull / d;
+      cam.set(sx + dx * k, Math.max(LOOK.floor, sy + dy * k), sz + dz * k);
+    }
+    let up = lookLift(cam.x, cam.y, cam.z);
+    look.lift = up > look.lift ? up : Math.max(up, look.lift - LOOK.out * 0.5 * dt);
+    cam.y += look.lift;
+    return cam;
+  }
+
   function Ot($e) {
     ze($e), Ce($e), ut($e), updateCastReturn($e);
     let Fe = un();
@@ -80390,6 +80800,7 @@ uniform float uBloomClamp;`,
       ((_e = N), (N = Fe), (dt = 0), N === "death" && ((Ze = rt), (lt = Ne)), _e === "title" && (Xe = Ne)),
       (dt += $e),
       N === "title" && (Xe += $e * 0.065);
+    lookSolidsStep(), lookFrame();
     let pt = cn();
     Ee($e), je(pt);
     let ot = _e === "title" && dt < 3 ? 1.5 : N === "death" ? 1.2 : 2.6,
@@ -80434,8 +80845,8 @@ uniform float uBloomClamp;`,
         (st.v = $e > 0 ? Vf(Ne - Hn) / $e : 0);
     }
     (Ne = Vf(Ne)), ne.push && (ne.pushT += $e * Dn(Number(e.time?.timeScale ?? 1) || 0, 0, 1));
-    let Bn = pe.dist * (1 - Ye()),
-      Xt = Dn(pe.elev, 3, 85) * Uf,
+    let Bn = pe.dist * look.zoom * (1 - Ye()),
+      Xt = Dn(pe.elev + look.pitch, 3, 85) * Uf,
       nt = Math.sin(Ne),
       ln = Math.cos(Ne),
       xn = Math.cos(Xt),
@@ -80449,7 +80860,7 @@ uniform float uBloomClamp;`,
     let go = (tl(e.water) && e.water.getHeight && Number(e.water.getHeight(G.x, tt.x))) || 0;
     N !== "trophy" && ((Me.y += go * 0.25), (Ae.y += go * 0.4));
     let Oo = N === "trophy" ? 0.5 : _e === "trophy" && dt < Ut ? ja(0.5, 1.2, Pa(0, Ut, dt)) : 1.2;
-    Me.y < Oo && (Me.y = Oo), Je.copy(Me);
+    Me.y < Oo && (Me.y = Oo), look.own && lookWater() && lookPull(Me, $e), Je.copy(Me);
     let zo = Ge.w;
     if (zo > 0) {
       let Hn = Ge,
@@ -80982,6 +81393,26 @@ uniform float uBloomClamp;`,
     getYaw() {
       return Ne;
     },
+    // (free look) turn, tilt and zoom the camera: dYaw radians (right is negative), dPitch degrees (up is negative),
+    // zoomBy a factor on the distance. Whether it was taken (only on the water, with nothing else holding the camera).
+    freeLook,
+    lookAllowed,
+    lookState: () => ({
+      own: look.own,
+      yawDeg: Math.round((look.yaw / Uf) * 100) / 100,
+      pitch: Math.round(look.pitch * 100) / 100,
+      zoom: Math.round(look.zoom * 1e3) / 1e3,
+      elev: Math.round(Dn(pe.elev + look.pitch, 3, 85) * 100) / 100,
+      dist: Math.round(pe.dist * look.zoom * 100) / 100,
+      // how far from the raft's deck the camera stands when the scenery pulls it in (null when it does not)
+      pulled: look.own && look.pulled ? Math.round(look.pull * 100) / 100 : null,
+      lifted: look.own && look.lift > 0.01 ? Math.round(look.lift * 100) / 100 : null,
+      // how many degrees higher it stands to see over something low between it and the raft (null when it does not)
+      risen: look.own && look.rise > 0.01 ? Math.round((look.rise / Uf) * 10) / 10 : null,
+      solids: lookSolids.ready ? "ready" : lookSolids.job ? "building" : "none",
+      limits: { ...LOOK },
+    }),
+    lookSolidAt,
     getFocus($e = new He()) {
       return $e.set(G.x, Ve.x, tt.x);
     },
@@ -158499,17 +158930,20 @@ function Y0e(e) {
       Na();
       return;
     }
+    // (free look) a finger's press comes when its short wait ends: `age` is how long ago it landed, and the charge
+    // and the strike are judged from then
+    let age = Math.max(0, Number(R?.age) || 0);
     if (pe()) {
-      let Q = Mn(R);
+      let Q = Mn(R, age);
       if (Q !== void 0) return Q;
     }
     let I = !!e.state?.meta?.settings?.reelToggle;
     switch (r) {
       case "idle":
-        It();
+        It(age);
         break;
       case "lost":
-        i.stateT > 0.25 && It();
+        i.stateT > 0.25 && It(age);
         break;
       case "waiting":
         g("fishing:miss", { reason: "early" }),
@@ -158527,12 +158961,12 @@ function Y0e(e) {
         break;
     }
   }
-  function Mn(R) {
+  function Mn(R, age = 0) {
     let I = fn(R);
     switch (((i.lastInput = I), r)) {
       case "waiting":
       case "bite":
-        return ot(I);
+        return ot(I, age);
       case "reeling": {
         i.holding = !0;
         let Q = e.input?.ndc;
@@ -158541,7 +158975,7 @@ function Y0e(e) {
       case "landing":
         return !0;
       case "lost":
-        return i.lostInfo ? (i.noteSent && i.stateT > 0.25 && It(), !0) : void 0;
+        return i.lostInfo ? (i.noteSent && i.stateT > 0.25 && It(age), !0) : void 0;
       default:
         return;
     }
@@ -158600,12 +159034,13 @@ function Y0e(e) {
     }
     return R && g("loop:holdFull", { via: "cast" }), R;
   }
-  function It() {
+  function It(age = 0) {
     if ((xe() && Be()) || kt()) return;
     i.catchFv && Yr(),
       r === "lost" && (i.mist && ((i.mist = null), o.setMistFloat(!1)), (gi.bobberPos = null), O(!1), E(!1)),
-      (i.pressT = i.clock),
-      (i.meterT = -1),
+      (i.pressT = i.clock - age),
+      // (a press dated back, free look's touch wait) the swinging aim started when the finger landed, as it would have
+      (i.meterT = age > 0 && B() < Bt(n("cast").maxRaftSpeed, 2) ? i.pressT : -1),
       (i.charge = 0),
       (i.hasAim = !1);
     let R = Bt(
@@ -160398,10 +160833,10 @@ function Y0e(e) {
     }
     return Dt >= Bt(Q.minSpecies, 2) && (Ke > 0 ? At / Ke : 1) <= Bt(Q.maxShare, 0.8) + 1e-9;
   }
-  function ot(R) {
+  function ot(R, age = 0) {
     let I = J().strike || {},
       Q = Bt(I.latencyComp?.[R], 0),
-      Pe = i.stateT - Q;
+      Pe = i.stateT - Q - age;
     if (r === "waiting") {
       let Ke = i.zRolled && i.tell ? i.waitDur - Math.max(Bt(i.tellTotal, 0), Bt(I.earlyGrace, 0.3)) : 1 / 0;
       return Pe >= Ke ? (Ut(), r === "bite" && Nn("early", R), !0) : (an(), !0);
@@ -165140,7 +165575,7 @@ function Y0e(e) {
         (c.tmp.set(c.bob.x, Q - (i.spinContact ? 0.1 : Bt(n("bite").plunge, 0.25)), c.bob.z),
         O(!0, c.tmp, i.spinContact ? "floating" : "bite"),
         E(!0, c.tmp, 0.4, 0.1),
-        i.stateT > i.window + strikeLateGrace())
+        i.stateT > i.window + strikeLateGrace() && !gi.pressWaiting)
       ) {
         let Pe = U();
         g("fishing:miss", { reason: "passed", refunded: Pe, favour: i.letPass?.value ?? 0, lingers: !1 }),
@@ -165157,7 +165592,7 @@ function Y0e(e) {
       (c.tmp.set(c.bob.x, I - Bt(n("bite").plunge, 0.25), c.bob.z),
       O(!0, c.tmp, "bite"),
       E(!0, c.tmp, 0.4, 0.1),
-      i.stateT > i.window)
+      i.stateT > i.window && !gi.pressWaiting)
     ) {
       if (Xe(i.species) && !i.hookTried) {
         let Pe = U();
@@ -165426,6 +165861,8 @@ function Y0e(e) {
     state: "idle",
     view: s,
     bobberPos: null,
+    // (free look) a finger on the water is in its short wait: a bite stays open until its press comes
+    pressWaiting: !1,
     spots: [],
     signs: i.signs,
     legendPool: null,
@@ -211822,7 +212259,9 @@ function ZC(e) {
   let t = $t.fishing;
   return typeof t.strike == "function"
     ? ci(() => t.strike(e), null)
-    : (ci(() => t.onPointerDown?.({ input: e }), null), e === "key" && ci(() => t.onPointerUp?.(), null), !0);
+    : (ci(() => t.onPointerDown?.({ input: e, age: gwLook.age }), null),
+      e === "key" && ci(() => t.onPointerUp?.(), null),
+      !0);
 }
 function ci(e, t) {
   try {
@@ -211879,7 +212318,9 @@ function vj(e) {
       ((kr = e.pointerId),
       Aw(e),
       ci(
-        cl ? () => $t.fishing.onPointerDown?.({ input: ws.kind }) : () => $t.fishing.onPointerDown?.(),
+        cl
+          ? () => $t.fishing.onPointerDown?.({ input: ws.kind, age: gwLook.age })
+          : () => $t.fishing.onPointerDown?.(),
         null,
       ));
   }
@@ -211899,7 +212340,9 @@ function Kpe(e) {
   }
   Ra.departing ||
     (kr !== null && e.pointerId !== kr) ||
-    ((kr = e.pointerId), Aw(e), ci(() => $t.fishing.onPointerDown?.({ input: ws.kind }), null));
+    ((kr = e.pointerId),
+    Aw(e),
+    ci(() => $t.fishing.onPointerDown?.({ input: ws.kind, age: gwLook.age }), null));
 }
 function C4() {
   kr !== null && ((kr = null), ci(() => $t.fishing.onPointerUp?.(), null));
@@ -211920,7 +212363,9 @@ var IC = -91,
       })
     : null;
 E4 && ($t.debug.pad = E4.debug);
-vp.addEventListener("pointerdown", (e) => {
+// The water's own press and its moves: the left mouse button (and any but the right), a pen, a finger once its short
+// wait is over (gwTouchGo), and the controller's A (E4's press).
+function waterDown(e) {
   // A tap on the water at home with every screen closed brings the barge's menu back (ui.homeMenuBack).
   if (e.isPrimary && $t.flow === "home" && ci(() => $t.ui.homeMenuBack?.(), !1) === !0) {
     e.preventDefault();
@@ -211937,11 +212382,11 @@ vp.addEventListener("pointerdown", (e) => {
     vp.setPointerCapture?.(e.pointerId);
   } catch {}
   vj(e), e.preventDefault();
-});
-vp.addEventListener("pointermove", (e) => {
+}
+function waterMove(e) {
   (kr !== null ? e.pointerId === kr : af === null || e.pointerId === af) &&
     (Aw(e), kr !== null && YC() && ci(() => $t.fishing.onPointerMove?.(ws.ndc), null));
-});
+}
 var XC = (e) => {
   if (!Bb.delete(e.pointerId)) return;
   let t = e.pointerId === kr;
@@ -211951,9 +212396,176 @@ var XC = (e) => {
     (ws.down = kr !== null || af !== null),
     ws.down || (ws.released = !0);
 };
-vp.addEventListener("pointerup", XC);
-vp.addEventListener("pointercancel", XC);
-vp.addEventListener("lostpointercapture", XC);
+// ---- Free look's input (decisions.md, "Free look") -------------------------------------------------------------------
+// - The mouse: hold the right button and drag to turn and tilt the camera; the right button no longer casts, reels or
+//   strikes, and the left keeps every job, also while the right is held (a second button comes as a pointermove whose
+//   button names it). The wheel zooms.
+// - Touch, on the water: each finger on the water waits GW_LOOK.wait ms to see whether a second follows. Two fingers
+//   turn (drag) and zoom (pinch), and then neither does a one-finger job; one finger alone does its job when the wait
+//   ends, judged from the moment it landed (gwLook.age: the cast's charge and the strike are dated back to it, and a
+//   bite stays open while a finger waits: fishing.pressWaiting). The on-screen stick has its own element and never waits.
+//   A finger that lands while another already has its job does what it did before (nothing, mostly).
+// - The controller's right stick and triggers are read by its own poll (x9).
+var GW_LOOK = Object.freeze({
+    wait: 100, // ms a finger waits for a second
+    mouse: 0.0052, // radians of turn for each pixel the mouse moves across
+    mouseTilt: 0.22, // degrees of tilt for each pixel up or down
+    touch: 0.0062, // the same for two fingers
+    touchTilt: 0.26,
+    wheel: 0.0012, // the zoom's power for each pixel of wheel
+  }),
+  gwLook = { right: !1, x: 0, y: 0, wait: new Map(), pair: null, idle: new Set(), age: 0 },
+  gwFreeLook = (yaw, tilt, zoom = 1) => ci(() => $t.render.freeLook?.(yaw, tilt, zoom), !1);
+function gwLookMouse(on, e) {
+  (gwLook.right = on), (gwLook.x = e.clientX), (gwLook.y = e.clientY);
+  try {
+    on && vp.setPointerCapture?.(e.pointerId);
+  } catch {}
+}
+function gwTouchWaiting() {
+  let f = $t.fishing;
+  f && !f.isStub && (f.pressWaiting = gwLook.wait.size > 0);
+}
+// A finger's wait is over: it does its one-finger job, dated back to when it landed.
+function gwTouchGo(id) {
+  let w = gwLook.wait.get(id);
+  if (!w) return;
+  gwLook.wait.delete(id), clearTimeout(w.timer), gwTouchWaiting();
+  gwLook.age = Math.max(0, (Number($t.time?.gameT) || 0) - w.gameT);
+  try {
+    waterDown({
+      pointerId: id,
+      pointerType: "touch",
+      isPrimary: w.isPrimary,
+      clientX: w.x,
+      clientY: w.y,
+      button: 0,
+      buttons: 1,
+      preventDefault() {},
+    });
+  } finally {
+    gwLook.age = 0;
+  }
+}
+function gwPairMove(e) {
+  let p = gwLook.pair,
+    pt = p.pts.get(e.pointerId);
+  pt.x = e.clientX;
+  pt.y = e.clientY;
+  let [a, b] = [...p.pts.values()],
+    mx = (a.x + b.x) / 2,
+    my = (a.y + b.y) / 2,
+    d = Math.max(8, Math.hypot(a.x - b.x, a.y - b.y)),
+    dx = mx - p.mx,
+    dy = my - p.my,
+    zoom = p.d / d;
+  (p.mx = mx), (p.my = my), (p.d = d);
+  (dx || dy || zoom !== 1) && gwFreeLook(-dx * GW_LOOK.touch, dy * GW_LOOK.touchTilt, zoom);
+}
+function gwTouchDown(e) {
+  let id = e.pointerId;
+  try {
+    vp.setPointerCapture?.(id);
+  } catch {}
+  if (gwLook.pair) return gwLook.idle.add(id);
+  if (gwLook.wait.size === 1 && !Bb.size) {
+    // a second finger in the first one's wait: the two turn the camera, and neither does a one-finger job
+    let [[first, w]] = [...gwLook.wait];
+    gwLook.wait.delete(first), clearTimeout(w.timer), gwTouchWaiting();
+    let pts = new Map([
+        [first, { x: w.x, y: w.y }],
+        [id, { x: e.clientX, y: e.clientY }],
+      ]),
+      [a, b] = [...pts.values()];
+    gwLook.pair = {
+      pts,
+      mx: (a.x + b.x) / 2,
+      my: (a.y + b.y) / 2,
+      d: Math.max(8, Math.hypot(a.x - b.x, a.y - b.y)),
+    };
+    return;
+  }
+  if (gwLook.wait.size || Bb.size || kr !== null || af !== null) return waterDown(e);
+  gwLook.wait.set(id, {
+    isPrimary: e.isPrimary,
+    x: e.clientX,
+    y: e.clientY,
+    gameT: Number($t.time?.gameT) || 0,
+    timer: setTimeout(() => gwTouchGo(id), GW_LOOK.wait),
+  });
+  gwTouchWaiting();
+}
+function gwTouchUp(e) {
+  let id = e.pointerId;
+  if (gwLook.wait.has(id)) return gwTouchGo(id), XC(e);
+  if (gwLook.pair?.pts.has(id)) {
+    gwLook.pair.pts.delete(id);
+    for (let other of gwLook.pair.pts.keys()) gwLook.idle.add(other);
+    gwLook.pair = null;
+    return;
+  }
+  if (gwLook.idle.delete(id)) return;
+  XC(e);
+}
+$t.debug &&
+  ($t.debug.touchLook = () => ({
+    waiting: gwLook.wait.size,
+    pair: gwLook.pair ? gwLook.pair.pts.size : 0,
+    idle: gwLook.idle.size,
+    right: gwLook.right,
+    acting: Bb.size,
+  }));
+vp.addEventListener("pointerdown", (e) => {
+  if (e.pointerType === "mouse" && e.button === 2) {
+    z4(), e.preventDefault(), gwLookMouse(!0, e);
+    return;
+  }
+  if (e.pointerType === "touch" && $t.flow === "playing") {
+    z4(), e.preventDefault(), gwTouchDown(e);
+    return;
+  }
+  waterDown(e);
+});
+vp.addEventListener("pointermove", (e) => {
+  if (e.pointerType === "mouse") {
+    // a second button pressed or let go while another is held
+    if (e.button === 2) gwLookMouse((e.buttons & 2) !== 0, e);
+    else if (e.button === 0 && gwLook.right) (e.buttons & 1) !== 0 ? waterDown(e) : XC(e);
+    if (gwLook.right && e.button !== 2) {
+      let dx = e.clientX - gwLook.x,
+        dy = e.clientY - gwLook.y;
+      (gwLook.x = e.clientX),
+        (gwLook.y = e.clientY),
+        (dx || dy) && gwFreeLook(-dx * GW_LOOK.mouse, dy * GW_LOOK.mouseTilt);
+    }
+  } else if (e.pointerType === "touch") {
+    let w = gwLook.wait.get(e.pointerId);
+    if (w) return void ((w.x = e.clientX), (w.y = e.clientY));
+    if (gwLook.pair?.pts.has(e.pointerId)) return gwPairMove(e);
+    if (gwLook.idle.has(e.pointerId)) return;
+  }
+  waterMove(e);
+});
+var gwPointerUp = (e) => {
+  if (e.pointerType === "mouse" && gwLook.right && (e.button === 2 || !(e.buttons & 2))) {
+    gwLookMouse(!1, e);
+    if (e.button === 2) return;
+  }
+  e.pointerType === "touch" ? gwTouchUp(e) : XC(e);
+};
+vp.addEventListener("pointerup", gwPointerUp);
+vp.addEventListener("pointercancel", gwPointerUp);
+vp.addEventListener("lostpointercapture", gwPointerUp);
+vp.addEventListener(
+  "wheel",
+  (e) => {
+    if (e.ctrlKey) return;
+    let d = Number(e.deltaY) || 0;
+    e.deltaMode === 1 ? (d *= 16) : e.deltaMode === 2 && (d *= 400);
+    d && gwFreeLook(0, 0, Math.exp(Dn(d, -400, 400) * GW_LOOK.wheel));
+  },
+  { passive: !0 },
+);
 vp.addEventListener("contextmenu", (e) => e.preventDefault());
 window.addEventListener("pointerdown", z4, { capture: !0 });
 window.addEventListener("keydown", (e) => {
@@ -212067,6 +212679,8 @@ window.addEventListener("blur", () => {
     (af = null),
     ws.down && ((ws.down = !1), (ws.released = !0)),
     C4();
+  for (let w of gwLook.wait.values()) clearTimeout(w.timer);
+  gwLook.wait.clear(), gwLook.idle.clear(), (gwLook.pair = null), (gwLook.right = !1), gwTouchWaiting();
 });
 function kj() {
   try {

@@ -2256,3 +2256,160 @@ parts. It ran on the build of this step before main's river test strip was merge
   set-out spot at night, a flat blue-grey sheet with the windows' blue beams lying on it in the dark and the hall
   behind it a black void. The nave by day and the desk at night read well.
 - **Built size:** 9,424,510 bytes before (this step's build merged with main), 9,424,535 after (25 more: the words).
+
+## Free look, 29 November 2026
+
+The designer asked for free look: the player turns the camera any way they like. The camera used to sit behind the
+raft (north of it on a lake, looking up the channel on the river test strip) and only the game moved it.
+
+**The four rulings (29 November 2026).**
+
+1. **Controls.** PC: hold the right mouse button and drag to turn; the scroll wheel zooms. Handheld (a gamepad, the
+   Lenovo Legion Go among them): the right stick turns, and the triggers zoom if they do nothing today. Phone and
+   touch: drag with two fingers to turn and pinch to zoom; one finger keeps doing exactly what it did (the on-screen
+   stick, hold to cast, taps). Anything one of these already did was to be reported, not taken over.
+2. **Range.** All the way round the raft, and up and down within limits: never under the water, never looking
+   straight down. Zoom a little closer and a fair way farther than before. The camera never goes through the
+   scenery (the library's walls and stacks, the Greenhouse, the trees, the banks, the footbridge): it is pulled in.
+3. **Snap back.** It stays where the player leaves it while the raft sits still or the line waits. Sailing controls
+   stay as they were. Every scripted camera keeps control as before and hands back afterwards (the films, the arrival
+   and tow films, cutscenes such as the bird and the light rising, the measuring and catch cards, the unlock camera,
+   the fight's own camera moments and the glides home). Ruling 7 below replaces its easing back on sailing.
+4. **Where.** Every water (Mossmere, Sporewood, Glasswater and the river test strip), sailing, sitting still and
+   fishing; never on the title, the chart, menus or cards.
+
+**What the controls did before, and the three rulings that followed (29 November 2026).** Before anything was built:
+the right mouse button did everything the left did (the water's press took any button: hold to cast, a press with
+the line out reeled it in early, a press at a bite struck); the right stick aimed the cast while A was held, and
+scrolled lists in menus; a finger on the water acted the moment it landed, so a second finger could never come first;
+and sailing went into the screen (W and the sticks are turned by the camera's facing). The wheel did nothing on the
+water (it scrolls lists in menus) and the triggers did nothing at all. The designer ruled:
+
+5. **The right mouse button only looks.** Hold it and drag to turn. It no longer casts, reels or strikes; the left
+   button keeps every job. The wheel zooms.
+6. **On a phone, a short wait on every touch.** Each finger on the water waits about 0.1 s to see whether a second
+   follows. Two fingers turn and a pinch zooms, at any time, the line out too. One finger keeps all its jobs, judged
+   from the moment it landed: the cast's charge and the strike are dated back to the touch, so bite windows and the
+   charge are as fair as before. If a second finger lands in the wait, nothing one-finger happens. The on-screen
+   stick's own finger never waits.
+7. **Steering goes into the screen, and the camera stays.** Up (W, either stick, the on-screen stick) sails away
+   from the camera wherever it faces, on the lakes and on the river. The camera stays turned while sailing; only a
+   cast brings it back.
+
+**Gap fills, filled the recommended way.** The right stick turns the camera unless A is held (then it
+aims the cast, as before); RT zooms in and LT zooms out. On a cast the camera eases to the usual height and distance,
+looking the way the cast goes, so the float is in view; it does not swing back to north (on the river a cast up the
+channel leaves it looking upstream). Scripted cameras work as before and hand back to the player's last direction at
+the usual height and distance.
+
+**Gap fills of the build's own.** A new outing (setting out from the barge, or opening the strip) starts with the
+camera behind the raft as before, and free look is the player's from their first turn, tilt or zoom; until then the
+game is exactly as before. The return after a reel (the camera's one move to its resting pose when the line comes
+in, a fish landed, lost or let pass) is one of the scripted moves: it rests looking the player's way at the usual
+height and distance, and a look hands it straight to the player. A finger that lands while another already has its
+job does what it did before (nothing, mostly); the wait is only on the water (the home screen, the title and the
+chart answer at once, as before). A bite stays open while a finger waits, so a touch in a bite's last moment is not
+lost to the wait. The middle mouse button still does what the left does, as it did; the right does nothing off the
+water (before, as the left, it also brought back the barge's menu at home). A cast down the river (the camera turned
+to face downstream) leaves the camera looking downstream, the way the cast went.
+
+**As built.**
+
+- **The camera (the render module).** Free look's turn is the rig's own yaw (getYaw), so steering, the cast's aim
+  from a controller and the boils' words follow it. Its tilt is added to the rig's height and its zoom multiplies the
+  rig's distance; whenever a scripted camera has the screen, or the camera leaves the water, they are folded into the
+  rig's own easing (`lookBake`), which carries them back to the usual height and distance. Limits: the camera's
+  height above level is kept between 6 and 64 degrees (`LOOK.low`, `LOOK.high`), never below 1.2 m (as before), and
+  its distance between 0.72 and 2.1 times the usual one. A cast (the line's state turning to "casting") turns the
+  player's direction to the float's and folds the tilt and zoom back. `render.freeLook(dYaw, dPitch, zoomBy)` is the
+  one way in, from every device; `render.lookState()` says where free look stands.
+- **Never through the scenery.** The first time the player looks round after the scenery is (re)built, the water's
+  own solid meshes, Murk's barge and his skiff are drawn, a few milliseconds a frame, into columns of 1 m cells, two
+  32-bit words each, whose bits mark each half metre from 1 m below the water to 31 m above it where something stands.
+  Left out: the sky, the mist and the places' curtains of it, light, outlines and glows, and the reeds, grass and
+  plants that sway in the wind (`fine`, `flora`, `river:plants`), which a camera brushes through as in most games.
+  Each frame, where something low stands between the camera and the raft (a bank, a rock, a glasshouse) and less than
+  half the line is clear, the camera first rises over it, 8 degrees at a time up to its highest, to the first height
+  that leaves three quarters of the line clear; then it is pulled in along the line from the raft's deck, 0.6 m short
+  of the first solid point (never nearer than 1.5 m); where that leaves it in something low right by the raft, it goes
+  up over it. Each eases back once clear (out at 6 m/s). Glasswater's hall keeps its own clamp, as before. Until the
+  columns are ready the zoom goes no farther than the usual distance. A camera still pulled close is where the raft
+  lies hard against something: under the stone of the Span beside Mossbell Isle, in the Stacks' narrow aisles, against
+  the Greenhouse's glass; there the Wick fills more of the screen until the raft sails clear.
+- **The mouse.** A right press on the water starts a look and nothing else; a second button pressed or let go while
+  another is held comes as a pointer move whose button names it, so the left button charges and casts while the right
+  is held. 0.0052 radians of turn and 0.22 degrees of tilt a pixel; the wheel's zoom is exp(0.0012 a pixel).
+- **The controller.** The right stick at full tilt turns 2.4 radians and tilts 70 degrees a second unless A is held;
+  RT and LT zoom at exp(1.1) a second. Menus, A, B and Home are as before.
+- **Touch.** Each finger on the water (while playing) waits 100 ms. A second finger in that wait makes a pair that
+  turns (the midpoint's drag, 0.0062 radians and 0.26 degrees a pixel) and zooms (the pinch); neither then does a
+  one-finger job, and when one lifts the other does nothing until it lifts too. A finger alone does its job when the
+  wait ends, carrying its age in game seconds (`fishing.onPointerDown({ input, age })`): the press time and the
+  swinging aim's start are set back by it, and the strike is judged at the moment it landed; `fishing.pressWaiting`
+  holds a bite open meanwhile.
+- **The guide.** The cast box, the guide card that teaches the controls, gains one line for each device:
+  "To look around, hold the right mouse button and drag, and roll the wheel to zoom." (a keyboard and mouse),
+  "To look around, drag with two fingers, and pinch to zoom." (touch) and
+  "To look around, push the right stick, and hold RT or LT to zoom." (a controller).
+
+**Words that name a direction.** The boils' words in all three hunts ("ahead of you", "behind you", "to your left",
+"to your right") are worked out from the camera as it is drawn (`bearingWord`), so they stay true whichever way it
+faces. No other line a player reads names a side of the screen (every string searched for left, right, ahead,
+behind, up-screen and the like; Murk's nudges and the hints name places). The guide's steering lines ("Sail with
+WASD", "Sail with the left stick", "Sail with the stick, bottom left") name the controls, not a way, and stay true.
+One old place record's design note ("Four flooded beds run up-screen") is never shown to a player. Nothing needed
+changing.
+
+**Every water from every direction.** 192 pictures at best quality (640 by 360): every place of each water (the
+set-out spot and seven places on Mossmere, Sporewood and Glasswater, four spots on the strip, and the places still
+under their mist) with the camera looking north, east, south and west at the usual height and distance, and from
+north and south high and zoomed out. No scenery made to be seen from one side only shows from another: no backs of
+cards, no backdrop edge-on, no holes or missing faces, nothing culled away, and the sky, the mist and the locked
+places' curtains of mist hold from every side. Nothing needed fixing and nothing needs new art. Worth a look (shown on
+a sheet of their own, not changed): Glasswater's window light shafts look grainy seen from high up, and the cliff tops
+along Mossmere's brook are plain slabs from above; both are as they are drawn.
+
+**Frame time** (480 by 270, 60 frames, the old build and the new in turn on the same machine, one round; the set-out
+spot at dusk as the camera usually is, then the slowest of sixteen views, the eight bearings at the usual distance and
+zoomed out, measured with free look on the new build; on the old build, and again on the new, that view is set as a
+film camera would be, so both builds draw exactly the same picture). Low: Mossmere 99.5 ms before and 101.8 after as
+usual; looking south-west zoomed out (the slowest, with Murk's barge and the home shore in view) 114.9 before, 115.9
+after, 118.3 by free look. Sporewood 79.5 and 75.1; north-east zoomed out 90.8, 88.9, 88.8. Glasswater 86.6 and 87.3;
+south-west zoomed out 97.0, 99.4, 97.5. The strip 69.0 and 67.3; north-east zoomed out 75.2, 72.3, 77.1. Best:
+Mossmere 313 and 280; 343, 334, 357. Sporewood 266 and 268; 318, 308, 306. Glasswater 423 and 422; 646, 622, 643. The
+strip 242 and 236; 264, 270, 252. Every pair is within what this machine's measures wander by (up to a tenth
+between two runs here, shared with another builder's tests), and the pairs of the same view by free look and as a
+film camera differ both ways: free look itself costs nothing measurable. A turned and zoomed-out camera takes in more of a water and costs what that
+view costs on the old build too: up to about 15% more on low, and on best half as much again in Glasswater looking
+down the whole hall.
+
+**Built size:** 9,424,510 bytes before, 9,438,715 after (14,205 more).
+
+**Checks.** Prettier, ESLint, the build and the smoke test pass. Eight new scenarios, each named "free look: ...":
+right-drag turns all round, tilts to both limits and the wheel zooms to both, the right button never casts or reels
+in and the left charges and casts while it is held; the right stick turns and tilts, RT and LT zoom, and with A held
+the stick aims the cast and the camera stays; on a touch screen two fingers turn and pinch, with the line out too, a
+held finger still casts, a tap still reels in and the on-screen stick still sails into the screen; the camera is never
+under the water or inside the scenery (exact triangles, not the game's columns) in 160 views in the Stacks' aisle, by
+the library's north wall, in the Greenhouse's aisle and below and under the footbridge; it stays put sitting still,
+sailing and waiting, and a cast eases it to the rig's usual height and distance looking along the cast; scripted
+cameras (a film's, the landmark camera, the fight's and the catch card's) stand exactly where they did and hand back
+to the player's direction; on the river it stays turned and a cast up the channel leaves it looking upstream; and
+nothing turns on the title, the chart, the pause menu or the Journal, from any device, while a new outing starts
+behind the raft. Every scenario whose name holds camera, controller, touch, handheld, phone, film, arriv, unlock,
+fight, "river strip" or "free look" (46, with `--jobs 2` and `GW_SLOW=3`): 43 of 46. Two free look scenarios ran out of
+time or met a guide box in that run and pass alone with `GW_SLOW=4` (the second after its test waits for the box);
+"real time at 144 Hz" fails here: the light changes once, or not at all, in its ten minutes where it should change
+twice, in that run, alone with `GW_SLOW=4`, and in the same way on the build before this work alone with `GW_SLOW=4`,
+so it is this machine's load (as recorded for the river test strip), not free look. Pictures of every water from the
+raft's front, high up, low by the water and zoomed out, the camera pulled in by a library wall, the 192 survey views
+and their contact sheets were taken for the designer; they are not in the repository.
+
+## A full hold refuses casts, and says so, 30 November 2026
+
+Glasswater's timed play-through found that a full hold refuses every cast, while the line said shortly before each
+legend's time ("Your hold is full. You can still fish and let them go.") promised otherwise, in all three lakes. The
+designer ruled: "Keep refusing, fix the line". The rule is unchanged, and the line now reads "Your hold is full, so sail
+home and sell your catch to Murk before you cast again.", followed as before by each lake's own warning of her time
+(the old bell, the Mother Cap, the chandeliers). A player whose hold fills just before her time can miss her that
+evening.

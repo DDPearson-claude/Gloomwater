@@ -8,6 +8,8 @@
 //          [--lake mossmere|sporewood|glasswater|strip]
 //        node tools/scenery-shots.mjs --speed [--lake mossmere|sporewood|glasswater|strip] [--quality q] [--ab N]
 //        node tools/scenery-shots.mjs --lake strip --clip <dir> [--quality q] [--size WxH]
+//        node tools/scenery-shots.mjs --look [--survey] --out <dir> [--lake ...] [--quality q] [--size WxH]
+//        node tools/scenery-shots.mjs --look --speed [--lake ...] [--quality q] [--poses <file>] [--out <file>]
 //        either may add --page <path/to/built.html> to use another build than the repo's own
 //
 // --lake sporewood: Sporewood Pools' own views (SPOREWOOD_VIEWS) from tools/fixtures/sporewood-crossed.json, a save
@@ -60,7 +62,7 @@
 // found (the Bell Pool's harbour frame and bell stand) and Veilback Brook is revealed; and mid-mossmere.json for a
 // place still locked under its mist (Under the Span).
 
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { GameSession, ROOT, launchBrowser } from "./game-driver.mjs";
 
@@ -1608,12 +1610,251 @@ async function stripClip() {
   }
 }
 
-await (LAKE === "strip"
-  ? CLIP
-    ? stripClip()
+// ---- free look (decisions.md, "Free look"): the camera turned, tilted and zoomed ------------------------------------
+//
+// --look --out <dir>: in the lake (--lake) the raft from its front, from high up, from low by the water and zoomed out
+// (the camera's limits) at the set-out spot, and (with --lake glasswater) the camera pulled in by the hall's north wall;
+// with --survey, every place of the lake from each of the four quarters at the usual height and distance, and from
+// north and south high and zoomed out, to look for scenery made to be seen from one side only. Names: <lake>-<view>.
+// --look --speed [--quality q] [--poses <file>] [--out <file>]: the frame time at the set-out spot at dusk as the
+// camera usually is, then with the camera turned to each of eight bearings at the usual zoom and zoomed out (free
+// look, as a player turns it), each pose kept; with --poses (a file written by --out), each pose is set instead as a
+// film's camera would be (setIntroCamera), so an older build, with no free look, draws the very same views (a pose
+// marked `free` is turned to with free look again, from its face and zoom).
+const LOOK = args.includes("--look");
+const SURVEY = args.includes("--survey");
+const POSES = option("--poses", null);
+// a view's camera: `face` the way it looks, a compass bearing in degrees (0 north, up the lake's map; 90 east), or
+// "front" (from in front of the raft, looking back at it), or "usual"; `elev` "low", "high" or degrees above level;
+// `zoom` "far", "near" or a factor on the usual distance
+const LOOK_SETS = {
+  mossmere: {
+    session: "found",
+    places: ["setout", "dock", "lily", "bellpool", "span", "hob", "nwShore", "brook"],
+    lockedSession: "locked",
+    locked: ["mistview"],
+  },
+  sporewood: {
+    session: "allfound",
+    places: ["setout", "lullaby", "harp", "veilIn", "cup", "greenhouse", "barge", "open"],
+    lockedSession: "crossed",
+    locked: ["veil", "cupNear"],
+  },
+  glasswater: {
+    session: "glassall",
+    places: ["setout", "nave", "stacks", "reading", "undercroft", "desk", "stair"],
+    lockedSession: "glass",
+    locked: ["reading", "undercroft"],
+  },
+  strip: { places: ["start", "bridgeView", "riffleLane", "floatRun"] },
+};
+const lookViews = () => {
+  const set = LOOK_SETS[LAKE],
+    first = set.places[0],
+    out = [
+      { name: "front", at: first, face: "front" },
+      { name: "high", at: first, face: "usual", elev: "high" },
+      { name: "low", at: first, face: "usual", elev: "low" },
+      { name: "zoomed-out", at: first, face: "usual", zoom: "far" },
+    ];
+  // in the Stacks' aisle by the hall's west wall, the camera turned to stand between the raft and the wall
+  LAKE === "glasswater" && out.push({ name: "wall-pulled-in", at: "stacks", face: 90, zoom: "far" });
+  if (!SURVEY) return out.map((v) => ({ ...v, session: set.session }));
+  const views = [];
+  for (const [session, places, tag] of [
+    [set.session, set.places, ""],
+    [set.lockedSession || set.session, set.locked || [], "-locked"],
+  ])
+    for (const at of places) {
+      for (const face of [0, 90, 180, 270]) views.push({ name: `${at}${tag}-${face}`, session, at, face });
+      for (const face of [0, 180])
+        views.push({ name: `${at}${tag}-far-${face}`, session, at, face, elev: 40, zoom: "far" });
+    }
+  return views;
+};
+// Turns, tilts and zooms the camera with free look (the scenery drawn for it first, so it may go out to its farthest).
+async function applyLook(s, view) {
+  // a word from Murk or Hob, or a guide box, that holds the screen: pressed through
+  for (let k = 0; k < 30 && (await s.eval(() => window.__gw.ui.isBlocking?.() === true)); k++) {
+    await s.clickButton(/^(Next|Got it)$/);
+    await frames(s, 3);
+  }
+  await s.waitFor("free look", 30_000, () => window.__gw.render.freeLook?.(0.001));
+  await s.waitFor(
+    "the scenery drawn for the camera",
+    120_000,
+    () => window.__gw.render.lookState().solids === "ready",
+  );
+  const r = await s.eval((v) => {
+    const g = window.__gw,
+      r = g.render,
+      L = r.lookState(),
+      now = r.getYaw(),
+      M = g.debug.river?.on?.() ? g.debug.river.model() : null,
+      p = g.player.position,
+      // "usual": where the camera looks when no one has turned it (north on a lake, up the channel on the river)
+      want =
+        v.face === "usual"
+          ? M
+            ? M.viewYaw(p.x, p.z)
+            : 0
+          : v.face === "front"
+            ? (Number(g.player.heading) || 0) + Math.PI
+            : (-v.face * Math.PI) / 180,
+      dYaw = Math.atan2(Math.sin(want - now), Math.cos(want - now)),
+      base = L.elev - L.pitch,
+      elev = v.elev == null ? base : typeof v.elev === "number" ? v.elev : L.limits[v.elev],
+      zoom = v.zoom == null ? 1 : typeof v.zoom === "number" ? v.zoom : L.limits[v.zoom];
+    return r.freeLook(dYaw, elev - L.elev, zoom / L.zoom);
+  }, view);
+  if (!r) throw new Error("free look was refused");
+}
+const facingOf = (s) => s.eval(() => window.__gw.render.lookState());
+
+async function lookShots() {
+  mkdirSync(OUT, { recursive: true });
+  const views = lookViews().filter((v) => !ONLY || ONLY.includes(v.name));
+  const browser = await launchBrowser();
+  const failed = [];
+  try {
+    const sessions = LAKE === "strip" ? [null] : [...new Set(views.map((v) => v.session))];
+    for (const kind of sessions) {
+      const mine = views.filter((v) => LAKE === "strip" || v.session === kind);
+      if (!mine.length) continue;
+      say(`session ${kind || "strip"}: ${mine.length} views`);
+      const opened =
+        LAKE === "strip"
+          ? { s: await openStrip(browser, QUALITY) }
+          : await openSession(browser, SAVES[kind](QUALITY));
+      const { s, setout } = opened;
+      for (const view of mine) {
+        const name = `${LAKE}-${view.name}`;
+        try {
+          if (LAKE === "strip")
+            await stageStrip(s, { at: view.at === "setout" ? "start" : view.at, hour: "day" });
+          else await stage(s, { ...view, hour: view.hour || "day" }, setout);
+          await applyLook(s, view);
+          const file = await shoot(s, { ...view, name }, OUT, null);
+          const l = await facingOf(s);
+          say(
+            `  ${name}: ${file} (yaw ${l.yawDeg}, ${l.elev} deg, ${l.dist} m${l.pulled != null ? `, pulled in to ${l.pulled} m from the deck` : ""}${l.lifted != null ? `, lifted ${l.lifted} m` : ""}${l.risen != null ? `, risen ${l.risen} deg` : ""})`,
+          );
+        } catch (e) {
+          failed.push(name);
+          say(`  ${name}: FAILED ${String(e.message || e).split("\n")[0]}`);
+          await s.page.setViewportSize(SETTLE_SIZE).catch(() => {});
+          await setQuality(s, "low").catch(() => {});
+        }
+      }
+      await s.collectGameErrors();
+      if (s.errors.length) say(`  page errors: ${s.errors.slice(0, 5).join(" | ")}`);
+      await s.close();
+    }
+  } finally {
+    await browser.close();
+  }
+  say(failed.length ? `done; not taken: ${failed.join(", ")}` : "done");
+  if (failed.length) process.exitCode = 1;
+}
+
+async function lookSpeed() {
+  const browser = await launchBrowser();
+  const q = args.includes("--quality") ? QUALITY : "low";
+  const result = { lake: LAKE, quality: q, page: PAGE || "repo", views: [] };
+  try {
+    const { s, setout } =
+      LAKE === "strip"
+        ? { s: await openStrip(browser, q) }
+        : await openSession(
+            browser,
+            LAKE === "sporewood" ? allFoundSave(q) : LAKE === "glasswater" ? glassAllSave(q) : foundSave(q),
+          );
+    await setQuality(s, q);
+    const measure = () =>
+      s.eval(
+        () =>
+          new Promise((resolve) => {
+            const clock = window.__shot;
+            let n = 0,
+              start = 0;
+            const f = () => {
+              if (n === 0) start = clock.realNow();
+              if (++n > 60) return resolve((clock.realNow() - start) / 60);
+              requestAnimationFrame(f);
+            };
+            requestAnimationFrame(f);
+          }),
+      );
+    const info = () =>
+      s.eval(() => {
+        const g = window.__gw,
+          r = g.render.renderer.info.render,
+          c = g.render.camera,
+          e = c.matrixWorld.elements;
+        return {
+          calls: r.calls,
+          triangles: r.triangles,
+          pose: {
+            pos: [c.position.x, c.position.y, c.position.z],
+            look: [c.position.x - e[8] * 10, c.position.y - e[9] * 10, c.position.z - e[10] * 10],
+            fov: c.fov,
+          },
+        };
+      });
+    const restage = () =>
+      LAKE === "strip"
+        ? stageStrip(s, { at: "start", hour: "dusk" })
+        : stage(s, { at: "setout", hour: "dusk" }, setout);
+    await restage();
+    await frames(s, 20);
+    const usual = { name: "usual", ms: await measure(), ...(await info()) };
+    result.views.push(usual);
+    console.log(
+      `${LAKE} usual: ${usual.ms.toFixed(1)} ms (${q}); ${usual.calls} calls, ${usual.triangles} triangles`,
+    );
+    const poses = POSES
+      ? JSON.parse(readFileSync(POSES, "utf8")).views.filter((v) => v.name !== "usual")
+      : null;
+    const list =
+      poses ||
+      [1, "far"].flatMap((zoom) =>
+        [0, 45, 90, 135, 180, 225, 270, 315].map((face) => ({
+          name: `${face}${zoom === 1 ? "" : "-far"}`,
+          face,
+          zoom,
+        })),
+      );
+    for (const v of list) {
+      // (a pose marked `free` is turned to with free look again, from its face and zoom)
+      if (v.pose && !v.free) await s.eval((p) => window.__gw.render.setIntroCamera({ ...p, w: 1 }), v.pose);
+      else await s.eval(() => window.__gw.render.setIntroCamera(null)), await applyLook(s, v);
+      await frames(s, 20);
+      const row = { name: v.name, face: v.face, zoom: v.zoom, ms: await measure(), ...(await info()) };
+      v.pose && !v.free && (row.pose = v.pose);
+      row.how = v.pose && !v.free ? "film camera" : "free look";
+      result.views.push(row);
+      console.log(
+        `${LAKE} ${row.name}: ${row.ms.toFixed(1)} ms; ${row.calls} calls, ${row.triangles} triangles`,
+      );
+    }
+    poses && (await s.eval(() => window.__gw.render.setIntroCamera(null)));
+    await s.close();
+  } finally {
+    await browser.close();
+  }
+  OUT && writeFileSync(OUT, JSON.stringify(result, null, 1));
+}
+
+await (LOOK
+  ? SPEED
+    ? lookSpeed()
+    : lookShots()
+  : LAKE === "strip"
+    ? CLIP
+      ? stripClip()
+      : SPEED
+        ? stripSpeed()
+        : stripShots()
     : SPEED
-      ? stripSpeed()
-      : stripShots()
-  : SPEED
-    ? speed()
-    : shots());
+      ? speed()
+      : shots());

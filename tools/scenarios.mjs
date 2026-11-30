@@ -593,7 +593,7 @@ const MIDNIGHT_LINE = "Far off, the old bell on the toll-tower strikes midnight.
 const MISSING_LINE = "This is when things go missing.";
 const STILL_LINE = "The water goes still again.";
 const HOLD_FULL_LINE =
-  "Your hold is full. You can still fish and let them go. The old bell strikes midnight soon.";
+  "Your hold is full, so sail home and sell your catch to Murk before you cast again. The old bell strikes midnight soon.";
 const BIRDS_LINE = "The birds by the Gatehouse scatter across the water.";
 const HER_ODDS_LINE =
   "The Bellhead Catfish bites only in the few minutes after the old bell strikes midnight.";
@@ -2147,6 +2147,24 @@ const GAMEPAD_INIT = () => {
   };
 };
 const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
+// A phone's screen: the browser says its pointer is coarse and it cannot hover, as a touch screen's does (the game
+// then shows its touch layout, the on-screen stick among it). Fingers are sent with GameSession.touch.
+const TOUCH_INIT = () => {
+  const own = window.matchMedia.bind(window);
+  window.matchMedia = (q) =>
+    /pointer:\s*coarse|hover:\s*none/.test(q)
+      ? {
+          matches: true,
+          media: q,
+          onchange: null,
+          addEventListener() {},
+          removeEventListener() {},
+          addListener() {},
+          removeListener() {},
+          dispatchEvent: () => false,
+        }
+      : own(q);
+};
 
 const gameFrame = (session) => session.eval(() => window.__gw.time.frame);
 async function waitFrames(session, n) {
@@ -21998,7 +22016,991 @@ const SCENARIOS = [
       return out.join("; ");
     },
   },
+  // ---- free look (decisions.md, "Free look") ----------------------------------------------------------------------
+  {
+    name: "free look: right-drag turns all round and up and down within the limits, and the wheel zooms within its limits; the right button never casts or reels in, and the left keeps its jobs while the right is held",
+    fixture: "mid-mossmere",
+    debug: true,
+    open: { viewport: { width: 480, height: 270 } },
+    async run(session) {
+      await session.sail();
+      const m = session.page.mouse,
+        before = await lookNow(session);
+      check(!before.look.own && before.fishing === "idle", `before: ${JSON.stringify(before)}`);
+      // A full turn in drags to the right: the camera goes all the way round the raft, and the right button casts
+      // nothing.
+      await m.move(240, 135);
+      await m.down({ button: "right" });
+      const bearings = [];
+      let x = 240;
+      for (let k = 0; k < 26; k++) {
+        x += 50;
+        x > 470 &&
+          (await m.up({ button: "right" }),
+          await m.move(10, 135),
+          await m.down({ button: "right" }),
+          (x = 60));
+        await m.move(x, 135, { steps: 2 });
+        await waitFrames(session, 2);
+        const n = await lookNow(session);
+        check(n.fishing === "idle", `the right button began a cast: ${n.fishing}`);
+        bearings.push(n.bearing);
+      }
+      await m.up({ button: "right" });
+      bearings.sort((a, b) => a - b);
+      const gaps = bearings.map((b, i) => (i ? b - bearings[i - 1] : b + 360 - bearings.at(-1)));
+      check(
+        Math.max(...gaps) < 40,
+        `the camera did not go all round: bearings ${bearings.map((b) => b.toFixed(0))}`,
+      );
+      // Drag up: the camera goes down toward the water and stops at the lowest; drag down: up, to the highest.
+      const tilt = async (dy) => {
+        for (let pass = 0; pass < 2; pass++) {
+          await m.move(240, dy > 0 ? 20 : 250);
+          await m.down({ button: "right" });
+          for (let k = 1; k <= 8; k++) await m.move(240, (dy > 0 ? 20 : 250) + (dy * k) / 8, { steps: 2 });
+          await m.up({ button: "right" });
+        }
+        await waitFrames(session, 3);
+        return lookNow(session);
+      };
+      const low = await tilt(-230);
+      check(Math.abs(low.look.elev - low.look.limits.low) < 0.05, `the lowest tilt is ${low.look.elev}`);
+      check(
+        low.cam.y >= 1.19 && low.cam.y > low.water + 0.5,
+        `the camera is ${low.cam.y} m up over water at ${low.water}`,
+      );
+      const high = await tilt(230);
+      check(Math.abs(high.look.elev - high.look.limits.high) < 0.05, `the highest tilt is ${high.look.elev}`);
+      check(high.view.down < Math.sin((70 * Math.PI) / 180), `it looks down ${high.view.down.toFixed(2)}`);
+      // The wheel, once the scenery is drawn for the camera: out to its farthest, in to its nearest.
+      await session.waitFor(
+        "the scenery drawn for the camera",
+        60_000,
+        () => window.__gw.render.lookState().solids === "ready",
+      );
+      await m.move(240, 135);
+      for (let k = 0; k < 12; k++) await m.wheel(0, 400);
+      await waitFrames(session, 2);
+      const far = await lookNow(session);
+      check(Math.abs(far.look.zoom - far.look.limits.far) < 0.001, `the farthest zoom is ${far.look.zoom}`);
+      for (let k = 0; k < 12; k++) await m.wheel(0, -400);
+      await waitFrames(session, 2);
+      const near = await lookNow(session);
+      check(
+        Math.abs(near.look.zoom - near.look.limits.near) < 0.001,
+        `the nearest zoom is ${near.look.zoom}`,
+      );
+      // The left button while the right is held: it charges and casts as ever.
+      await m.move(260, 110);
+      await m.down({ button: "right" });
+      await m.down({ button: "left" });
+      await session.waitFor("the charge", 20_000, () => window.__gw.fishing.state === "charging");
+      await session.pause(500);
+      await m.up({ button: "left" });
+      await session.waitFor("the line out", 20_000, () => window.__gw.fishing.state === "waiting");
+      await m.up({ button: "right" });
+      await session.closeGuides(4000);
+      // A right press while the line waits leaves it out (a left press would reel it in).
+      await m.down({ button: "right" });
+      await m.up({ button: "right" });
+      await waitFrames(session, 4);
+      const waiting = await session.eval(() => window.__gw.fishing.state);
+      check(waiting === "waiting", `a right press while waiting left the line ${waiting}`);
+      await m.down();
+      await m.up();
+      await session.waitFor(
+        "the line reeled in by the left button",
+        10_000,
+        () => window.__gw.fishing.state !== "waiting",
+      );
+      return `round in ${bearings.length} drags (widest gap ${Math.max(...gaps).toFixed(0)} deg), tilt ${low.look.elev} to ${high.look.elev} deg, zoom ${near.look.zoom} to ${far.look.zoom}`;
+    },
+  },
+  {
+    name: "free look: the right stick turns and tilts, RT zooms in and LT zooms out; with A held the right stick aims the cast as before, and the camera does not turn",
+    fixture: "mid-mossmere",
+    debug: true,
+    open: { viewport: { width: 480, height: 270 }, init: [GAMEPAD_INIT] },
+    async run(session) {
+      await session.sail();
+      await session.eval(() => window.__padConnect());
+      await waitFrames(session, 3);
+      const a = await lookNow(session);
+      await session.eval(() => window.__padAxes([0, 0, 1, 0]));
+      await playFor(session, 0.6);
+      await session.eval(() => window.__padAxes([0, 0, 0, 0]));
+      const b = await lookNow(session);
+      const turned = angleDiff(b.yaw, a.yaw);
+      check(turned < -0.5, `the stick held right turned the camera ${turned.toFixed(2)} rad`);
+      await session.eval(() => window.__padAxes([0, 0, 0, -1]));
+      await playFor(session, 0.5);
+      await session.eval(() => window.__padAxes([0, 0, 0, 0]));
+      const c = await lookNow(session);
+      check(c.look.elev < b.look.elev - 10, `the stick held up tilted from ${b.look.elev} to ${c.look.elev}`);
+      await session.waitFor(
+        "the scenery drawn for the camera",
+        60_000,
+        () => window.__gw.render.lookState().solids === "ready",
+      );
+      await session.eval(() => window.__padSet(7, true));
+      await playFor(session, 0.4);
+      await session.eval(() => window.__padSet(7, false));
+      const d = await lookNow(session);
+      check(d.look.zoom < c.look.zoom - 0.1, `RT zoomed from ${c.look.zoom} to ${d.look.zoom}`);
+      await session.eval(() => window.__padSet(6, true));
+      await playFor(session, 0.8);
+      await session.eval(() => window.__padSet(6, false));
+      const e = await lookNow(session);
+      check(e.look.zoom > d.look.zoom + 0.2, `LT zoomed from ${d.look.zoom} to ${e.look.zoom}`);
+      // A held: the stick aims the cast and the camera holds still.
+      await session.eval(() => window.__padSet(0, true));
+      await session.waitFor("the charge", 20_000, () => window.__gw.fishing.state === "charging");
+      const f = await lookNow(session);
+      await session.eval(() => window.__padAxes([0, 0, 1, 0]));
+      await playFor(session, 0.5);
+      const g = await lookNow(session),
+        aim = await session.eval(() => window.__gw.debug.pad().aim);
+      await session.eval(() => window.__padAxes([0, 0, 0, 0]));
+      await session.eval(() => window.__padSet(0, false));
+      check(Math.abs(angleDiff(g.yaw, f.yaw)) < 0.01, `the camera turned with A held: ${f.yaw} to ${g.yaw}`);
+      const right = [Math.cos(g.yaw), -Math.sin(g.yaw)],
+        dot = aim.x * right[0] + aim.z * right[1];
+      check(aim.on && dot > 0.95, `the stick did not aim the cast to the right: ${JSON.stringify(aim)}`);
+      await session.waitFor("the cast", 20_000, () =>
+        ["casting", "waiting"].includes(window.__gw.fishing.state),
+      );
+      return `turned ${turned.toFixed(2)} rad, tilt ${b.look.elev} to ${c.look.elev}, zoom ${d.look.zoom} (RT) and ${e.look.zoom} (LT), A aims ${JSON.stringify(aim)}`;
+    },
+  },
+  {
+    name: "free look: on a touch screen two fingers drag to turn and pinch to zoom, with the line out too, and do no one-finger job; one finger still holds to cast and taps, and the on-screen stick still sails",
+    fixture: "mid-mossmere",
+    debug: true,
+    open: { viewport: { width: 640, height: 360 }, touch: true, init: [TOUCH_INIT] },
+    async run(session) {
+      await session.sail();
+      const two = async (from, to, steps = 8) => {
+        await session.touch("start", [
+          { id: 1, ...from[0] },
+          { id: 2, ...from[1] },
+        ]);
+        for (let k = 1; k <= steps; k++)
+          await session.touch(
+            "move",
+            [0, 1].map((i) => ({
+              id: i + 1,
+              x: from[i].x + ((to[i].x - from[i].x) * k) / steps,
+              y: from[i].y + ((to[i].y - from[i].y) * k) / steps,
+            })),
+          );
+        await waitFrames(session, 2);
+        const n = await lookNow(session);
+        await session.touch("end");
+        await waitFrames(session, 3);
+        return n;
+      };
+      const a = await lookNow(session);
+      check(a.touch, "the page does not see a touch screen");
+      const b = await two(
+        [
+          { x: 260, y: 200 },
+          { x: 380, y: 200 },
+        ],
+        [
+          { x: 380, y: 200 },
+          { x: 500, y: 200 },
+        ],
+      );
+      check(
+        angleDiff(b.yaw, a.yaw) < -0.4,
+        `a two-finger drag to the right turned ${angleDiff(b.yaw, a.yaw).toFixed(2)} rad`,
+      );
+      check(
+        b.fishing === "idle" && (await lookNow(session)).fishing === "idle",
+        `two fingers began a cast: ${b.fishing}`,
+      );
+      await session.waitFor(
+        "the scenery drawn for the camera",
+        60_000,
+        () => window.__gw.render.lookState().solids === "ready",
+      );
+      const c = await two(
+        [
+          { x: 300, y: 200 },
+          { x: 340, y: 200 },
+        ],
+        [
+          { x: 180, y: 200 },
+          { x: 460, y: 200 },
+        ],
+      );
+      check(c.look.zoom < b.look.zoom - 0.1, `pinching apart zoomed from ${b.look.zoom} to ${c.look.zoom}`);
+      const d = await two(
+        [
+          { x: 180, y: 200 },
+          { x: 460, y: 200 },
+        ],
+        [
+          { x: 300, y: 200 },
+          { x: 340, y: 200 },
+        ],
+      );
+      check(
+        d.look.zoom > c.look.zoom + 0.1,
+        `pinching together zoomed from ${c.look.zoom} to ${d.look.zoom}`,
+      );
+      check((await lookNow(session)).fishing === "idle", "a pinch began a cast");
+      // One finger held: it charges (after its short wait) and casts as ever.
+      await session.touch("start", [{ id: 5, x: 320, y: 150 }]);
+      await session.waitFor("the charge", 20_000, () => window.__gw.fishing.state === "charging");
+      await session.pause(600);
+      await session.touch("end");
+      await session.waitFor("the line out", 20_000, () => window.__gw.fishing.state === "waiting");
+      await session.closeGuides(4000);
+      // Two fingers with the line out (where the one finger cast from): the camera turns and the line stays out.
+      await session.waitFor(
+        "free look with the line out",
+        20_000,
+        () => window.__gw.render.lookAllowed() && window.__gw.fishing.state === "waiting",
+      );
+      const e = await lookNow(session),
+        under = await session.eval(() =>
+          [260, 380].map((x) => {
+            const el = document.elementFromPoint(x, 150);
+            return el ? `${el.tagName}.${el.className}` : null;
+          }),
+        );
+      const f = await two(
+        [
+          { x: 260, y: 150 },
+          { x: 380, y: 150 },
+        ],
+        [
+          { x: 140, y: 150 },
+          { x: 260, y: 150 },
+        ],
+      );
+      check(
+        angleDiff(f.yaw, e.yaw) > 0.4,
+        `a two-finger drag to the left with the line out turned ${angleDiff(f.yaw, e.yaw).toFixed(2)} rad (under the fingers: ${under}; ${JSON.stringify(await session.eval(() => window.__gw.debug.touchLook?.()))}, ${f.fishing})`,
+      );
+      // (a bite may come by itself meanwhile: the line is still out)
+      const still = await session.eval(() => window.__gw.fishing.state);
+      check(still === "waiting" || still === "bite", `two fingers with the line out left it ${still}`);
+      // One finger's tap with the line out reels it in early, as before (once the line waits again: a bite that came
+      // by itself is let pass, and the line cast again with one finger if it came in).
+      const fishing = () => session.eval(() => window.__gw.fishing.state);
+      for (let k = 0; k < 6 && (await fishing()) !== "waiting"; k++) {
+        if ((await fishing()) === "idle") {
+          await session.touch("start", [{ id: 20 + k, x: 320, y: 150 }]);
+          await session.waitFor("the charge", 20_000, () => window.__gw.fishing.state === "charging");
+          await session.pause(600);
+          await session.touch("end");
+          await session.waitFor("the line out", 20_000, () => window.__gw.fishing.state !== "casting");
+        } else await playFor(session, 0.5);
+      }
+      check((await fishing()) === "waiting", `the line is ${await fishing()}`);
+      await session.touch("start", [{ id: 7, x: 320, y: 150 }]);
+      await session.pause(80);
+      await session.touch("end");
+      await session.waitFor(
+        "the line reeled in by a tap",
+        10_000,
+        () => window.__gw.fishing.state !== "waiting",
+      );
+      // (a tap that met a bite as it came strikes, as before: the fish is let go)
+      for (let k = 0; k < 120 && (await fishing()) !== "idle"; k++) {
+        await session.clickButton(/^\d?Let go\b/);
+        await playFor(session, 0.5);
+      }
+      check((await fishing()) === "idle", `the line is ${await fishing()}`);
+      // The on-screen stick: its finger never waits, and pushed up it sails into the screen.
+      await playFor(session, 1);
+      await session.waitFor("nothing holding the screen", 20_000, () => window.__gw.render.lookAllowed());
+      const zone = await session.eval(() => {
+        const r = document.querySelector(".gw-joyzone")?.getBoundingClientRect();
+        return r && r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height } : null;
+      });
+      check(zone, "no on-screen stick");
+      const g0 = await lookNow(session);
+      await session.touch("start", [{ id: 9, x: zone.x, y: zone.y }]);
+      await session.touch("move", [{ id: 9, x: zone.x, y: zone.y - zone.h * 0.3 }]);
+      await session.touch("move", [{ id: 9, x: zone.x, y: zone.y - zone.h * 0.45 }]);
+      const joy = await session.eval(() => {
+        const j = window.__gw.input?.joy;
+        return j ? { x: +j.x.toFixed(2), y: +j.y.toFixed(2) } : null;
+      });
+      await playFor(session, 1.5);
+      await session.touch("end");
+      const g1 = await lookNow(session),
+        moved = [g1.raft.x - g0.raft.x, g1.raft.z - g0.raft.z],
+        len = Math.hypot(...moved),
+        into = (moved[0] * -Math.sin(g0.yaw) + moved[1] * -Math.cos(g0.yaw)) / (len || 1);
+      check(
+        len > 1 && into > 0.9,
+        `the stick sailed ${len.toFixed(1)} m, ${into.toFixed(2)} into the screen (the stick read ${JSON.stringify(joy)}, ${JSON.stringify(zone)})`,
+      );
+      return `turned ${angleDiff(b.yaw, a.yaw).toFixed(2)} rad, zoom ${c.look.zoom} and ${d.look.zoom}, line kept out, stick sailed ${len.toFixed(1)} m into the screen`;
+    },
+  },
+  {
+    name: "free look: the camera is never under the water and never inside the scenery, in the library, the Greenhouse and by the footbridge, wherever it is turned, tilted or zoomed",
+    fixture: null,
+    debug: true,
+    timeoutMs: 900_000,
+    async run(session, { browser }) {
+      const out = [];
+      const sweep = async (s, where) => {
+        await s.waitFor("free look", 30_000, () => window.__gw.render.freeLook(0.01));
+        await s.waitFor(
+          "the scenery drawn for the camera",
+          120_000,
+          () => window.__gw.render.lookState().solids === "ready",
+        );
+        await s.eval(cacheSolidTris);
+        let pulled = 0,
+          n = 0;
+        // the usual height and distance; the lowest and farthest; the highest and farthest; the lowest and nearest
+        for (const [tilt, zoom] of [
+          ["usual", 1],
+          ["low", "far"],
+          ["high", "far"],
+          ["low", "near"],
+        ])
+          for (let k = 0; k < 8; k++) {
+            const ok = await s.eval(
+              ([tilt, zoom, k]) => {
+                const r = window.__gw.render,
+                  L = r.lookState(),
+                  elev = tilt === "usual" ? L.elev - L.pitch : L.limits[tilt],
+                  z = typeof zoom === "number" ? zoom : L.limits[zoom];
+                return k === 0 ? r.freeLook(0, elev - L.elev, z / L.zoom) : r.freeLook(Math.PI / 4);
+              },
+              [tilt, zoom, k],
+            );
+            check(ok, `${where}: free look was refused`);
+            await waitFrames(s, 3);
+            const c = await s.eval(checkCameraClear);
+            n++;
+            c.pulled && pulled++;
+            check(
+              !c.hit && !c.near,
+              `${where}: the camera is in the scenery (${c.hit || c.near}) at ${JSON.stringify(c)}`,
+            );
+            check(
+              c.y >= 1.19 && c.y > c.water + 0.5,
+              `${where}: the camera is ${c.y} m up over water at ${c.water}`,
+            );
+            check(c.inHall !== false, `${where}: the camera left the hall at ${JSON.stringify(c)}`);
+          }
+        out.push(`${where}: ${n} views, ${pulled} pulled in`);
+      };
+      // The library: in the Stacks' aisle between the bookcases, and close by the hall's west wall.
+      const glass = await openFree(browser, "glasswater-crossed");
+      for (const [x, z, where] of [
+        [-30.6, -18, "the Stacks' aisle"],
+        [3, -47, "by the north wall"],
+      ]) {
+        await glass.eval(([x, z]) => window.__gw.player.teleport({ x, z }, 0), [x, z]);
+        await waitFrames(glass, 6);
+        await sweep(glass, where);
+      }
+      await glass.close();
+      // The Greenhouse: in its flooded aisle, its door and glass all round.
+      const spore = await openFree(browser, "sporewood-crossed", (save) => {
+        const loop = save.meta.loop;
+        loop.places = loop.places || { revealed: [] };
+        loop.places.revealed = loop.places.revealed || [];
+        for (const list of [loop.maps.places, loop.places.revealed, (loop.lifted = loop.lifted || [])])
+          list.includes("drowned_greenhouse") || list.push("drowned_greenhouse");
+      });
+      await spore.eval(() => window.__gw.player.teleport({ x: 52, z: -25.4 }, 0));
+      await waitFrames(spore, 6);
+      await sweep(spore, "the Greenhouse's aisle");
+      await spore.close();
+      // The footbridge: just below it on the strip, and under it.
+      await openStrip(session);
+      for (const [ds, where] of [
+        [6, "below the footbridge"],
+        [0, "under the footbridge"],
+      ]) {
+        await session.eval((ds) => {
+          const g = window.__gw,
+            M = g.debug.river.model(),
+            a = M.main.S[Math.round(((M.bridge.s + ds) / M.L) * (M.main.N - 1))];
+          g.player.teleport({ x: a.x, z: a.z }, Math.atan2(a.tx, a.tz));
+        }, ds);
+        await waitFrames(session, 6);
+        await sweep(session, where);
+      }
+      return out.join("; ");
+    },
+  },
+  {
+    name: "free look: the camera stays put while the raft sits still and sails, and sailing goes into the screen; a cast eases it to the usual height and distance looking the way the cast goes, and it stays put while the line waits",
+    fixture: "mid-mossmere",
+    debug: true,
+    open: { viewport: { width: 480, height: 270 } },
+    async run(session) {
+      await session.sail();
+      await playFor(session, 2);
+      const usual = await lookNow(session);
+      await session.waitFor("free look", 20_000, () => window.__gw.render.freeLook(1.9, -8));
+      await session.waitFor(
+        "the scenery drawn for the camera",
+        60_000,
+        () => window.__gw.render.lookState().solids === "ready",
+      );
+      await session.eval(() => window.__gw.render.freeLook(0, 0, 1.4));
+      await playFor(session, 0.5);
+      const a = await lookNow(session);
+      await playFor(session, 3);
+      const b = await lookNow(session);
+      check(
+        Math.abs(angleDiff(a.yaw, b.yaw)) < 0.001 &&
+          Math.abs(a.look.elev - b.look.elev) < 0.05 &&
+          Math.abs(a.look.zoom - b.look.zoom) < 1e-6,
+        `the camera moved while the raft sat still: ${JSON.stringify([a.look, b.look])}`,
+      );
+      await session.page.keyboard.down("KeyW");
+      await playFor(session, 1.5);
+      await session.page.keyboard.up("KeyW");
+      const c = await lookNow(session),
+        moved = [c.raft.x - b.raft.x, c.raft.z - b.raft.z],
+        len = Math.hypot(...moved),
+        into = (moved[0] * -Math.sin(b.yaw) + moved[1] * -Math.cos(b.yaw)) / (len || 1);
+      check(len > 1 && into > 0.95, `W sailed ${len.toFixed(1)} m, ${into.toFixed(2)} into the screen`);
+      check(
+        Math.abs(angleDiff(c.yaw, b.yaw)) < 0.001,
+        `the camera turned while sailing: ${b.yaw} to ${c.yaw}`,
+      );
+      await playFor(session, 2);
+      // A cast 70 degrees to the right of the view.
+      const cast = await session.eval(() => {
+        const g = window.__gw,
+          p = g.player.position,
+          y = g.render.getYaw() - (70 * Math.PI) / 180,
+          x = p.x - Math.sin(y) * 9,
+          z = p.z - Math.cos(y) * 9;
+        return { ok: g.debug.castAt(x, z, 0.6), yaw: Math.atan2(-(x - p.x), -(z - p.z)) };
+      });
+      check(cast.ok, "the cast did not go");
+      await playFor(session, 3);
+      await session.closeGuides(3000);
+      const d = await lookNow(session);
+      check(
+        Math.abs(angleDiff(d.yaw, cast.yaw)) < 0.06,
+        `after the cast the camera looks ${d.yaw.toFixed(2)}, the cast went ${cast.yaw.toFixed(2)}`,
+      );
+      check(
+        d.look.pitch === 0 &&
+          d.look.zoom === 1 &&
+          Math.abs(d.look.elev - d.tgt.elev) < 1 &&
+          Math.abs(d.look.dist / d.tgt.dist - 1) < 0.05,
+        `after the cast: ${JSON.stringify(d.look)}, the rig's usual ${JSON.stringify(d.tgt)}`,
+      );
+      check(d.fishing === "waiting", `the line is ${d.fishing}`);
+      // Turned and tilted while the line waits, it stays put (a bite that comes and goes brings the line in: then
+      // the cast is made again, up to three times)
+      let waited = null;
+      for (let tries = 0; tries < 5 && !waited; tries++) {
+        if (tries) {
+          // (a guide box after the first casts holds the game until it is pressed away)
+          await session.closeGuides(3000);
+          await session.waitFor("the line in", 20_000, () => window.__gw.fishing.state === "idle");
+          const cast = await session.eval(() => {
+            const g = window.__gw,
+              p = g.player.position,
+              y = g.render.getYaw();
+            return g.debug.castAt(p.x - Math.sin(y) * 9, p.z - Math.cos(y) * 9, 0.6);
+          });
+          if (!cast) continue;
+        }
+        await session.waitFor("the line out", 20_000, () => window.__gw.fishing.state === "waiting");
+        await session.closeGuides(1500);
+        if (!(await session.eval(() => window.__gw.render.freeLook(-1.2, 10)))) continue;
+        await playFor(session, 0.2);
+        const e = await lookNow(session);
+        await playFor(session, 1);
+        const f = await lookNow(session);
+        if (e.fishing !== "waiting" || f.fishing !== "waiting") continue;
+        check(
+          Math.abs(angleDiff(e.yaw, f.yaw)) < 0.001 && Math.abs(e.look.elev - f.look.elev) < 0.05,
+          `while the line waits the camera moved: ${JSON.stringify([e, f])}`,
+        );
+        waited = f;
+      }
+      check(waited, "the line never stayed out for 1 s");
+      return `sat still and sailed ${len.toFixed(1)} m with no turn; after the cast it looks ${((d.yaw * 180) / Math.PI).toFixed(0)} deg (the cast ${((cast.yaw * 180) / Math.PI).toFixed(0)}), ${d.look.elev} deg, ${d.look.dist} m (the rig's usual ${d.tgt.elev} deg, ${d.tgt.dist} m)`;
+    },
+  },
+  {
+    name: "free look: scripted cameras are unchanged (a film's, the landmark camera of the unlock and the mist, the fight's and the catch card's) and hand back to the player's direction at the usual height and distance; free look works again after them",
+    fixture: "mid-mossmere",
+    debug: true,
+    timeoutMs: 480_000,
+    open: { viewport: { width: 480, height: 270 } },
+    async run(session) {
+      await session.sail();
+      await playFor(session, 2);
+      const usual = await lookNow(session);
+      const landmark = () =>
+        session.eval(() => {
+          const g = window.__gw,
+            p = g.player.position;
+          return g.render.frameLandmark({ x: p.x - 14, y: 1, z: p.z - 10, r: 4 }, { dur: 3, back: 0.6 });
+        });
+      // The landmark camera with no free look, at its hold
+      check(await landmark(), "the landmark camera did not start");
+      await playFor(session, 1.5);
+      const plain = await lookNow(session);
+      await playFor(session, 3);
+      // Now turned, tilted and zoomed out
+      await session.waitFor("free look", 20_000, () => window.__gw.render.freeLook(2.2, 12));
+      await session.waitFor(
+        "the scenery drawn for the camera",
+        60_000,
+        () => window.__gw.render.lookState().solids === "ready",
+      );
+      await session.eval(() => window.__gw.render.freeLook(0, 0, 1.5));
+      await playFor(session, 0.5);
+      const mine = await lookNow(session);
+      check(await landmark(), "the landmark camera did not start");
+      await playFor(session, 1.5);
+      const held = await lookNow(session);
+      const refused = await session.eval(() => window.__gw.render.freeLook(0.5));
+      check(!refused, "free look turned the camera under the landmark camera");
+      const gap = Math.hypot(held.cam.x - plain.cam.x, held.cam.y - plain.cam.y, held.cam.z - plain.cam.z);
+      check(
+        gap < 0.05,
+        `the landmark camera stood ${gap.toFixed(2)} m from where it stands with no free look`,
+      );
+      await playFor(session, 4);
+      const back = await lookNow(session);
+      check(
+        Math.abs(angleDiff(back.yaw, mine.yaw)) < 0.01,
+        `after the landmark camera the camera looks ${back.yaw}, the player's ${mine.yaw}`,
+      );
+      check(
+        back.look.zoom === 1 &&
+          back.look.pitch === 0 &&
+          Math.abs(back.look.elev - usual.look.elev) < 1 &&
+          Math.abs(back.look.dist / usual.look.dist - 1) < 0.05,
+        `after the landmark camera: ${JSON.stringify(back.look)}, usually ${JSON.stringify(usual.look)}`,
+      );
+      // A film's camera has the screen wholly, and hands back the same way.
+      await session.eval(() => window.__gw.render.freeLook(-0.8, -6, 1.3));
+      await playFor(session, 0.3);
+      const mine2 = await lookNow(session);
+      await session.eval(() =>
+        window.__gw.render.setIntroCamera({ pos: [0, 12, 0], look: [10, 0, 10], fov: 50, w: 1 }),
+      );
+      await playFor(session, 0.5);
+      const film = await lookNow(session);
+      check(
+        Math.hypot(film.cam.x, film.cam.y - 12, film.cam.z) < 0.01,
+        `the film's camera is at ${JSON.stringify(film.cam)}`,
+      );
+      check(
+        !(await session.eval(() => window.__gw.render.freeLook(0.5))),
+        "free look turned a film's camera",
+      );
+      await session.eval(() => window.__gw.render.setIntroCamera(null));
+      await playFor(session, 3);
+      const back2 = await lookNow(session);
+      check(
+        Math.abs(angleDiff(back2.yaw, mine2.yaw)) < 0.01,
+        `after the film the camera looks ${back2.yaw}, the player's ${mine2.yaw}`,
+      );
+      check(back2.look.zoom === 1 && back2.look.pitch === 0, `after the film: ${JSON.stringify(back2.look)}`);
+      // The fight, its landing and the catch card: the show camera has the screen; after Keep the camera rests looking
+      // the player's way.
+      await session.eval(() => window.__gw.render.freeLook(1.1, 0, 1.3));
+      const mine3 = await lookNow(session);
+      await hookAndPlayOut(session, "dusk_minnow", "land", { z: -1 });
+      const card = await lookNow(session);
+      check(card.show, `no show camera on the catch card: ${JSON.stringify(card)}`);
+      check(await session.clickButton(/^\d?Keep\b/), "no Keep on the catch card");
+      await session.pause(600);
+      await session.closeGuides(8000);
+      await playFor(session, 4);
+      const rest = await lookNow(session);
+      check(
+        Math.abs(angleDiff(rest.yaw, mine3.yaw)) < 0.02,
+        `after the card the camera looks ${rest.yaw}, the player's ${mine3.yaw}`,
+      );
+      check(rest.look.zoom === 1 && rest.look.pitch === 0, `after the card: ${JSON.stringify(rest.look)}`);
+      check(
+        await session.eval(() => window.__gw.render.freeLook(0.3)),
+        "free look did not work again after the card",
+      );
+      return `landmark camera ${gap.toFixed(3)} m from its plain pose; handed back at ${back.look.elev} deg, ${back.look.dist} m (usually ${usual.look.elev}, ${usual.look.dist})`;
+    },
+  },
+  {
+    name: "free look: on the river the camera stays turned while sailing, sailing goes into the screen, and a cast up the channel eases it to look upstream",
+    fixture: null,
+    debug: true,
+    async run(session) {
+      await openStrip(session);
+      await playFor(session, 1);
+      // Turned round to look down the river, the raft sails down it.
+      await session.waitFor("free look", 20_000, () => window.__gw.render.freeLook(Math.PI));
+      await playFor(session, 0.5);
+      const a = await stripLook(session);
+      check(a.up < -0.5, `turned round it looks ${a.up.toFixed(2)} upstream`);
+      await session.page.keyboard.down("KeyW");
+      await playFor(session, 1.5);
+      await session.page.keyboard.up("KeyW");
+      const b = await stripLook(session);
+      check(b.s - a.s > 1, `W sailed ${(b.s - a.s).toFixed(1)} m down the river`);
+      check(Math.abs(angleDiff(a.yaw, b.yaw)) < 0.001, "the camera turned while sailing down the river");
+      // A cast up the channel, 9 m ahead up the river's line.
+      const ok = await session.eval(() => {
+        const g = window.__gw,
+          M = g.debug.river.model(),
+          p = g.player.position,
+          v = M.viewYaw(p.x, p.z);
+        return g.debug.castAt(p.x - Math.sin(v) * 9, p.z - Math.cos(v) * 9, 0.6);
+      });
+      check(ok, "the cast did not go");
+      await playFor(session, 3);
+      const c = await stripLook(session);
+      check(c.up > 0.8, `after the cast the camera looks ${c.up.toFixed(2)} upstream`);
+      return `turned round it looks ${a.up.toFixed(2)} upstream and sails down; after the cast ${c.up.toFixed(2)}`;
+    },
+  },
+  {
+    name: "free look: nothing turns on the title, the chart, the pause menu or the Journal, from the mouse, the wheel, the right stick or two fingers; a new outing starts behind the raft",
+    fixture: "mid-mossmere",
+    debug: true,
+    open: { viewport: { width: 640, height: 360 }, init: [GAMEPAD_INIT, TOUCH_INIT], touch: true },
+    async run(session) {
+      const tryAll = async (where) => {
+        const a = await lookNow(session);
+        const m = session.page.mouse;
+        await m.move(320, 300);
+        await m.down({ button: "right" });
+        await m.move(450, 250, { steps: 4 });
+        await m.up({ button: "right" });
+        await m.wheel(0, 600);
+        await session.touch("start", [
+          { id: 1, x: 200, y: 300 },
+          { id: 2, x: 300, y: 300 },
+        ]);
+        await session.touch("move", [
+          { id: 1, x: 280, y: 280 },
+          { id: 2, x: 420, y: 280 },
+        ]);
+        await session.touch("end");
+        await session.eval(() => window.__padAxes([0, 0, 1, 0.5]));
+        await session.eval(() => window.__padSet(7, true));
+        await waitFrames(session, 6);
+        await session.eval(() => (window.__padAxes([0, 0, 0, 0]), window.__padSet(7, false)));
+        await waitFrames(session, 2);
+        const b = await lookNow(session);
+        check(
+          !b.look.own && b.look.zoom === 1 && b.look.pitch === 0,
+          `${where}: free look took over: ${JSON.stringify(b.look)}`,
+        );
+        // (the title's camera drifts round by itself)
+        where === "the title" ||
+          check(
+            Math.abs(angleDiff(a.yaw, b.yaw)) < 0.02,
+            `${where}: the camera turned ${angleDiff(a.yaw, b.yaw)}`,
+          );
+        check(
+          !(await session.eval(() => window.__gw.render.lookAllowed())),
+          `${where}: free look is allowed`,
+        );
+        return where;
+      };
+      await session.eval(() => window.__padConnect());
+      const seen = [await tryAll("the title")];
+      check(await session.clickButton(/^Continue$/), "no Continue");
+      await session.waitFor("home", 60_000, () => window.__gw.flow === "home");
+      await session.closeGuides(6000);
+      check(await session.clickButton(/^Chart$/), "no Chart at home");
+      await session.waitFor("the chart", 20_000, () => !!document.querySelector(".gw-m-chart"));
+      seen.push(await tryAll("the chart"));
+      await session.page.keyboard.press("Escape");
+      await session.sail();
+      // On the water, the camera turned; then each screen over it.
+      await session.waitFor("free look", 20_000, () => window.__gw.render.freeLook(0.9));
+      const turned = await lookNow(session);
+      check(turned.look.own, "free look did not take on the water");
+      for (const [key, where, open] of [
+        ["Escape", "the pause menu", () => window.__gw.ui.isBlocking()],
+        ["KeyJ", "the Journal", () => window.__gw.ui.isBlocking()],
+      ]) {
+        await session.page.keyboard.press(key);
+        await session.waitFor(where, 20_000, open);
+        const before = await lookNow(session);
+        const m = session.page.mouse;
+        await m.move(320, 300);
+        await m.down({ button: "right" });
+        await m.move(450, 250, { steps: 4 });
+        await m.up({ button: "right" });
+        await m.wheel(0, 600);
+        await waitFrames(session, 4);
+        const after = await lookNow(session);
+        check(
+          Math.abs(angleDiff(before.yaw, after.yaw)) < 0.001 && after.look.zoom === before.look.zoom,
+          `${where}: the camera moved`,
+        );
+        await session.page.keyboard.press("Escape");
+        await session.waitFor(`${where} closed`, 20_000, () => !window.__gw.ui.isBlocking());
+        seen.push(where);
+      }
+      // Home and out again: the new outing starts behind the raft, as before.
+      await session.goHomeAndTally();
+      await session.sail();
+      const out = await lookNow(session);
+      check(
+        !out.look.own && Math.abs(angleDiff(out.yaw, 0)) < 0.05,
+        `the new outing starts at ${out.yaw} with ${JSON.stringify(out.look)}`,
+      );
+      return seen.join(", ") + "; a new outing starts behind the raft";
+    },
+  },
 ];
+
+// ---- free look's steps (decisions.md, "Free look") ------------------------------------------------------------------
+
+// `secs` of game time on the water, pressing away any guide box that holds the game meanwhile.
+async function playFor(session, secs) {
+  const until = (await session.eval(() => window.__gw.time.gameT)) + secs;
+  for (const end = Date.now() + 240_000 * SLOW; Date.now() < end; await session.pause(150)) {
+    const t = await session.eval(() => {
+      const g = window.__gw;
+      g.ui.isBlocking?.() && document.querySelector(".gw-m-guide .gw-guide-ok")?.click();
+      return g.time.gameT;
+    });
+    if (t >= until) return;
+  }
+  throw new Error(`${secs} s of game time did not pass`);
+}
+// The smallest turn from b to a, in radians (positive: a is to the left of b, as the rig's yaw counts).
+const angleDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+// Where the camera is and what free look holds: the rig's yaw, its tilt, distance and zoom (render.lookState), the
+// camera's place, its bearing from the raft in degrees (0 to 360), how far down it looks, the water under it.
+const lookNow = (session) =>
+  session.eval(() => {
+    const g = window.__gw,
+      c = g.render.camera,
+      p = g.player.position,
+      e = c.matrixWorld.elements;
+    return {
+      fishing: g.fishing.state,
+      yaw: g.render.getYaw(),
+      look: g.render.lookState(),
+      cam: { x: c.position.x, y: c.position.y, z: c.position.z },
+      raft: { x: p.x, z: p.z },
+      bearing: ((((Math.atan2(c.position.x - p.x, c.position.z - p.z) * 180) / Math.PI) % 360) + 360) % 360,
+      view: { down: e[9] },
+      water: Number(g.water?.getHeight?.(c.position.x, c.position.z)) || 0,
+      touch: !!document.querySelector(".gw-touch"),
+      tgt: g.debug.camera?.()?.tgt ?? null,
+      show: !!g.debug.camera?.()?.show,
+    };
+  });
+// On the strip: the rig's yaw, how much the view faces upstream at the raft (1 straight up the river), and the raft's
+// distance from the upstream end (it grows downstream).
+const stripLook = (session) =>
+  session.eval(() => {
+    const g = window.__gw,
+      M = g.debug.river.model(),
+      p = g.player.position,
+      q = M.locate(p.x, p.z, {}),
+      a = M.main.S[Math.round((Math.max(0, Math.min(M.L, q.s)) / M.L) * (M.main.N - 1))],
+      yaw = g.render.getYaw();
+    return { yaw, up: -Math.sin(yaw) * -a.tx + -Math.cos(yaw) * -a.tz, s: q.s };
+  });
+// A second session on the water from a fixture (`edit` changes the parsed save first); its errors fail the scenario
+// when it is closed.
+async function openFree(browser, fixture, edit = null) {
+  const save = readFixture(fixture);
+  edit && edit(save);
+  const s = await GameSession.open(browser, {
+    page: PAGE,
+    save: JSON.stringify(save),
+    debug: true,
+    viewport: VIEWPORT,
+  });
+  await s.boot();
+  await s.sail({ water: save.meta.loop.barge.water, timeoutMs: 300_000 });
+  const close = s.close.bind(s);
+  s.close = async () => {
+    await s.collectGameErrors();
+    const errors = s.errors.slice();
+    await close();
+    check(!errors.length, `${fixture}: ${errors.length} error(s): ${errors.join(" | ")}`);
+  };
+  return s;
+}
+// In the page: every solid triangle of the water's scenery (its own meshes and Murk's barge, as drawn now: not the
+// sky, mist (the places' curtains of it among it), light, outlines or glows, nor the reeds, grass and plants that sway
+// in the wind, which a camera brushes through), in world space, kept for checkCameraClear. Exact triangles, not the game's
+// own columns.
+function cacheSolidTris() {
+  const g = window.__gw,
+    tris = [],
+    roots = [g.world.group, g.actors?.home?.object3d].filter(Boolean),
+    lit = (m) =>
+      m &&
+      !Array.isArray(m) &&
+      (m.isMeshToonMaterial || m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial),
+    M = g.render.camera.matrixWorld.constructor,
+    m4 = new M(),
+    walk = (o) => {
+      if (!o.visible) return;
+      if (
+        o.isMesh &&
+        !o.isSkinnedMesh &&
+        o.geometry?.attributes?.position &&
+        lit(o.material) &&
+        !/^(fine|flora(:.*)?|river:plants)$/.test(o.name)
+      ) {
+        o.updateWorldMatrix(true, false);
+        const pos = o.geometry.attributes.position,
+          idx = o.geometry.index,
+          n = idx ? idx.count : pos.count;
+        for (let k = 0; k < (o.isInstancedMesh ? o.count : 1); k++) {
+          o.isInstancedMesh ? (o.getMatrixAt(k, m4), m4.premultiply(o.matrixWorld)) : m4.copy(o.matrixWorld);
+          const e = m4.elements,
+            w = new Float32Array(pos.count * 3);
+          for (let v = 0; v < pos.count; v++) {
+            const x = pos.getX(v),
+              y = pos.getY(v),
+              z = pos.getZ(v);
+            w[v * 3] = e[0] * x + e[4] * y + e[8] * z + e[12];
+            w[v * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+            w[v * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+          }
+          for (let t = 0; t < n; t += 3)
+            for (let j = 0; j < 3; j++) {
+              const v = (idx ? idx.getX(t + j) : t + j) * 3;
+              tris.push(w[v], w[v + 1], w[v + 2]);
+            }
+          tris.push(NaN, NaN, NaN, o.name.length); // a mark: the mesh's name follows in names
+          (window.__solidNames ||= []).push(o.name || o.parent?.name || "?");
+        }
+      }
+      for (const c of o.children) walk(c);
+    };
+  window.__solidNames = [];
+  for (const r of roots) walk(r);
+  window.__solidTris = new Float32Array(tris);
+  return window.__solidTris.length;
+}
+// In the page: whether the line from the raft's deck (where the game pulls the camera in from) to the camera crosses
+// any solid triangle (`hit`), and whether one lies within the camera's near distance (`near`); its height, the water
+// under it, whether it was pulled in, and (in the library) whether it is in the hall's air.
+function checkCameraClear() {
+  const g = window.__gw,
+    T = window.__solidTris,
+    names = window.__solidNames,
+    cam = g.render.camera.position,
+    f = g.render.getFocus(),
+    S = [f.x, Math.max(1.3, f.y + 1.3), f.z],
+    D = [cam.x - S[0], cam.y - S[1], cam.z - S[2]],
+    nearR = 0.25;
+  let hit = null,
+    near = null,
+    mesh = 0;
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+    cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    C = [cam.x, cam.y, cam.z],
+    // distance from p to triangle abc (Ericson's closest point)
+    dist = (p, a, b, c) => {
+      const ab = sub(b, a),
+        ac = sub(c, a),
+        ap = sub(p, a),
+        d1 = dot(ab, ap),
+        d2 = dot(ac, ap);
+      if (d1 <= 0 && d2 <= 0) return Math.hypot(...ap);
+      const bp = sub(p, b),
+        d3 = dot(ab, bp),
+        d4 = dot(ac, bp);
+      if (d3 >= 0 && d4 <= d3) return Math.hypot(...bp);
+      const vc = d1 * d4 - d3 * d2;
+      if (vc <= 0 && d1 >= 0 && d3 <= 0) {
+        const v = d1 / (d1 - d3);
+        return Math.hypot(...sub(p, [a[0] + ab[0] * v, a[1] + ab[1] * v, a[2] + ab[2] * v]));
+      }
+      const cp = sub(p, c),
+        d5 = dot(ab, cp),
+        d6 = dot(ac, cp);
+      if (d6 >= 0 && d5 <= d6) return Math.hypot(...cp);
+      const vb = d5 * d2 - d1 * d6;
+      if (vb <= 0 && d2 >= 0 && d6 <= 0) {
+        const w = d2 / (d2 - d6);
+        return Math.hypot(...sub(p, [a[0] + ac[0] * w, a[1] + ac[1] * w, a[2] + ac[2] * w]));
+      }
+      const va = d3 * d6 - d5 * d4;
+      if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
+        const w = (d4 - d3) / (d4 - d3 + (d5 - d6)),
+          bc = sub(c, b);
+        return Math.hypot(...sub(p, [b[0] + bc[0] * w, b[1] + bc[1] * w, b[2] + bc[2] * w]));
+      }
+      const den = 1 / (va + vb + vc),
+        v = vb * den,
+        w = vc * den;
+      return Math.hypot(
+        ...sub(p, [a[0] + ab[0] * v + ac[0] * w, a[1] + ab[1] * v + ac[1] * w, a[2] + ab[2] * v + ac[2] * w]),
+      );
+    };
+  const lo = [Math.min(S[0], C[0]) - 1, Math.min(S[1], C[1]) - 1, Math.min(S[2], C[2]) - 1],
+    hi = [Math.max(S[0], C[0]) + 1, Math.max(S[1], C[1]) + 1, Math.max(S[2], C[2]) + 1];
+  for (let i = 0; i < T.length && !(hit && near); i += 9) {
+    if (Number.isNaN(T[i])) {
+      mesh++;
+      i -= 5; // a mark is 4 numbers long
+      continue;
+    }
+    const a = [T[i], T[i + 1], T[i + 2]],
+      b = [T[i + 3], T[i + 4], T[i + 5]],
+      c = [T[i + 6], T[i + 7], T[i + 8]];
+    if (
+      Math.max(a[0], b[0], c[0]) < lo[0] ||
+      Math.min(a[0], b[0], c[0]) > hi[0] ||
+      Math.max(a[1], b[1], c[1]) < lo[1] ||
+      Math.min(a[1], b[1], c[1]) > hi[1] ||
+      Math.max(a[2], b[2], c[2]) < lo[2] ||
+      Math.min(a[2], b[2], c[2]) > hi[2]
+    )
+      continue;
+    if (!hit) {
+      // Moller-Trumbore, the segment S to the camera (t in 0 to 1)
+      const e1 = sub(b, a),
+        e2 = sub(c, a),
+        h = cross(D, e2),
+        det = dot(e1, h);
+      if (Math.abs(det) > 1e-9) {
+        const s = sub(S, a),
+          u = dot(s, h) / det,
+          q = cross(s, e1),
+          v = dot(D, q) / det,
+          t = dot(e2, q) / det;
+        u >= 0 && v >= 0 && u + v <= 1 && t > 1e-4 && t <= 1 && (hit = names[mesh] || "?");
+      }
+    }
+    !near && dist(C, a, b, c) < nearR && (near = names[mesh] || "?");
+  }
+  const lib = g.world.library?.();
+  return {
+    hit,
+    near,
+    x: +cam.x.toFixed(2),
+    y: +cam.y.toFixed(2),
+    z: +cam.z.toFixed(2),
+    water: Number(g.water?.getHeight?.(cam.x, cam.z)) || 0,
+    pulled: g.render.lookState().pulled != null,
+    inHall: lib ? lib.inside(cam.x, cam.y, cam.z) : null,
+  };
+}
 
 // ---- the river test strip's steps (decisions.md, "The Flourwater's river test strip") ----------------------------
 
