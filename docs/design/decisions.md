@@ -2413,3 +2413,87 @@ designer ruled: "Keep refusing, fix the line". The rule is unchanged, and the li
 home and sell your catch to Murk before you cast again.", followed as before by each lake's own warning of her time
 (the old bell, the Mother Cap, the chandeliers). A player whose hold fills just before her time can miss her that
 evening.
+
+## The clock at 144 Hz, 30 November 2026
+
+The designer asked whether the game's clock runs slow at high frame rates (the Lenovo Legion Go's screen is 144 Hz), since
+"Real time at 144 Hz" had failed on every recent build and each time been put down to this machine's load. It was the
+scenario, not the game, and not the load.
+
+- **The game keeps real time at any frame rate.** Each frame's time is the gap between the browser's frame timestamps,
+  capped at 0.05 s (so it would only fall behind below 20 frames a second). The evening's clock, the fishing clock, the
+  fight's plan and the raft all add that time; the light eases towards the hour with 1 − e^(−rate × time), the same at
+  any rate. What is counted per frame are caches (the stats, the phase, the night's difficulty every 12 frames) and the
+  "auto" picture setting's frame-rate check. Driven with fixed frame times (the scenarios' virtual clock), mid-Mossmere
+  at 60, 120, 144 and 240 frames a second: the dusk 20.00, 19.99, 19.99 and 20.00 s; a strike window 0.88, 0.90, 0.90
+  and 0.90 s; a fight 4.48, 4.49, 4.49 and 4.49 s (its plan 4.49 s); its landing 2.12, 2.11, 2.10 and 2.10 s; the raft
+  6.00, 5.99, 5.97 and 5.98 m/s. Each is within a frame of 60 Hz, and the raft within 0.6% (it is still gathering
+  speed over the two seconds measured). Nothing in the game changed.
+- **Why the scenario failed: the light.** A trip's night has no end (day 40 s, dusk 20 s, then night until home). The
+  scenario waited for two changes of the light after the sail, but the page plays frames as fast as the machine allows
+  while the sail waits for its boxes to close: with nothing drawn a frame takes about half a millisecond here, so two
+  seconds of waiting were about a minute of the game's evening, and the day could be over before the count began. Then
+  the light changes once (dusk to night) or not at all, and never again: "the light did not change twice" after ten
+  minutes, or forty with `GW_SLOW=4`. A busier machine plays fewer frames while it waits, so load made it pass more
+  often, not less. The scenario now puts the light 3 s before the end of the day with the debug clock before it
+  counts, and presses away any box that comes up while it waits.
+- **Why it would have failed next: the fight.** It counted a frame's time only when no box was up after the frame, but a
+  guide box that opens during a frame has already let that frame play, so each box dropped one frame of play from the
+  count: 16.7 ms at 60 Hz, 6.9 ms at 144 Hz. A fight opens boxes, and it measured 4.40 s at 60 Hz against 4.48 s at
+  144 Hz, outside the scenario's two frames. It now counts the frames the game's own clock moved (`time.gameDt` above
+  0).
+- **Runs.** Before: alone on this build it failed in the 60 Hz half ("the light did not change twice", the one change
+  dusk to night), after 642 s. After: alone, three of three pass in 48 to 50 s (144 against 60 Hz: dusk 19,993 against
+  20,000 ms, strike window 896 against 883, fight 4,486 against 4,483, landing 2,104 against 2,117, sailing 5.97 or 5.98
+  against 5.97 to 5.99 m/s).
+
+## Mossmere's keen play-through, 30 November 2026
+
+The designer asked why the play-through's keen player never landed Mossmere's Bellhead Catfish (projected about
+evening 36) when Mossmere's target is a testers' median landing between evening 7 and 11 and Sporewood's keen script
+landed hers on evening 20. It was the script.
+
+- **Why: the script.** Mossmere's mode of `tools/playthrough.mjs` was still the first play-through's player (22 November,
+  above), never made keen as Sporewood's and Glasswater's were. It fished only the set-out spot with worms, kept fish up
+  to a budget of 45 clams an evening (80 on Braided Gut) at an ordinary size, and went out for her every night while it
+  saved, with nothing new to learn there. Its tallies averaged 24 clams, so the Waxed Silk (600) was about 26 evenings of
+  saving away. The keen earnings measured since ("Sporewood's economy": 86 clams an evening on Mossmere's starter kit)
+  and the pace drawn from them (the hunt's line about evening 11) already said a keen player gets there sooner.
+- **No regression in the game.** Every beat fired on its evening, the theft found her water, the gate held her first
+  take until the Turnback Hook was shelved, Murk shelved the Waxed Silk after Braided Gut, a full hold cost only the
+  place the player keeps free for her, and there were no game errors in 13 evenings. Nothing in the game changed.
+- **The script now plays a keen player,** as Sporewood's and Glasswater's do. On the evening's clock (day 40 s, dusk 20 s,
+  then night; the bell 60 s after dark, her time to 300 s; home when the hold is full or at 300 s) it fishes the best
+  place and rig for the hour by value a cast, net of the bait's price: open water off the set-out spot, the Bell Pool
+  once found and any map owned; every Mossmere tin on the float or the Sounding Lead; each lure owned. It uses the game's
+  own cast, bite, size, fight and landing, keeps every fish until the hold is full, and buys the bait it fishes and the
+  hunt's parts as Murk shelves them. It follows the notepad's "What to try next": Hob's lamp, then Hob's part at midnight
+  and a cast under each boil (with bait on: the hook call it uses fails under a boil on a lure), then the marked spot
+  after the bell with worms on the Sounding Lead. Once the swirl is drawn it puts a live minnow on the lead, filling the
+  tin first at the place and rig likeliest to bring a minnow, with one place of the hold kept free. While the notepad
+  says "Murk sells what holds", it fishes for clams all evening instead of going out for her.
+- **The run** (one run, Tallow, from New Game; evenings 7 to 13 went on from evening 6's save after the last rule was
+  added, which first applies at that tally): landed on evening 13, with the ending tally the same evening (the bounty
+  and Hob's Lamp). The beats: the Sounding Lead 1; the tale, the notepad, the minnow tin, Hob's map and the theft (her
+  water found) 2; the line-up, the swirl (worms on the lead) and Chafe Gut 3; the Turnback Hook shelved and bought 4
+  (that night her takes met the gate); Braided Gut 5; the first hook-up 6, lost to the line (sketch 5), with the Waxed
+  Silk shelved; saving 7 to 9; the Waxed Silk bought at the tally of 10; no minnow in the tin on 11; a hook-up lost in
+  the fight on 12 (her chance 0.39 on the starter rod and reel); landed on 13 (0.50). The first play-through (22
+  November) had every clue by evening 8 and its first hook-up on 8.
+- **Earnings,** the tally's sale each evening: 19, 20, 75, 101, 83, 44, 155, 177, 199, 113, 64, 123 and 113 (mean 99).
+  Her nights, with a place kept free and the first casts for minnows, sold 20 to 123; the three saving evenings 155 to
+  199, a full hold of Bell Pool fish on Lumen Moss on the lead by 65 to 71 s of the clock. Bait cost 20 on 9 evenings.
+- **Against the target.** Evening 13 is two past 7 to 11, which is a testers' median; this is one scripted run. Where
+  the evenings went: the gate and the first hook-up wait for the hook, Chafe Gut and Braided Gut (all by 5); the Waxed
+  Silk took four saving evenings (7 to 10); two of the six nights with the tin wanted had no minnow (5 and 11: the best
+  place for one brings a minnow about one fish in six, and about 8 casts fit before midnight); and the first fight on
+  the Silk was lost (0.39).
+- **For the designer** (nothing changed; projections from this run, not runs): keep it as it is and measure the
+  testers' median, as the checklist says; or make a hunt night's minnow surer (the tin keeps its minnows until they are
+  used, or Dusk Minnows bite a little more often at dusk), which would have saved evenings 5 and 11, about one or two
+  evenings sooner; or shorten the saving stretch (the Waxed Silk at about 400, or her landing chance on the starter rod
+  and reel a little higher), about one evening sooner each.
+- **Checks, for both of these entries.** The built page is unchanged (9,438,824 bytes): neither fix touches the game.
+  The smoke test passes. Every scenario whose name holds "real time at 144", "midnight", "hunt:", "hunt rules", "her
+  water", "thief", "ending", "legend", "Hob", "line-up", "bite marks" or "tackle arrival" (63) passes with `--jobs 3`
+  and `GW_SLOW=3`, in 3,235 s; "real time at 144 Hz" took 108 s of it beside two others.

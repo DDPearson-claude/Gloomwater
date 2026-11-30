@@ -3,15 +3,25 @@
 // evening after evening until the thief is landed and the ending tally is done, or the evening limit passes.
 // It changes nothing in the game. It prints one line per evening and a summary, and writes both as JSON.
 //
-// How it plays (the shortcuts are listed in the summary too):
+// How it plays: a keen player, as Sporewood's and Glasswater's below.
 // - Screens are worked as a player works them: the driver's sail, the tally's Sold button, Murk's and Hob's
 //   speech boxes, the notepad's close button, the catch card's Keep, Let go and Into the tin.
-// - Fish are landed with the debug hook instantCatch, at an ordinary size (z 0; in Sporewood at the game's own size
-//   roll), and only kinds the game's own
-//   bite roll (fishPoolRoll) gives for the place, light, bait and depth fitted. Each evening keeps fish up to an
-//   earnings budget (decisions.md: a keen player earns about 45 clams an evening, about 80 once on Braided Gut).
-// - The raft is moved by teleport (to Hob's rock, to Hob's part, to a boil, to the marked spot).
-// - The wait to midnight is skipped with the debug clock (the night phase and its clock), as the scenarios do.
+// - On a clock of the game's own evening (day 40 s, dusk 20 s, then night; the old bell strikes 60 s after dark, 120 s
+//   on the clock, and her time runs to 300 s; home when the hold is full or at 300 s) it fishes the best place and rig
+//   for the hour by value a cast (the game's own shares of the bites at open water off the set-out spot and each
+//   place it can fish, on each bait held, on the float and the Sounding Lead, and each lure owned, at Murk's price),
+//   with the game's own cast, bite, size, landing chance and fight, and keeps every fish landed until the hold is
+//   full, which Murk's tally sells. It buys the bait it fishes, then the hunt's parts as Murk shelves them (the
+//   Turnback Hook, Chafe Gut, Braided Gut, then the Waxed Silk). It buys no maps, rods, reels or creels.
+// - It follows the clues and the notepad's "What to try next": Hob's lamp until his map is drawn (then once a night
+//   for his next line); from his map, at midnight in Hob's part, to each boil seen and a cast under it until the theft
+//   finds her water; then at the marked spot after the bell, worms on the Sounding Lead until the swirl is drawn, then
+//   a live minnow on the lead. On those nights the hold keeps one place free (the game refuses every cast with a full
+//   hold), and once the swirl is drawn the tin is filled first, at the place and rig most likely to bring a minnow.
+//   While the notepad says "Murk sells what holds" (after a loss, until the part that broke is bettered), it does not
+//   go out for her but fishes for clams all evening.
+// - The raft is moved by teleport (to Hob's rock, to a place, to Hob's part, to a boil, to the marked spot), so
+//   sailing time is not counted. The wait to midnight is skipped with the debug clock, as the scenarios do.
 // - Her answer to each cast in her time is the game's own (fishHerCast) with a random roll; a take is hooked with
 //   fishHook and fought to its end with the game's own landing roll.
 // - Shelf buys use the shelf's own call (loop.buy) and fitting uses the tackle screen's calls (fitDepth, fit).
@@ -69,8 +79,6 @@ const HER_CENTRE = { x: -4, z: -14 };
 const HOB_ROCK = { x: -30, z: 4 };
 // Inside Hob's shaded part, about 11 m from her centre: where a player told "be in Hob's part" would wait.
 const HOBS_PART = { x: -14, z: -18 };
-const BUDGET = { plain: 45, braided: 80 }; // clams an evening, a keen player (decisions.md, 22 November 2026)
-const MAX_LANDED = 12; // fish landed in one evening at most, kept or let go
 const MIDNIGHT_LINE = "Far off, the old bell on the toll-tower strikes midnight.";
 
 const t0 = Date.now();
@@ -186,54 +194,6 @@ async function hearHob(s, waitMs = 15000) {
     else await s.pause(500);
   }
   return lines;
-}
-
-// Lands a fish with instantCatch and works its catch card: Into the tin when wanted and offered, else Keep while
-// the hold has room, else Let go. Returns what was done.
-async function landFish(s, id, { tin = false, rolled = false } = {}) {
-  // An ordinary size (z 0), or with `rolled` the game's own size roll for the cast.
-  const ok = await s.eval(
-    ([id, rolled]) => window.__gw.debug.instantCatch(id, rolled ? undefined : { z: 0 }),
-    [id, rolled],
-  );
-  if (!ok) return { id, did: "refused" };
-  for (const end = Date.now() + 30000; Date.now() < end; ) {
-    await s.pause(400);
-    const card = await s.eval(() => {
-      const vis = (el) => el && el.getBoundingClientRect().width > 0;
-      const keep = document.querySelector(".gw-cc-keep");
-      if (!vis(keep)) return null;
-      const tinB = document.querySelector(".gw-cc-tin");
-      return {
-        tin: vis(tinB) && !tinB.disabled,
-        full: window.__gw.progression.loop.holdFull?.() === true,
-        mark: document.querySelector(".gw-cc-markline")?.textContent ?? null,
-      };
-    });
-    if (!card) {
-      await press(s, /^Got it$/);
-      continue;
-    }
-    let did;
-    if (tin && card.tin) {
-      await s.eval(() => document.querySelector(".gw-cc-tin").click());
-      did = "tin";
-      await s.pause(500);
-      // The card stays up after the tin button on some builds: let it go if so.
-      if (await s.eval(() => document.querySelector(".gw-cc-keep")?.getBoundingClientRect().width > 0))
-        await press(s, /^\d?Let go\b/);
-    } else if (!card.full) {
-      await press(s, /^\d?Keep\b/);
-      did = "keep";
-    } else {
-      await press(s, /^\d?Let go\b/);
-      did = "let go";
-    }
-    await s.pause(500);
-    await s.closeGuides(3000);
-    return { id, did, mark: card.mark };
-  }
-  return { id, did: "no card" };
 }
 
 // Hooks a fish (fishHook) with the game's own landing roll and plays the fight to its end, as the scenarios'
@@ -395,6 +355,256 @@ function wantList(st, shelf) {
 
 // ---- one evening ------------------------------------------------------------------------------------------
 
+// The keen player's evening, on the clock of the game's own evening as Sporewood's and Glasswater's keep it: day 40 s,
+// dusk 20 s, then night; the old bell strikes 60 s after dark (120 s on the clock) and her time runs 180 s from it, to
+// 300 s. Home when the hold is full or at 300 s. A cast costs 1.5 s and its wait, a cast with no bite 0.6 s more to
+// reel in, a fish its fight and 2 s for the card, a cast for her 12 s, a box read from Hob 6 s.
+const MM_CLOCK = { day: 40, dusk: 20, evening: 300, midnight: 120 };
+// Mossmere's places a player can fish beside open water: three are sold as maps; the Bell Pool once her water is found.
+const MM_PLACES = ["lily_maze", "under_the_span", "buoy_lights", "bell_pool"];
+const MM_BAIT_KEPT = 15; // each bait the best spots fish, bought at each tally up to this many
+const MM_TIN = 3; // live minnows the tin holds (wo.live.cap)
+const MM_MINNOWS = ["dusk_minnow", "stone_minnow", "archshade_minnow"]; // what goes into the tin (wo.live.from)
+
+// The best place and rig for each light by value a cast, as bestSwSpots: the game's own shares of the bites at open
+// water off the set-out spot and at each place the player can fish, on each of the lake's baits, on the float and
+// (once Murk has given it) the Sounding Lead, and each lure owned, priced at Murk's price for an ordinary size, less
+// the bait's price a cast. `best` is the best on what the player holds, `want` on any bait Murk sells (the shop buys
+// its bait for the next evening). Also, for each light, the place and rig most likely to bring a minnow for the tin
+// (`minnow`, and `minnowWant` on any bait). The light and the rig are put back as they were.
+const bestMmSpots = (s, ctx) =>
+  s.eval(
+    ([places, open, minnows]) => {
+      const g = window.__gw,
+        d = g.debug,
+        run = g.state.run,
+        loop = g.progression.loop,
+        st = loop.state();
+      const was = {
+        phase: run.phase,
+        t: run.phaseTime,
+        lure: st.fitted.lure ?? null,
+        bait: st.fitted.bait ?? null,
+        depth: st.fitted.depth ?? null,
+      };
+      const raft = { x: g.player.position.x, z: g.player.position.z };
+      const found = st.hunt?.mossmere?.found === true;
+      const can = [null, ...places.filter((p) => p !== "bell_pool" || found)];
+      const depths = ["float", ...((st.parts || []).includes("sounding_lead") ? ["lead"] : [])];
+      const tins = [
+        ...new Set([...(g.data?.LOOP?.tins?.mossmere || []), ...Object.keys(st.bait?.mossmere || {})]),
+      ].filter((id) => id !== "live_minnow");
+      const held = (id) => (st.bait?.mossmere?.[id] | 0) > 0;
+      const shelf = loop.shelf().tabs.flatMap((t) => t.items || []);
+      const perTin = Number(g.data?.LOOP?.baitRule?.tin) || 10;
+      const cost = (id) => (shelf.find((i) => i.id === `tin:${id}`)?.price ?? 0) / perTin;
+      const rigs = [
+        ...tins.flatMap((id) => depths.map((depth) => ({ bait: id, depth }))),
+        ...(st.lures || []).map((id) => ({ lure: id })),
+      ];
+      const price = {};
+      const value = (id) => (price[id] ??= Number(loop.priceOf?.({ speciesId: id, z: 0 })) || 0);
+      const best = {},
+        want = {},
+        minnow = {},
+        minnowWant = {},
+        table = {};
+      try {
+        for (const light of ["calm", "dusk", "gloomtide"]) {
+          d.setPhase(light);
+          run.phaseTime = 2;
+          for (const place of can) {
+            // Open water is rolled where its cast lands, off the set-out spot.
+            if (!place) g.player.teleport({ x: open.x, z: open.z }, 0);
+            for (const rig of rigs) {
+              if (rig.bait) loop.fit("lure", null), loop.fit("bait", rig.bait), loop.fitDepth(rig.depth);
+              else loop.fit("lure", rig.lure);
+              if (rig.lure && loop.state().fitted.lure !== rig.lure) continue; // not a lure for this water
+              const roll = d.fishPoolRoll(1, { place, bait: rig.bait ?? null });
+              if (!roll || roll.mist || (place && roll.place !== place) || !roll.shares) continue;
+              let ev = 0,
+                mn = 0;
+              for (const [id, p] of Object.entries(roll.shares)) {
+                ev += p * (id === "belled_matriarch" ? 0 : value(id));
+                if (minnows.includes(id)) mn += p;
+              }
+              const net = ev - (rig.bait ? cost(rig.bait) : 0);
+              const key = `${place || "open"}:${rig.bait || rig.lure}${rig.depth === "lead" ? ":lead" : ""}`;
+              table[`${light}|${key}`] = Math.round(net * 10) / 10;
+              const spot = {
+                place,
+                ...rig,
+                net,
+                ev: Math.round(net * 10) / 10,
+                minnow: Math.round(mn * 100) / 100,
+              };
+              const have = !rig.bait || held(rig.bait);
+              if (have && (!best[light] || net > best[light].net)) best[light] = spot;
+              if (!want[light] || net > want[light].net) want[light] = spot;
+              if (mn > 0 && have && (!minnow[light] || mn > minnow[light].minnow)) minnow[light] = spot;
+              if (mn > 0 && (!minnowWant[light] || mn > minnowWant[light].minnow)) minnowWant[light] = spot;
+            }
+          }
+        }
+      } finally {
+        d.setPhase(was.phase);
+        run.phaseTime = was.t;
+        if (was.lure) loop.fit("lure", was.lure);
+        else loop.fit("lure", null), was.bait && loop.fit("bait", was.bait);
+        was.depth && loop.fitDepth(was.depth);
+        g.player.teleport(raft, 0);
+      }
+      for (const spot of [best, want, minnow, minnowWant].flatMap((o) => Object.values(o))) {
+        const at = spot.place ? d.loop.at(spot.place) : open;
+        Object.assign(spot, { x: at.x, z: at.z });
+      }
+      return { best, want, minnow, minnowWant, table };
+    },
+    [MM_PLACES, ctx.open, MM_MINNOWS],
+  );
+
+// Works the catch card: Into the tin while the tin still wants a minnow and the card offers it, else Keep while the
+// hold has room (on a night of her hunt the last place stays free: with a full hold the game refuses every cast), else
+// Let go. Returns what was done and any mark line.
+async function workMmCard(s, ctx) {
+  for (const end = Date.now() + 30000; Date.now() < end; ) {
+    await s.pause(300);
+    const card = await s.eval(() => {
+      const vis = (el) => el && el.getBoundingClientRect().width > 0;
+      const keep = document.querySelector(".gw-cc-keep");
+      if (!vis(keep)) return null;
+      const hold = window.__gw.progression.loop.hold?.() || {};
+      const tin = document.querySelector(".gw-cc-tin");
+      return {
+        full: window.__gw.progression.loop.holdFull?.() === true,
+        room: (hold.slots | 0) - (hold.fish?.length | 0),
+        tin: vis(tin) && !tin.disabled,
+        mark: document.querySelector(".gw-cc-markline")?.textContent ?? null,
+      };
+    });
+    if (!card) {
+      await press(s, /^Got it$/);
+      continue;
+    }
+    let did;
+    if (ctx.wantTin > 0 && card.tin) {
+      await s.eval(() => document.querySelector(".gw-cc-tin").click());
+      ctx.wantTin--;
+      did = "tin";
+      await s.pause(500);
+      // The card stays up after the tin button on some builds: let it go if so.
+      if (await s.eval(() => document.querySelector(".gw-cc-keep")?.getBoundingClientRect().width > 0))
+        await press(s, /^\d?Let go\b/);
+    } else {
+      did = !card.full && !(ctx.keepRoom && card.room <= 1) ? "keep" : "let go";
+      await press(s, did === "keep" ? /^\d?Keep\b/ : /^\d?Let go\b/);
+    }
+    await s.pause(400);
+    await s.closeGuides(2000);
+    return { did, mark: card.mark };
+  }
+  return { did: "no card" };
+}
+
+// The keen player fishes the best place for the light (the minnow place while the tin wants one) until the hold is
+// full (or down to its last place on a night of her hunt) or the evening's clock reaches `until`, with the game's own
+// cast and bite (castAt, then forceBite with the bait's natural roll, or a lure's own roll), the fish struck with
+// fishHook (its size and landing chance the game's own) and fought out by the game (fishPlayTo). The day and the dusk
+// are the script's clock: the game's own is held short of their end; at night it follows the script's, t = T - 60.
+async function keenFishMm(s, rec, ctx, until) {
+  let refreshed = false;
+  while (ctx.T < until) {
+    const hold = await s.eval(() => window.__gw.progression.loop.hold?.() || {});
+    const room = (hold.slots | 0) - (hold.fish?.length | 0);
+    if (room <= 0 || (ctx.keepRoom && room <= 1 && !(ctx.wantTin > 0))) {
+      room <= 0 ? (rec.fullAt ??= Math.round(ctx.T)) : (rec.roomKeptAt ??= Math.round(ctx.T));
+      break;
+    }
+    const light = ctx.T < MM_CLOCK.day ? "calm" : ctx.T < MM_CLOCK.day + MM_CLOCK.dusk ? "dusk" : "gloomtide";
+    const spot = (ctx.wantTin > 0 && ctx.spots.minnow[light]) || ctx.spots.best[light];
+    if (!spot) break;
+    const key = `${light}:${spot.place || "open"}:${spot.bait || spot.lure}:${spot.depth || ""}`;
+    if (rec.spotKey !== key) {
+      rec.spotKey = key;
+      rec.spots.push(
+        `${light} ${spot.place || "open"} ${spot.bait || spot.lure}${spot.depth === "lead" ? " lead" : ""} (${spot.ev}${ctx.wantTin > 0 ? `, minnow ${spot.minnow}` : ""})`,
+      );
+      await s.eval(
+        ([spot, start]) => {
+          const g = window.__gw,
+            loop = g.progression.loop;
+          if (spot.bait) loop.fit("lure", null), loop.fit("bait", spot.bait), loop.fitDepth(spot.depth);
+          else loop.fit("lure", spot.lure);
+          g.player.teleport(spot.place ? { x: spot.x, z: spot.z + 6 } : start, 0);
+        },
+        [spot, ctx.start],
+      );
+      await s.pause(800);
+      await s.closeGuides(1500);
+    }
+    const night = ctx.T - MM_CLOCK.day - MM_CLOCK.dusk;
+    const c = await s.eval(
+      ([light, spot, night]) => {
+        const g = window.__gw,
+          run = g.state.run;
+        if (run.phase !== light) g.debug.setPhase(light);
+        if (light === "calm" && run.phaseTime > 25) run.phaseTime = 5;
+        if (light === "dusk" && run.phaseTime > 15) run.phaseTime = 5;
+        if (light === "gloomtide") run.phaseTime = Math.max(run.phaseTime, night);
+        if (g.fishing.state !== "idle") return g.fishing.reelInQuiet?.(), { busy: g.fishing.state };
+        if (spot.bait && !(g.progression.loop.state().bait?.mossmere?.[spot.bait] > 0)) return { out: true };
+        let rolled = null;
+        if (spot.lure) {
+          const r = g.debug.fishPoolRoll(1, { place: spot.place });
+          rolled = Object.keys(r?.counts || {}).find((k) => k !== "none") || null;
+        }
+        const cast = g.debug.castAt(spot.x, spot.z, 0.6);
+        const ok = spot.lure
+          ? rolled
+            ? g.debug.forceBite({ speciesId: rolled })
+            : false
+          : g.debug.forceBite({ natural: true });
+        const f = g.debug.fishing();
+        return { cast, ok, species: spot.lure ? rolled : f.species, wait: spot.lure ? null : f.wait };
+      },
+      [light, spot, night],
+    );
+    if (c.out) {
+      // The bait ran out: the best of what is left.
+      if (refreshed) break;
+      refreshed = true;
+      ctx.spots = await bestMmSpots(s, ctx);
+      rec.notes.push(`out of ${spot.bait}`);
+      continue;
+    }
+    if (c.busy) {
+      rec.busy = (rec.busy || 0) + 1;
+      await press(s, /^Got it$/);
+      await press(s, /^\d?Let go\b/);
+      await s.pause(500);
+      ctx.T += 0.5;
+      if (rec.busy > 40) break;
+      continue;
+    }
+    rec.casts++;
+    ctx.T += 1.5 + (Number(c.wait) || 0);
+    if (!c.species || c.species === LEGEND) {
+      await s.eval(() => window.__gw.fishing.reelInQuiet?.());
+      ctx.T += 0.6;
+      await settle(s);
+      continue;
+    }
+    const r = await hookAndPlay(s, c.species);
+    ctx.T += (Number(r.end) || 5) + 2;
+    // A sure landing (a chance of 1) comes back as hookAndPlay's `find`: its card is worked the same way.
+    if (r.landed || r.find) {
+      const got = await workMmCard(s, ctx);
+      rec.landed.push(`${c.species}:${got.did}${got.mark ? "*" : ""}`);
+    } else rec.landed.push(`${c.species}:${r.escape ? "lost" : "?"}`);
+    await settle(s);
+  }
+}
+
 async function playEvening(s, n, ctx) {
   const rec = {
     evening: n,
@@ -408,17 +618,23 @@ async function playEvening(s, n, ctx) {
     gifts: [],
     debugClock: false,
     her: [],
+    spots: [],
+    casts: 0,
   };
   const before = await loopState(s);
   rec.clamsAtStart = before.clams;
-  const sailed = await s.sail({ wick: "Tallow", timeoutMs: 300000 });
-  rec.sail = sailed;
+  rec.sail = await s.sail({ wick: "Tallow", timeoutMs: 300000 });
   await listen(s);
   await s.eval(() => {
     for (const k of ["toasts", "boils", "escaped", "landed", "scene"]) window.__pt[k].length = 0;
   });
+  // The set-out spot, and open water 8 m out from it.
+  ctx.start = await s.eval(() => ({ x: window.__gw.player.position.x, z: window.__gw.player.position.z }));
+  ctx.open = { x: ctx.start.x, z: ctx.start.z - 8 };
+  ctx.T = 0;
   let st = await loopState(s);
   const h = () => st.hunt || {};
+  const evNo = await s.eval(() => window.__gw.state.run.evening ?? null);
   const lampLit = await s.eval(() => window.__gw.progression.loop.hobLampLit?.() === true);
 
   // 1. Hob: a player told his lamp is lit sails close to it (until his map is drawn; after that once a night,
@@ -427,56 +643,42 @@ async function playEvening(s, n, ctx) {
     await teleport(s, HOB_ROCK);
     const lines = await hearHob(s, h().sketches?.map ? 8000 : 20000);
     rec.hob.push(...lines);
-    await teleport(s, { x: 0, z: 30 });
+    ctx.T += 4 + 6 * lines.length; // sailing there and reading his boxes
+    await teleport(s, ctx.start);
     await s.pause(800);
+    await settle(s);
     st = await loopState(s);
   }
 
-  // 2. Live bait: once her water is found and the tin is owned, fill the tin from Dusk Minnows first.
-  const huntingHer = h().found && st.parts.includes("minnow_tin");
-  // 3. Earnings fishing at the start spot (or in Hob's part when the evening needs it).
-  const budget = st.tackle.line >= 1 ? BUDGET.braided : BUDGET.plain;
-  rec.budget = budget;
-  const keepN = Math.max(1, Math.min(st.holdSlots || 3, Math.round(budget / Math.max(5, ctx.avgFish))));
-  let kept = 0,
-    casts = 0,
-    tin = 0;
-  const bait = st.fitted.bait || "mireworm";
-  // Minnows feed high: while the tin needs filling, the player fishes worms under the float, and puts the lead
-  // back on for her at midnight.
-  if (huntingHer) await s.eval(() => window.__gw.progression.loop.fitDepth("float"));
-  while (casts < MAX_LANDED && (kept < keepN || (huntingHer && tin < 3))) {
-    casts++;
-    const id = await rollFish(s, bait);
-    if (!id) {
-      rec.notes.push(`no bite roll for ${bait}`);
-      break;
-    }
-    const wantTin = huntingHer && tin < 3 && id === "dusk_minnow";
-    if (!wantTin && kept >= keepN) continue; // a cast whose fish the player would not keep: not landed
-    const got = await landFish(s, id, { tin: wantTin });
-    rec.landed.push(`${id}:${got.did}${got.mark ? "*" : ""}`);
-    if (got.did === "keep") kept++;
-    if (got.did === "tin") tin++;
-  }
-  rec.tin = tin;
-  if (huntingHer && ctx.leadFitted) await s.eval(() => window.__gw.progression.loop.fitDepth("lead"));
+  // 2. A night of her hunt, from Hob's map on: the hold keeps one place free for her casts (a full hold refuses every
+  // cast), and once the swirl has said she wants something alive on the bottom, the tin is filled with minnows first.
+  // While the notepad's "What to try next" says Murk sells what holds (a part that broke is not yet bettered), the
+  // evening goes to clams instead.
+  const hunting = evNo >= 2 && h().sketches?.map > 0 && !h().landed && st.next !== "sells";
+  ctx.keepRoom = hunting;
+  ctx.wantTin =
+    hunting && h().found && st.parts.includes("minnow_tin") && h().sketches?.swirl > 0 ? MM_TIN : 0;
+  ctx.spots = await bestMmSpots(s, ctx);
+  rec.spotTable = ctx.spots.table;
 
-  // 4. Midnight, when the hunt needs it: from Hob's map on.
-  st = await loopState(s);
-  const evNo = await s.eval(() => window.__gw.state.run.evening ?? null);
-  if (h().sketches?.map && !h().landed && evNo >= 2) {
+  // 3. The best place and rig for the hour until midnight on a night of her hunt, else until the evening ends.
+  await keenFishMm(s, rec, ctx, hunting ? MM_CLOCK.midnight - 4 : MM_CLOCK.evening);
+  rec.tin = await s.eval(() => window.__gw.state.run?.bait?.live_minnow ?? 0);
+
+  // 4. Midnight: in Hob's part until her water is found, then at the marked spot.
+  if (hunting) {
     rec.debugClock = true;
+    await settle(s);
     await s.closeGuides(3000);
-    rec.beforeMidnight = await s.state();
-    rec.paused = await s.eval(() => ({
-      blocking: window.__gw.ui.isBlocking?.() === true,
-      fishing: window.__gw.fishing.state,
-      phase: window.__gw.state.run.phase,
-      t: window.__gw.state.run.phaseTime,
-      modals: [...document.querySelectorAll(".gw-modal.gw-in")].map((m) => m.dataset.modal),
-    }));
     const spot = h().found ? h().foundAt || HER_CENTRE : HOBS_PART;
+    // Bait for the boils (a fish hooked on a lure there is struck at once and lost): the night's best bait held.
+    await s.eval((night) => {
+      const loop = window.__gw.progression.loop,
+        held = loop.state().bait?.mossmere || {};
+      const bait = [night?.bait, "lumen_moss", "mireworm", "heartmoss"].find((b) => b && held[b] > 0);
+      loop.fit("lure", null);
+      loop.fit("bait", bait || "mireworm");
+    }, ctx.spots.best.gloomtide ?? null);
     await teleport(s, spot);
     await s.pause(1200);
     // Dark falls (the debug clock): a guide card that comes with the night is closed before the clock runs on,
@@ -495,22 +697,31 @@ async function playEvening(s, n, ctx) {
       return { ev: r.evening, phase: r.phase, t: r.phaseTime, m: r.midnight, trace: window.__ptTrace };
     });
     await settle(s);
+    ctx.T = MM_CLOCK.midnight + 3;
     if (!h().found) await findHerWater(s, rec);
     else await fishHer(s, rec, ctx);
-    // Her time ends.
-    rec.midnight = await atNight(s, MIDNIGHT_AT + 181);
+    ctx.T = Math.max(
+      ctx.T,
+      MM_CLOCK.day + MM_CLOCK.dusk + (await s.eval(() => window.__gw.state.run.phaseTime)),
+    );
     rec.raftAt = await s.eval(() => ({ x: window.__gw.player.position.x, z: window.__gw.player.position.z }));
     rec.partAt = (await loopState(s)).hunt?.partAt ?? null;
+    await settle(s);
+    // 5. The rest of her time: the best place for the night until the hold is full or her time ends.
+    ctx.keepRoom = false;
+    ctx.wantTin = 0;
+    await keenFishMm(s, rec, ctx, MM_CLOCK.evening);
+    rec.midnight = await atNight(s, MIDNIGHT_AT + 181);
     await s.pause(1500);
     await settle(s);
   }
+  rec.clock = Math.round(ctx.T);
   rec.toasts.push(...(await takeToasts(s)));
   rec.bellHeard = rec.toasts.includes(MIDNIGHT_LINE);
 
-  // 5. Home, and the tally.
-  const clamsBeforeTally = (await loopState(s)).clams;
+  // 6. Home, and the tally.
+  rec.clamsBeforeTally = (await loopState(s)).clams;
   const t = await tally(s);
-  rec.clamsBeforeTally = clamsBeforeTally;
   rec.murk.push(...t.murk);
   rec.tallyHunt = t.hunt;
   rec.tallyGift = t.gift;
@@ -519,16 +730,11 @@ async function playEvening(s, n, ctx) {
   st = await loopState(s);
   rec.clamsAfterTally = st.clams;
   if (t.trip?.gift) rec.gifts.push(t.trip.gift);
-  if (t.trip?.total && rec.landed.some((l) => l.endsWith(":keep"))) {
-    const keptN = rec.landed.filter((l) => /:keep\*?$/.test(l)).length;
-    const sale = t.trip.total - (t.trip.bounty || 0);
-    if (keptN) ctx.avgFish = 0.5 * ctx.avgFish + 0.5 * (sale / keptN);
-  }
+  rec.sale = (t.trip?.total ?? 0) - (t.trip?.bounty || 0);
 
-  // 6. At home: fit what Murk's lines say to fit, and buy what the hunt needs next.
+  // 7. At home: buy the bait it fishes and what the hunt needs next, and fit the hunt's parts.
   await shop(s, rec, ctx);
-  st = await loopState(s);
-  rec.after = st;
+  rec.after = await loopState(s);
   rec.notepad = await s.eval(() => {
     const v = window.__gw.progression.loop.notepad?.();
     return v ? JSON.parse(JSON.stringify(v)) : null;
@@ -580,32 +786,33 @@ async function findHerWater(s, rec) {
   }
 }
 
-// Her water found: cast at the marked spot in her time, up to three tries, as the rig the player has worked out.
+// Her water found: cast at the marked spot in her time, up to three tries, a cast and its wait 12 s each. What goes on
+// follows the notepad: before the swirl, worms on the Sounding Lead (Murk's gift, which his tally says to fit); once
+// the swirl says she wants something alive on the bottom, a live minnow from the tin on the lead.
 async function fishHer(s, rec, ctx) {
   const st = await loopState(s);
   const h = st.hunt;
-  // What the player puts on: after the swirl (sketch 4) a live minnow on the lead, if the tin has one; before it,
-  // the rig as it is (worms on whatever depth is fitted).
   const live = await s.eval(() => window.__gw.state.run?.bait?.live_minnow ?? 0);
-  let bait = st.fitted.bait || "mireworm";
-  if (h.sketches?.swirl && live > 0) {
-    await s.eval(() => {
-      const loop = window.__gw.progression.loop;
-      loop.fitDepth("lead");
-      loop.fit("bait", "live_minnow");
-    });
-    bait = "live_minnow";
-  } else if (h.sketches?.swirl && !live) rec.notes.push("no live minnow in the tin at midnight");
-  for (let k = 0; k < 6; k++) {
+  const bait = h.sketches?.swirl && live > 0 ? "live_minnow" : "mireworm";
+  if (h.sketches?.swirl && !live) rec.notes.push("no live minnow in the tin at midnight");
+  await s.eval((bait) => {
+    const loop = window.__gw.progression.loop;
+    loop.fit("lure", null);
+    loop.state().parts.includes("sounding_lead") && loop.fitDepth("lead");
+    loop.fit("bait", bait);
+  }, bait);
+  for (let k = 0; k < 6 && ctx.T < MM_CLOCK.evening - 6; k++) {
     const a = await s.eval((b) => window.__gw.debug.fishHerCast({ bait: b, u: Math.random() }), bait);
     if (!a) {
       rec.her.push("closed");
       break;
     }
-    rec.her.push(`${a.part || (a.take ? "take" : "none")}${a.said ? `: ${short(a.said, 7)}` : ""}`);
+    rec.her.push(`${bait}:${a.part || (a.take ? "take" : "none")}${a.said ? `: ${short(a.said, 7)}` : ""}`);
+    ctx.T += 12; // a cast and its wait
     await settle(s);
     if (a.take) {
       const r = await hookAndPlay(s, LEGEND);
+      ctx.T += (Number(r.end) || 5) + 2;
       rec.hook = {
         p: r.p,
         reason: r.escape?.legendLossReason ?? null,
@@ -621,28 +828,43 @@ async function fishHer(s, rec, ctx) {
       break;
     }
     if (!a.open) break;
-    if (!a.tried && a.part) {
-      // A refusal uses no try; the player changes nothing on the water (they learn at the notepad), so stop.
-      if (k >= 2) break;
-    }
+    // A refusal that uses no try: the player changes nothing on the water (they learn at the notepad), so stop.
+    if (!a.tried && a.part && k >= 2) break;
   }
-  await s.eval(() => window.__gw.progression.loop.fit("bait", "mireworm"));
 }
 
 async function shop(s, rec, ctx) {
   let st = await loopState(s);
-  // Murk's lead gift: the tally says how to fit it, so the player fits it.
-  if (st.parts.includes("sounding_lead") && !ctx.leadFitted) {
-    await s.eval(() => window.__gw.progression.loop.fitDepth("lead"));
-    ctx.leadFitted = true;
-    rec.notes.push("fitted the Sounding Lead");
-  }
-  // Worms: a tin when fewer than five are left.
-  const worms = st.bait?.mireworm ?? 0;
-  if (worms < 5 && st.clams >= 20) {
-    const r = await s.eval(() => window.__gw.progression.loop.buy("tin:mireworm"));
-    if (r?.ok) rec.bought.push("Mire Worms (20)");
-  }
+  // The baits of its best spots on any bait (and of the best for a minnow once the tin is wanted), in tins, from the
+  // clams earned; and worms for her until the swirl is drawn.
+  const sp = ctx.spots || {};
+  const baits = [
+    ...new Set(
+      [sp.best, sp.want, st.hunt?.sketches?.swirl > 0 ? sp.minnowWant : null]
+        .flatMap((o) => Object.values(o || {}))
+        .map((b) => b.bait)
+        .filter(Boolean),
+    ),
+  ];
+  const her = st.hunt?.sketches?.map > 0 && !st.hunt?.sketches?.swirl && !baits.includes("mireworm");
+  rec.baitSpent = await s.eval(
+    (want) => {
+      const loop = window.__gw.progression.loop;
+      let spent = 0;
+      for (const [bait, n] of want)
+        for (let k = 0; k < 4 && (loop.state().bait?.mossmere?.[bait] | 0) < n; k++) {
+          const it = loop
+            .shelf()
+            .tabs.flatMap((t) => t.items || [])
+            .find((i) => i.id === `tin:${bait}`);
+          if (!it || loop.state().clams < it.price || !loop.buy(`tin:${bait}`)?.ok) break;
+          spent += it.price;
+        }
+      return spent;
+    },
+    [...baits.map((b) => [b, MM_BAIT_KEPT]), ...(her ? [["mireworm", 3]] : [])],
+  );
+  if (rec.baitSpent) rec.bought.push(`bait (${rec.baitSpent})`);
   const shelf = await shelfNow(s);
   st = await loopState(s);
   for (const id of wantList(st, shelf)) {
@@ -685,10 +907,7 @@ const MILESTONES = [
   ["Braided Gut bought", (r) => r.after.tackle.line >= 1],
   ["Waxed Silk on the shelf", (r) => r.shelfSilk],
   ["Waxed Silk bought", (r) => r.after.tackle.line >= 2],
-  [
-    "live minnow ready at midnight",
-    (r) => r.her.some((x) => !/^gate|^bait|^depth|^closed/.test(x)) && r.tin > 0,
-  ],
+  ["live minnow on at midnight", (r) => r.her.some((x) => x.startsWith("live_minnow:"))],
   ["first hook-up", (r) => !!r.hook],
   ["what came back (sketch 5)", (r) => r.after.hunt?.sketches?.back > 0],
   ["landed", (r) => r.hook?.landed === true || r.after.hunt?.landed > 0],
@@ -710,7 +929,7 @@ async function main() {
   });
   const first = FROM ? (JSON.parse(save).meta?.loop?.evenings | 0) + 1 : 1;
   const evenings = [];
-  const ctx = { avgFish: 15, hookups: 0, leadFitted: !!FROM, visitHob: true };
+  const ctx = { hookups: 0, visitHob: true };
   const milestones = {};
   const quiet = [];
   let lastPointer = 0;
@@ -720,6 +939,7 @@ async function main() {
     say("booted");
     for (let n = first; n <= MAX_EVENINGS; n++) {
       let rec;
+      const wall = Date.now();
       try {
         rec = await playEvening(s, n, ctx);
       } catch (err) {
@@ -729,6 +949,7 @@ async function main() {
         evenings.push({ evening: n, crashed: err.message, errors: s.errors.splice(0) });
         break;
       }
+      rec.wallSeconds = Math.round((Date.now() - wall) / 1000);
       const shelf = await shelfNow(s);
       rec.shelfSilk = shelf.some((i) => i.id === "line:2");
       for (const [name, test] of MILESTONES) if (!(name in milestones) && test(rec)) milestones[name] = n;
@@ -753,19 +974,23 @@ async function main() {
         .join(",");
       say(
         `E${n}`,
-        `clams ${rec.clamsBeforeTally}->${rec.clamsAfterTally}`,
+        `clams ${rec.clamsBeforeTally}->${rec.clamsAfterTally} (sold ${rec.sale}, bait ${rec.baitSpent || 0})`,
+        `casts ${rec.casts} clock ${rec.clock}s${rec.fullAt != null ? ` full@${rec.fullAt}s` : ""}`,
+        `at ${rec.spots.join(" > ")}`,
         `fish ${rec.landed.join(" ")}`,
+        rec.debugClock ? `tin ${rec.tin}` : "",
         rec.murk.length ? `Murk: ${rec.murk.map((m) => `"${short(m, 6)}"`).join(" ")}` : "",
         rec.hob.length ? `Hob: ${rec.hob.map((m) => `"${short(m, 6)}"`).join(" ")}` : "",
         rec.gifts.length ? `gift ${rec.gifts}` : "",
         rec.bought.length ? `bought ${rec.bought.join(", ")}` : "",
         rec.wanted.length ? `wanted ${rec.wanted.join(", ")}` : "",
         `pad [${pad}]`,
+        rec.notepad?.next ? `next "${short(rec.notepad.next, 8)}"` : "",
         rec.her.length ? `her: ${rec.her.join(" / ")}` : "",
         rec.hook ? `HOOK p=${rec.hook.p} ${rec.hook.landed ? "LANDED" : `lost: ${rec.hook.reason}`}` : "",
         rec.notes.length ? `(${rec.notes.join("; ")})` : "",
-        rec.debugClock ? "[debug clock to midnight]" : "",
-        rec.errors.length ? `ERRORS ${rec.errors.length}` : "",
+        rec.errors.length ? `ERRORS ${rec.errors.length}: ${rec.errors.join(" | ").slice(0, 300)}` : "",
+        `wall ${rec.wallSeconds}s`,
       );
       if (OUT) writeFileSync(OUT, JSON.stringify({ evenings, milestones, quiet, stopped }, null, 1));
       if (SAVES) writeFileSync(join(SAVES, `e${n}.save`), await s.saved());
@@ -774,11 +999,16 @@ async function main() {
   } finally {
     await browser.close();
   }
+  const sales = evenings.filter((e) => e.sale != null).map((e) => e.sale);
   const summary = {
     evenings: evenings.length,
     landedOn: milestones.landed ?? null,
     milestones,
     quietEvenings: quiet,
+    sales,
+    meanSale: sales.length ? Math.round(sales.reduce((a, b) => a + b, 0) / sales.length) : null,
+    baitSpent: evenings.reduce((n, e) => n + (e.baitSpent || 0), 0),
+    hookups: ctx.hookups,
     stopped,
     minutes: (Date.now() - t0) / 60000,
     errors: evenings.flatMap((e) => (e.errors || []).map((x) => `E${e.evening}: ${x}`)),

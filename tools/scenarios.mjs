@@ -2290,7 +2290,10 @@ async function timeRealPlay(session) {
     let state = null;
     g.bus.on("phase:change", (e) => rec.phases.push([rec.free, e?.phase ?? null]));
     window.__onFrame = (t) => {
-      const held = g.ui.isBlocking?.() === true || g.paused || g.flow !== "playing";
+      // A frame counts when the game played it: its clock moved (time.gameDt is 0 for a frame that starts with a card,
+      // a guide box or the pause up). A box seen only after the frame would drop a frame the game did play, one each
+      // time a box comes up, which is a longer stretch of real time on a slower screen.
+      const held = !(g.time.gameDt > 0) || g.flow !== "playing";
       held || (rec.free += t - rec.last);
       (rec.last = t), rec.frames++;
       g.fishing.state !== state && rec.states.push([rec.free, (state = g.fishing.state)]);
@@ -2312,14 +2315,28 @@ async function timeRealPlay(session) {
     }
   };
   const out = {};
-  // The dusk: one whole part of the evening, between two changes of the light, with nothing pressed.
+  // The dusk: one whole part of the evening, between two changes of the light, with nothing pressed. The light is
+  // first put 3 s before the end of the day (the debug clock). A trip's night has no end, and the page plays as many
+  // frames as the machine allows while the sail waits for its boxes to close, so the day can be over before this
+  // starts, and then the light changes only once more.
+  await session.eval(() => {
+    const g = window.__gw,
+      run = g.state.run;
+    run.phase !== "calm" && g.debug.setPhase("calm");
+    run.phaseTime = Math.max(0, g.survival.getPhaseDurations().calm - 3);
+    window.__real.phases.length = 0;
+  });
   for (const end = Date.now() + 600_000 * SLOW; ; await session.pause(500)) {
     const phases = await session.eval(() => window.__real.phases.slice());
     if (phases.length >= 2) {
+      check(phases[0][1] === "dusk" && phases[1][1] === "gloomtide", `the light: ${JSON.stringify(phases)}`);
       out.dusk = phases[1][0] - phases[0][0];
       break;
     }
     if (Date.now() > end) throw new Error(`the light did not change twice: ${JSON.stringify(phases)}`);
+    // A box that comes up holds the game, and its clock, until it is pressed away (its time is not counted).
+    if (await session.eval(() => window.__gw.ui.isBlocking?.() === true))
+      await session.clickButton(/^(Got it|Next)$/);
   }
   // The strike window: a bite left alone, from the float going under until the fish is gone.
   await session.eval(() => {
